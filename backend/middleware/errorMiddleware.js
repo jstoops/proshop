@@ -14,6 +14,16 @@ const errorHandler = (err, req, res, next) => {
     statusCode = 400;
   }
 
+  // A unique index refused the data (MongoDB's E11000 duplicate key error),
+  // e.g. changing an email to one another account uses. Answer 400 without
+  // the raw database message, which names the index and the value
+  if (statusCode === 500 && err.code === 11000) {
+    statusCode = 400;
+    message = err.keyPattern?.email
+      ? 'Email already in use'
+      : 'A record with that value already exists';
+  }
+
   // NOTE: checking for invalid ObjectId moved to it's own middleware
   // See README for further info.
 

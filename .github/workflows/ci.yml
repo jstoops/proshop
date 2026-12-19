@@ -42,7 +42,7 @@ jobs:
           --experimental-test-coverage
           --test-coverage-exclude='backend/tests/**'
           --test-coverage-lines=99
-          --test-coverage-branches=95
+          --test-coverage-branches=96
           --test-coverage-functions=100
           backend/tests/*.test.js
 

@@ -79,6 +79,52 @@ describe('error middleware', () => {
     assert.match(res.body.message, /city/);
   });
 
+  // Shaped like the MongoServerError mongoose passes through from save()
+  function duplicateKeyError(keyPattern, keyValue) {
+    const err = new Error(
+      `E11000 duplicate key error collection: proshop.users index: email_1 dup key: ${JSON.stringify(keyValue)}`
+    );
+    err.name = 'MongoServerError';
+    err.code = 11000;
+    err.keyPattern = keyPattern;
+    err.keyValue = keyValue;
+    return err;
+  }
+
+  it('answers 400 "Email already in use" for a duplicate email', () => {
+    const res = mockRes();
+
+    errorHandler(
+      duplicateKeyError({ email: 1 }, { email: 'taken@example.com' }),
+      {},
+      res,
+      () => {}
+    );
+
+    assert.equal(res.statusCode, 400);
+    assert.equal(res.body.message, 'Email already in use');
+  });
+
+  it('answers 400 for other duplicate values without the raw database message', () => {
+    const res = mockRes();
+
+    errorHandler(duplicateKeyError({ sku: 1 }, { sku: 'ABC' }), {}, res, () => {});
+
+    assert.equal(res.statusCode, 400);
+    assert.equal(res.body.message, 'A record with that value already exists');
+    assert.doesNotMatch(res.body.message, /E11000|ABC/);
+  });
+
+  it('handles a duplicate key error without keyPattern', () => {
+    const res = mockRes();
+    const err = duplicateKeyError(undefined, undefined);
+
+    errorHandler(err, {}, res, () => {});
+
+    assert.equal(res.statusCode, 400);
+    assert.equal(res.body.message, 'A record with that value already exists');
+  });
+
   it('keeps an explicit status even for a validation error', () => {
     const res = mockRes();
     res.statusCode = 404;

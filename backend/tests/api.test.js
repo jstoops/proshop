@@ -274,6 +274,38 @@ describe('HTTP API', () => {
       assert.equal(relogin.status, 200);
     });
 
+    it('refuses a profile email that another account uses', async () => {
+      await createUser();
+      await createUser({ name: 'Sam', email: 'sam@example.com' });
+      const { agent } = await login('jane@example.com');
+
+      const res = await agent.put('/api/users/profile').send({
+        name: 'Janet Doe',
+        email: 'sam@example.com',
+        password: 'new-password',
+      });
+      assert.equal(res.status, 400);
+      assert.equal(res.body.message, 'Email already in use');
+
+      // Nothing was changed, including the password
+      const jane = await User.findOne({ email: 'jane@example.com' });
+      assert.equal(jane.name, 'Jane Doe');
+      assert.equal(await jane.matchPassword('password123'), true);
+      assert.equal(await User.countDocuments({ email: 'sam@example.com' }), 1);
+    });
+
+    it('accepts a profile update that keeps the same email', async () => {
+      await createUser();
+      const { agent } = await login('jane@example.com');
+
+      const res = await agent.put('/api/users/profile').send({
+        name: 'Janet Doe',
+        email: 'jane@example.com',
+      });
+      assert.equal(res.status, 200);
+      assert.equal(res.body.name, 'Janet Doe');
+    });
+
     it('requires authentication for the profile', async () => {
       const res = await request(app).get('/api/users/profile');
       assert.equal(res.status, 401);
@@ -325,6 +357,26 @@ describe('HTTP API', () => {
       assert.equal(removed.body.message, 'User removed');
       assert.equal(await User.countDocuments({ _id: shopper._id }), 0);
       assert.equal(admin.isAdmin, true);
+    });
+
+    it("refuses an admin's change to an email another account uses", async () => {
+      await createUser({
+        name: 'Admin',
+        email: 'admin@example.com',
+        isAdmin: true,
+      });
+      const shopper = await createUser();
+      await createUser({ name: 'Sam', email: 'sam@example.com' });
+      const { agent } = await login('admin@example.com');
+
+      const res = await agent.put(`/api/users/${shopper._id}`).send({
+        name: 'Jane Doe',
+        email: 'sam@example.com',
+        isAdmin: false,
+      });
+      assert.equal(res.status, 400);
+      assert.equal(res.body.message, 'Email already in use');
+      assert.equal((await User.findById(shopper._id)).email, 'jane@example.com');
     });
 
     it('refuses to delete an admin account', async () => {
