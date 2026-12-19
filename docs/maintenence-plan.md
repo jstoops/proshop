@@ -40,6 +40,7 @@ Each line is one merged pull request.
 | #18 | Formatting | Shared helpers for dates (`formatDate`, e.g. "May 1, 2024"), money (`formatPrice`, always with cents: "$27.00", "$1,234.50") and API errors (`errorMessage`: the server's message, or a readable one for a network failure or a non-JSON answer instead of "TypeError: Failed to fetch"), used on every page. |
 | #19 | Page links | Page links (home, search results, admin product list) are router links, so changing page no longer reloads the app. Search keywords are encoded in the search box and page links: a search for `usb c/hdmi` used to reach no page. |
 | #20 | React cleanups | The profile, product edit and user edit forms start from the loaded record instead of copying it into state in an effect (the edit forms are keyed by the record's id), and `@eslint-react/set-state-in-effect` is back on. `defaultProps` replaced with default parameters (React 19 drops it). Testing Library 13 → 16; the unused `user-event` removed. |
+| #21 | Stock and emails | Placing an order now takes the stock (each line is reserved with a conditional update, so two shoppers can't both buy the last item, and anything already taken is put back if a later line sells out or the save fails); paying doesn't take it again. Emails are trimmed and lowercased on register, login, profile and admin edits, so a different case is the same account; a login or registration whose email isn't a string is refused instead of reaching the query. `npm run data:lowercase-emails` lowercases stored emails and lists accounts that would clash. |
 
 ## Approach
 
@@ -80,10 +81,7 @@ Principles behind the fixes:
 In rough priority order:
 
 ### 1. Smaller follow-ups
-- **Stock is never decremented** when an order is placed or paid, so the stock
-  check added in #6 compares against the figure set by hand. Decide whether
-  stock should go down on payment.
-- **Emails are case-sensitive.** `Jane@example.com` and `jane@example.com` can
-  be two accounts, and signing in needs the exact case used at registration.
-  Consider `lowercase: true, trim: true` on `User.email` (existing data would
-  need a one-off migration and a duplicate check).
+- **Unpaid orders hold their stock for ever.** Stock is taken when an order is
+  placed (#21), and there is no way to cancel an order, so an abandoned unpaid
+  order keeps its items out of stock. Add a cancel (by the shopper or an admin)
+  that puts the stock back, or release orders left unpaid for a set time.

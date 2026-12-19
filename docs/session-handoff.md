@@ -87,6 +87,11 @@ npx playwright test --list                          # checks the config loads
 cp src/screens/X.jsx /tmp/X.new.jsx && git show HEAD:frontend/src/screens/X.jsx > src/screens/X.jsx
 npx vitest run src/screens/X.test.jsx
 cp /tmp/X.new.jsx src/screens/X.jsx
+
+# One-off: lowercase stored emails (#21). Dry run first; exits 1 and lists
+# the accounts if two would end up with the same email (merge those by hand)
+npm run data:lowercase-emails -- --dry-run
+npm run data:lowercase-emails
 ```
 
 Coverage minimums are in two places: `frontend/vite.config.js`

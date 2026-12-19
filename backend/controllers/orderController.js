@@ -14,6 +14,36 @@ function canAccessOrder(order, user) {
   return ownerId != null && ownerId.toString() === user._id.toString();
 }
 
+// Takes each line's quantity out of stock, only where that much is left.
+// Each update checks and decrements in one step, so two shoppers can't both
+// buy the last item. If a line can't be reserved, the lines already taken are
+// put back and the product that ran out is returned. (A transaction would need
+// MongoDB running as a replica set.)
+async function reserveStock(lines) {
+  const reserved = [];
+  for (const line of lines) {
+    const { modifiedCount } = await Product.updateOne(
+      { _id: line.product, countInStock: { $gte: line.qty } },
+      { $inc: { countInStock: -line.qty } }
+    );
+    if (modifiedCount !== 1) {
+      await releaseStock(reserved);
+      return { ok: false, line };
+    }
+    reserved.push(line);
+  }
+  return { ok: true };
+}
+
+async function releaseStock(lines) {
+  for (const line of lines) {
+    await Product.updateOne(
+      { _id: line.product },
+      { $inc: { countInStock: line.qty } }
+    );
+  }
+}
+
 // @desc    Create new order
 // @route   POST /api/orders
 // @access  Private
@@ -99,7 +129,24 @@ const addOrderItems = asyncHandler(async (req, res) => {
     totalPrice,
   });
 
-  const createdOrder = await order.save();
+  // Check the order is complete (e.g. has a shipping address) before taking
+  // any stock for it
+  await order.validate();
+
+  // Stock goes down when the order is placed, not when it's paid
+  const reservation = await reserveStock(dbOrderItems);
+  if (!reservation.ok) {
+    res.status(400);
+    throw new Error(`Not enough stock for ${reservation.line.name}`);
+  }
+
+  let createdOrder;
+  try {
+    createdOrder = await order.save();
+  } catch (err) {
+    await releaseStock(dbOrderItems);
+    throw err;
+  }
 
   res.status(201).json(createdOrder);
 });
