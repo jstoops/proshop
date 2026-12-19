@@ -36,7 +36,7 @@ Each line is one merged pull request.
 | #14 | Profile page | Tests for the profile form and My Orders. Fixed: password fields weren't cleared after an update; Update could be sent twice; fields had no `required`/autofill hints; status icons had no labels; totals weren't formatted; no message for a shopper with no orders. |
 | #15 | Duplicate emails | Changing an email to one already in use (profile or admin user edit) returned a 500 with the raw database message. The error handler now maps MongoDB's duplicate key error (code 11000) to 400 "Email already in use". |
 | #16 | Browser test | A Playwright test of a full purchase (register at checkout → shipping → place order → pay), against the built app, an in-memory MongoDB and a fake PayPal. Fixed the frontend build failing with `CI=true` (unused import) and the MongoDB binary cache in CI, which had never been saved. |
-| #17 | Vite | Moved the frontend from react-scripts (unmaintained) to Vite and Vitest, clearing the last `npm audit` finding and the dev-server `allowedHosts` error. Added ESLint with CRA-like rules as a CI step, since Vite doesn't lint. Removed an invalid Bootstrap 5.3.0-alpha1 CSS rule that browsers ignored and Vite's minifier rejects. |
+| #17 | Vite | Moved the frontend from react-scripts (unmaintained) to Vite and Vitest, clearing the last `npm audit` finding and the dev-server `allowedHosts` error. Added ESLint 10 (with `@eslint-react` and the hooks rules) as a CI step, since Vite doesn't lint; order item lists now use a stable `key`. Removed an invalid Bootstrap 5.3.0-alpha1 CSS rule that browsers ignored and Vite's minifier rejects. |
 
 ## Approach
 
@@ -97,8 +97,8 @@ In rough priority order:
   `$0.00` and `$27.00`. Format them as the profile page does since #14.
 - **Effects that copy fetched data into form state.** The profile, product
   edit and user edit pages fill their forms with `setState` inside
-  `useEffect`. The React Hooks lint plugin now flags this
-  (`react-hooks/set-state-in-effect`, off in `eslint.config.js`); the
+  `useEffect`. Newer React lint rules flag this
+  (`@eslint-react/set-state-in-effect`, off in `eslint.config.js`); the
   suggested fix is to key the form on the loaded record, or derive initial
   state from it.
 - **Testing Library is on old majors** (`@testing-library/react` 13,

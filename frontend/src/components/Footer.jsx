@@ -1,6 +1,8 @@
 import { Container, Row, Col } from 'react-bootstrap';
 
 const Footer = () => {
+  // Reading the clock during render is impure, but the year only changes on reload
+  // eslint-disable-next-line @eslint-react/purity
   const currentYear = new Date().getFullYear();
 
   return (
