@@ -9,8 +9,8 @@ next. For the practical details needed to pick the work up in a new session
 
 | | Tests | Coverage (lines / branches / functions) | CI minimum |
 |---|---|---|---|
-| Backend (`node --test`) | 128 | 99.2% / 96.5% / 100% | 99 / 95 / 100 |
-| Frontend (Jest, react-scripts) | 178 | 91.3% / 83.9% / 89.6% | 91 / 83 / 89 (statements 91) |
+| Backend (`node --test`) | 134 | 99.3% / 96.6% / 100% | 99 / 96 / 100 |
+| Frontend (Jest, react-scripts) | 209 | 97.2% / 92.4% / 95.6% | 97 / 92 / 95 (statements 97) |
 
 - CI (`.github/workflows/ci.yml`) runs both suites on every push and on pull
   requests to `main`, and fails if coverage drops below the minimums.
@@ -32,6 +32,9 @@ Each line is one merged pull request.
 | #9 | Login and register | Tests for both pages. Fields are now required, and have autofill hints and a valid input type. |
 | #10 | Product page | Tests for details, add to cart and reviews. Fixed: the review form didn't clear after posting; the sign-in link lost the product; the rating started at `0`; `row` was used instead of `rows`. |
 | #11 | Admin pages | Tests for all five admin pages. Fixed: (1) create/delete/update failures were silently ignored, and User Edit reported success when the server had refused the change; (2) two pages crashed when the server was unreachable; (3) cancelling the image picker still sent an upload; (4) duplicate `id="image"`; (5) icon-only buttons had no accessible names. |
+| #13 | Home page | Tests for the product grid, carousel, search and paging. Fixed: the heading used `class=`; an empty search or shop showed a blank page (now "No products found"). |
+| #14 | Profile page | Tests for the profile form and My Orders. Fixed: password fields weren't cleared after an update; Update could be sent twice; fields had no `required`/autofill hints; status icons had no labels; totals weren't formatted; no message for a shopper with no orders. |
+| #15 | Duplicate emails | Changing an email to one already in use (profile or admin user edit) returned a 500 with the raw database message. The error handler now maps MongoDB's duplicate key error (code 11000) to 400 "Email already in use". |
 
 ## Approach
 
@@ -42,8 +45,9 @@ The same loop was used for every area:
    for example asserting a 500 or a `null` user. Those were rewritten.
 2. **Prove each test catches its bug.** Swap the original file back in with
    `git show HEAD:<path> > <path>`, run the tests, confirm the new ones fail,
-   then restore the fix. Tests that couldn't be run against the old code are
-   noted in their PR (for example, backend tests that need MongoDB).
+   then restore the fix. Backend tests that need MongoDB only run in CI: push
+   the tests in a commit without the fix, confirm CI fails on exactly the new
+   tests, then push the fix (done in #15).
 3. **Fix the smallest thing that makes the test pass.** Keep each fix in the
    area being tested, and list anything else found as a follow-up.
 4. **Check the frontend still talks to the backend correctly.** For example,
@@ -70,47 +74,18 @@ Principles behind the fixes:
 
 In rough priority order:
 
-### 1. Home page tests (`frontend/src/screens/HomeScreen.jsx`, 0%)
-- The product grid, search results (`/search/:keyword`, with Go Back) and paging
-  (`/page/:n`, `/search/:keyword/page/:n`; check the request's `keyword` and
-  `pageNumber`).
-- The carousel shows only when not searching. `ProductCarousel` is already
-  tested on its own.
-- The server's error message, and a network failure.
-- Known issue: the heading uses `class=` instead of `className=`, which makes
-  React warn. Fix it with the tests.
-- `Meta` needs `<HelmetProvider>` in the test render (see `ProductScreen.test.jsx`).
-
-### 2. Profile page tests (`frontend/src/screens/ProfileScreen.jsx`, 0%)
-- The form is pre-filled from `userInfo`. Updating name/email calls
-  `PUT /api/users/profile`, updates the stored user and shows a success toast.
-- Mismatched passwords are rejected before sending. The password fields should
-  probably clear after a successful update; check and fix.
-- The "My Orders" table shows the date, total, paid/delivered status (icons
-  need `title` labels, as on the admin pages) and a Details link. Also test the
-  error and network-failure states.
-- Fields likely need `required` and `autoComplete`, as on the login/register pages.
-
-### 3. Backend: email already in use returns 500
-`PUT /api/users/profile` and the admin `PUT /api/users/:id` don't check for an
-existing email. MongoDB's duplicate-key error (`E11000 ...`) reaches the error
-handler as a 500, with the raw database message. Registration already checks
-for this. Add a test first, then either check in the controllers or map error
-code `11000` to 400 "Email already in use" in `errorMiddleware.js`. This pairs
-naturally with the profile page tests.
-
-### 4. Browser test of a full purchase (optional)
+### 1. Browser test of a full purchase (optional)
 A single Playwright test: register → add to cart → checkout → order page, with
 PayPal stubbed. Run it in CI against the built app and an in-memory MongoDB.
 
-### 5. Move the frontend off react-scripts
+### 2. Move the frontend off react-scripts
 react-scripts 5 is unmaintained. It is the source of the last `npm audit`
 finding (`glob` 7, moderate, build tooling only), and of the dev-server error
 "allowedHosts[0] should be a non-empty string" on machines without a LAN IP.
 Moving to Vite (with Vitest) would fix both. The tests use Testing Library and
 `mockApi`, so they should carry over with little change.
 
-### 6. Smaller follow-ups
+### 3. Smaller follow-ups
 - **Stock is never decremented** when an order is placed or paid, so the stock
   check added in #6 compares against the figure set by hand. Decide whether
   stock should go down on payment.
@@ -119,3 +94,10 @@ Moving to Vite (with Vitest) would fix both. The tests use Testing Library and
   page uses `formatDateTime`. Consider using `utils/formatDate.js` everywhere.
 - **Network errors show a technical message.** A network failure shows
   `TypeError: Failed to fetch`; a friendlier message could be shared across pages.
+- **Page links reload the app.** `Paginate` uses plain `href`s rather than
+  router links, so changing page (home and admin product list) reloads
+  everything. Use `Link` (`as={Link}` on `Pagination.Item`).
+- **Emails are case-sensitive.** `Jane@example.com` and `jane@example.com` can
+  be two accounts, and signing in needs the exact case used at registration.
+  Consider `lowercase: true, trim: true` on `User.email` (existing data would
+  need a one-off migration and a duplicate check).

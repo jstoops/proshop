@@ -6,24 +6,28 @@ the next steps.
 
 ## Workflow the maintainer expects
 
-- **One area per pull request**, on the branch `claude/peaceful-fermi-dscgm6`.
-  The maintainer is the only person managing the repo. They review and merge
-  the PRs themselves, and do not want the PRs watched.
+- **One area per pull request**, on the `claude/...` branch the session is
+  assigned (each new session gets its own; set `B` to it in the commands
+  below). The maintainer is the only person managing the repo. They review and
+  merge the PRs themselves, and do not want the PRs watched.
 - **Open a PR only when asked.** After finishing an area, push, check CI, report
   back and ask whether to open the PR.
+- **Two areas finished at once:** the maintainer wants separate PRs. Put the
+  first on its own branch and open the second with that branch as its base
+  (stacked), since both change the coverage minimums. Done with #13 and #14.
 - **After a PR is squash-merged**, restart the branch from `main`. The remote
   branch is sometimes deleted after merging, and sometimes left holding the old
   pre-squash commits. Replace it only after checking its content matches `main`:
 
   ```bash
+  B=claude/<session branch>
   git fetch -q --prune origin
-  git checkout -q -B claude/peaceful-fermi-dscgm6 origin/main
-  if git ls-remote --exit-code origin refs/heads/claude/peaceful-fermi-dscgm6 >/dev/null; then
-    git diff --quiet origin/claude/peaceful-fermi-dscgm6 origin/main && \
-      git push --force-with-lease=claude/peaceful-fermi-dscgm6:$(git rev-parse origin/claude/peaceful-fermi-dscgm6) \
-        -u origin claude/peaceful-fermi-dscgm6
+  git checkout -q -B $B origin/main
+  if git ls-remote --exit-code origin refs/heads/$B >/dev/null; then
+    git diff --quiet origin/$B origin/main && \
+      git push --force-with-lease=$B:$(git rev-parse origin/$B) -u origin $B
   else
-    git push -u origin claude/peaceful-fermi-dscgm6
+    git push -u origin $B
   fi
   ```
 
@@ -44,15 +48,15 @@ the next steps.
 
   ```bash
   sha=$(git rev-parse --short=7 HEAD)
-  rid=$(gh api "repos/jstoops/proshop/actions/runs?branch=claude/peaceful-fermi-dscgm6&per_page=5" \
+  rid=$(gh api "repos/jstoops/proshop/actions/runs?branch=$B&per_page=5" \
     --jq "[.workflow_runs[] | select(.head_sha|startswith(\"$sha\"))][0].id")
   gh api repos/jstoops/proshop/actions/runs/$rid --jq '.status+" "+(.conclusion//"")'
   gh api repos/jstoops/proshop/actions/runs/$rid/jobs --jq '.jobs[] | .name+": "+.conclusion+" "+(.id|tostring)'
-  gh api repos/jstoops/proshop/actions/jobs/<job id>/logs | grep -E "^# (tests|pass|fail)|all files|not ok"
+  gh api repos/jstoops/proshop/actions/jobs/<job id>/logs | grep -E "# (tests|pass|fail)|all files|not ok"
   ```
 
 - **Only `gh api` (REST) works.** `gh pr` and GraphQL don't. Open a PR with
-  `gh api repos/jstoops/proshop/pulls -f title=... -f head=claude/peaceful-fermi-dscgm6 -f base=main -F body=@file.md`.
+  `gh api repos/jstoops/proshop/pulls -f title=... -f head=$B -f base=main -F body=@file.md`.
 - **The frontend dev server** (`npm start`) fails here with "allowedHosts[0]
   should be a non-empty string". This is a react-scripts bug that also happens
   on `main`. For a smoke test, run it with `DANGEROUSLY_DISABLE_HOST_CHECK=true`.
