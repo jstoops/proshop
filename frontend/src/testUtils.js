@@ -43,8 +43,9 @@ export function LocationDisplay() {
 /**
  * Replaces fetch with a fake API. `routes` maps "METHOD /path" to either a
  * response ({ status, body }) or a function that receives the parsed request
- * body and returns one. Unmatched requests answer 501 so a missing mock is
- * obvious. Every request is recorded in `calls` with its parsed JSON body.
+ * `body` and the `query` string parameters and returns one. Unmatched requests answer 501 so a missing mock is
+ * obvious. Every request is recorded in `calls` with its query parameters and
+ * body (parsed when it is JSON).
  *
  *   const api = mockApi({
  *     'POST /api/orders': ({ body }) => ({ status: 201, body: { _id: 'o1' } }),
@@ -59,10 +60,23 @@ export function mockApi(routes = {}) {
 
   const fetchMock = jest.fn(async (input, init) => {
     const request = typeof input === 'string' ? new Request(input, init) : input;
-    const path = new URL(request.url, 'http://localhost').pathname;
-    const text = await request.clone().text();
-    const body = text ? JSON.parse(text) : undefined;
-    calls.push({ method: request.method, path, body });
+    const url = new URL(request.url, 'http://localhost');
+    const path = url.pathname;
+    const query = Object.fromEntries(url.searchParams);
+    let body;
+    try {
+      const text = await request.clone().text();
+      try {
+        body = text ? JSON.parse(text) : undefined;
+      } catch {
+        // Not JSON: keep the raw text
+        body = text;
+      }
+    } catch {
+      // jsdom's FormData (an image upload) can't be read back as text here
+      body = '[unreadable body]';
+    }
+    calls.push({ method: request.method, path, query, body });
 
     const route = routes[`${request.method} ${path}`];
     if (route instanceof Error) {
@@ -71,7 +85,7 @@ export function mockApi(routes = {}) {
     }
     const { status = 200, body: responseBody = {} } =
       typeof route === 'function'
-        ? await route({ body })
+        ? await route({ body, query })
         : route ?? {
             status: 501,
             body: { message: `No mock for ${request.method} ${path}` },

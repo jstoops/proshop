@@ -24,7 +24,8 @@ const ProductListScreen = () => {
   const deleteHandler = async (id) => {
     if (window.confirm('Are you sure')) {
       try {
-        await deleteProduct(id);
+        await deleteProduct(id).unwrap();
+        toast.success('Product deleted');
         refetch();
       } catch (err) {
         toast.error(err?.data?.message || err.error);
@@ -38,7 +39,8 @@ const ProductListScreen = () => {
   const createProductHandler = async () => {
     if (window.confirm('Are you sure you want to create a new product?')) {
       try {
-        await createProduct();
+        await createProduct().unwrap();
+        toast.success('Product created');
         refetch();
       } catch (err) {
         toast.error(err?.data?.message || err.error);
@@ -64,7 +66,7 @@ const ProductListScreen = () => {
       {isLoading ? (
         <Loader />
       ) : error ? (
-        <Message variant='danger'>{error.data.message}</Message>
+        <Message variant='danger'>{error?.data?.message || error.error}</Message>
       ) : (
         <>
           <Table striped bordered hover responsive className='table-sm'>
@@ -92,6 +94,7 @@ const ProductListScreen = () => {
                       to={`/admin/product/${product._id}/edit`}
                       variant='light'
                       className='btn-sm mx-2'
+                      aria-label={`Edit ${product.name}`}
                     >
                       <FaEdit />
                     </Button>
@@ -99,6 +102,7 @@ const ProductListScreen = () => {
                       variant='danger'
                       className='btn-sm'
                       onClick={() => deleteHandler(product._id)}
+                      aria-label={`Delete ${product.name}`}
                     >
                       <FaTrash style={{ color: 'white' }} />
                     </Button>

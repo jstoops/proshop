@@ -18,7 +18,8 @@ const UserListScreen = () => {
   const deleteHandler = async (id) => {
     if (window.confirm('Are you sure')) {
       try {
-        await deleteUser(id);
+        await deleteUser(id).unwrap();
+        toast.success('User deleted');
         refetch();
       } catch (err) {
         toast.error(err?.data?.message || err.error);
@@ -56,9 +57,9 @@ const UserListScreen = () => {
                 </td>
                 <td>
                   {user.isAdmin ? (
-                    <FaCheck style={{ color: 'green' }} />
+                    <FaCheck style={{ color: 'green' }} title='Admin' />
                   ) : (
-                    <FaTimes style={{ color: 'red' }} />
+                    <FaTimes style={{ color: 'red' }} title='Not an admin' />
                   )}
                 </td>
                 <td>
@@ -70,6 +71,7 @@ const UserListScreen = () => {
                         style={{ marginRight: '10px' }}
                         variant='light'
                         className='btn-sm'
+                        aria-label={`Edit ${user.name}`}
                       >
                         <FaEdit />
                       </Button>
@@ -77,6 +79,7 @@ const UserListScreen = () => {
                         variant='danger'
                         className='btn-sm'
                         onClick={() => deleteHandler(user._id)}
+                        aria-label={`Delete ${user.name}`}
                       >
                         <FaTrash style={{ color: 'white' }} />
                       </Button>
