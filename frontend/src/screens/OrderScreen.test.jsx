@@ -3,6 +3,7 @@ import { Provider } from 'react-redux';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { makeStore, mockApi } from '../testUtils';
+import { formatDateTime } from '../utils/formatDate';
 import OrderScreen from './OrderScreen';
 
 jest.mock('react-toastify', () => ({
@@ -178,8 +179,14 @@ describe('OrderScreen details', () => {
     ));
     renderOrder();
 
-    expect(await screen.findByText(/^Paid on 2024-05-01/)).toBeInTheDocument();
-    expect(screen.getByText(/^Delivered on 2024-05-02/)).toBeInTheDocument();
+    // Shown in the viewer's time zone, e.g. "May 1, 2024, 10:00 AM" in UTC
+    expect(
+      await screen.findByText(`Paid on ${formatDateTime('2024-05-01T10:00:00.000Z')}`)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(`Delivered on ${formatDateTime('2024-05-02T10:00:00.000Z')}`)
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/T10:00:00/)).not.toBeInTheDocument();
     expect(screen.queryByTestId('paypal-buttons')).not.toBeInTheDocument();
     expect(mockPayPal.dispatch).not.toHaveBeenCalled();
   });
@@ -260,7 +267,7 @@ describe('OrderScreen PayPal payment', () => {
 
     await mockPayPal.buttonProps.onApprove({}, paypalActions());
 
-    expect(await screen.findByText(/^Paid on 2024-05-01/)).toBeInTheDocument();
+    expect(await screen.findByText(/^Paid on May 1, 2024/)).toBeInTheDocument();
     expect(toast.success).toHaveBeenCalledWith('Order is paid');
     const payCall = api.calls.find((c) => c.method === 'PUT');
     expect(payCall.path).toBe('/api/orders/order-1/pay');
@@ -313,7 +320,7 @@ describe('OrderScreen delivery', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Mark As Delivered' }));
 
-    expect(await screen.findByText(/^Delivered on 2024-05-02/)).toBeInTheDocument();
+    expect(await screen.findByText(/^Delivered on May 2, 2024/)).toBeInTheDocument();
     expect(api.calls.some((c) => c.method === 'PUT' && c.path === '/api/orders/order-1/deliver')).toBe(true);
     expect(toast.success).toHaveBeenCalledWith('Order delivered');
     expect(screen.queryByRole('button', { name: 'Mark As Delivered' })).not.toBeInTheDocument();
