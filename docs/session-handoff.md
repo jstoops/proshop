@@ -75,6 +75,10 @@ cd frontend
 CI=true npx react-scripts test --watchAll=false src/screens/ProductScreen.test.jsx
 CI=true npm test -- --watchAll=false --coverage    # enforces the CI minimums
 
+# Browser test (needs MongoDB, so CI only in a cloud session)
+npm run build --prefix frontend && npm run test:e2e
+npx playwright test --list                          # checks the config loads
+
 # Check new tests catch the bug: swap the original back in, run, restore
 cp src/screens/X.jsx /tmp/X.new.jsx && git show HEAD:frontend/src/screens/X.jsx > src/screens/X.jsx
 CI=true npx react-scripts test --watchAll=false src/screens/X.test.jsx
@@ -109,6 +113,26 @@ Coverage minimums are in two places: `frontend/package.json`
   - Each test file renders the real screens inside `<Routes>`, with simple
     stand-ins for the pages they navigate to.
 
+## Browser test (`e2e/`)
+
+- **`e2e/server.js`** starts an in-memory MongoDB with the seed data
+  (`backend/data`), a fake PayPal API (`e2e/fakePayPal.js`, port 5056) and the
+  real backend in production mode on port 5055, serving `frontend/build`.
+  Playwright starts it through `webServer` in `playwright.config.js`.
+- **PayPal is stubbed at both ends.** The test serves `e2e/paypalSdkStub.js`
+  in place of `https://www.paypal.com/sdk/js`; its "Pay with PayPal" button
+  runs the page's `createOrder` and `onApprove`, creating and capturing the
+  order on the fake API, where the backend then verifies it. Every other
+  outside request is refused.
+- **A failure prints the page text and the browser log** (console messages,
+  failed requests, 4xx/5xx responses with their bodies) to the CI log.
+  Screenshots are uploaded as an artifact, but artifacts can't be downloaded
+  from a cloud session, so the log is what to read.
+- **Locally with a different Chromium:** set `CHROMIUM_PATH` (in a cloud
+  session, `/opt/pw-browsers/chromium`).
+- **The frontend build fails on lint warnings in CI**, because GitHub sets
+  `CI=true`. Check with `CI=true npm run build` in `frontend/`.
+
 ## Gotchas found along the way
 
 - **`findByText` can match an input's own text.** After typing into a
@@ -129,3 +153,6 @@ Coverage minimums are in two places: `frontend/package.json`
 - **Mocked PayPal fetches must include the currency.** Payments must report
   `currency_code: 'USD'`; the `mockPayPal` helper in `backend/tests/api.test.js`
   does this.
+- **Playwright's `getByTitle` misses react-icons labels.** The `title` prop
+  renders an SVG `<title>` element, not a `title` attribute. Use
+  `locator('svg title')`. (Testing Library's `getByTitle` finds both.)
