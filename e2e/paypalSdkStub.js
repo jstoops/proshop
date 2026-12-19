@@ -6,7 +6,7 @@
 // (fakePayPal.js), where the backend then verifies them.
 //
 // This file runs in the browser, not Node: the test reads it as text and
-// replaces __FAKE_PAYPAL_URL__.
+// fills in the fake PayPal API's address below.
 (function () {
   var api = '__FAKE_PAYPAL_URL__';
 

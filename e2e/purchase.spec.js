@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 
 const fakePayPalUrl = `http://127.0.0.1:${process.env.E2E_PAYPAL_PORT || 5056}`;
 const paypalSdkStub = readFileSync(new URL('./paypalSdkStub.js', import.meta.url), 'utf8')
-  .replace('__FAKE_PAYPAL_URL__', fakePayPalUrl);
+  .replaceAll('__FAKE_PAYPAL_URL__', fakePayPalUrl);
 
 // What the browser saw, printed if the test fails (CI keeps only the log)
 let browserLog;
