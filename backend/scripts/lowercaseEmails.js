@@ -99,15 +99,18 @@ export async function run(argv = process.argv.slice(2)) {
   }
 }
 
-const isDirectRun =
-  process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
-
-if (isDirectRun) {
-  run().then(
-    (code) => process.exit(code),
+/** The command-line entry point: runs, then exits with run()'s code. */
+export function main(argv = process.argv.slice(2), exit = process.exit) {
+  return run(argv).then(
+    (code) => exit(code),
     (err) => {
       console.error(err);
-      process.exit(1);
+      exit(1);
     }
   );
 }
+
+const isDirectRun =
+  process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+
+if (isDirectRun) main();

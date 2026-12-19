@@ -1496,6 +1496,20 @@ describe('HTTP API', () => {
         assert.equal(await Order.countDocuments(), 1);
       });
 
+      it('puts back what it took when the order fails to save', async (t) => {
+        const { product, agent } = await seedShopperAndProduct(40);
+        t.mock.method(Order.prototype, 'save', async () => {
+          throw new Error('Database unavailable');
+        });
+
+        const res = await agent.post('/api/orders').send(orderPayload(product, 2));
+        t.mock.restoreAll();
+
+        assert.equal(res.status, 500);
+        assert.equal(await stockOf(product), 5);
+        assert.equal(await Order.countDocuments(), 0);
+      });
+
       it('takes nothing when the order itself is refused', async () => {
         const { product, agent } = await seedShopperAndProduct(40);
         const payload = orderPayload(product, 2);

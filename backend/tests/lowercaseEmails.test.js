@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import User from '../models/userModel.js';
-import { formatReport, lowercaseEmails, run } from '../scripts/lowercaseEmails.js';
+import { formatReport, lowercaseEmails, main, run } from '../scripts/lowercaseEmails.js';
 
 // Users as they could be stored before emails were lowercased. Written
 // straight to the collection, past the model's lowercasing.
@@ -117,5 +117,34 @@ describe('lowercaseEmails migration', () => {
     assert.equal(code, 0);
     await mongoose.connect(process.env.MONGO_URI);
     assert.deepEqual(await storedEmails(), ['jane@example.com']);
+  });
+
+  it('exits with the code the run returns', async (t) => {
+    await insertRaw('Jane@Example.com');
+    t.mock.method(console, 'log', () => {});
+    const exit = t.mock.fn();
+
+    await main([], exit);
+
+    assert.deepEqual(exit.mock.calls[0].arguments, [0]);
+    await mongoose.connect(process.env.MONGO_URI);
+  });
+
+  it('prints the error and exits 1 when it cannot run', async (t) => {
+    const error = t.mock.method(console, 'error', () => {});
+    const exit = t.mock.fn();
+    const uri = process.env.MONGO_URI;
+    await mongoose.disconnect();
+    process.env.MONGO_URI = 'not-a-mongodb-uri';
+
+    try {
+      await main([], exit);
+    } finally {
+      process.env.MONGO_URI = uri;
+      await mongoose.connect(uri);
+    }
+
+    assert.deepEqual(exit.mock.calls[0].arguments, [1]);
+    assert.equal(error.mock.calls.length, 1);
   });
 });
