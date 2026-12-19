@@ -87,20 +87,44 @@ describe('protect', () => {
     assert.equal(calls[0].message, 'Not authorized, token failed');
   });
 
-  it('continues with a null user when the token subject was deleted', async (t) => {
+  it('rejects a valid token whose user has been deleted', async (t) => {
     t.mock.method(User, 'findById', () => ({
       select: () => Promise.resolve(null),
     }));
 
     const token = jwt.sign({ userId: '507f1f77bcf86cd799439011' }, process.env.JWT_SECRET);
     const req = { cookies: { jwt: token } };
-    let called = false;
+    const res = mockRes();
+    const calls = [];
 
-    await protect(req, mockRes(), () => {
-      called = true;
+    await protect(req, res, (err) => calls.push(err));
+
+    assert.equal(res.statusCode, 401);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].message, 'Not authorized, user not found');
+  });
+
+  it('does not report a downstream failure as a bad token', async (t) => {
+    t.mock.method(User, 'findById', () => ({
+      select: () => Promise.resolve({ _id: 'user-1', isAdmin: false }),
+    }));
+
+    const token = jwt.sign({ userId: '507f1f77bcf86cd799439011' }, process.env.JWT_SECRET);
+    const req = { cookies: { jwt: token } };
+    const res = mockRes();
+    const calls = [];
+    let first = true;
+
+    await protect(req, res, (err) => {
+      calls.push(err);
+      if (first) {
+        first = false;
+        throw new Error('downstream failure');
+      }
     });
 
-    assert.equal(called, true);
-    assert.equal(req.user, null);
+    assert.equal(res.statusCode, 200);
+    assert.equal(calls[0], undefined);
+    assert.equal(calls[1].message, 'downstream failure');
   });
 });

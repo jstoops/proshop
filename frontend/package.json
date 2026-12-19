@@ -56,6 +56,14 @@
   "jest": {
     "moduleNameMapper": {
       "^react-router/dom$": "<rootDir>/node_modules/react-router/dist/development/dom-export.js"
+    },
+    "coverageThreshold": {
+      "global": {
+        "statements": 37,
+        "branches": 28,
+        "functions": 47,
+        "lines": 37
+      }
     }
   },
   "browserslist": {

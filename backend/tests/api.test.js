@@ -361,6 +361,66 @@ describe('HTTP API', () => {
       assert.equal(removed.status, 404);
       assert.equal(removed.body.message, 'User not found');
     });
+
+    it('returns 404 when an admin uses a malformed user id', async () => {
+      await createUser({
+        name: 'Admin',
+        email: 'admin@example.com',
+        isAdmin: true,
+      });
+      const { agent } = await login('admin@example.com');
+
+      const details = await agent.get('/api/users/not-an-id');
+      const update = await agent.put('/api/users/not-an-id').send({ name: 'X' });
+      const removed = await agent.delete('/api/users/not-an-id');
+
+      for (const res of [details, update, removed]) {
+        assert.equal(res.status, 404);
+        assert.match(res.body.message, /Invalid ObjectId/);
+      }
+    });
+
+    it('rejects the session of an account that has been deleted', async () => {
+      const user = await createUser();
+      const { agent } = await login('jane@example.com');
+
+      await User.deleteOne({ _id: user._id });
+
+      const profile = await agent.get('/api/users/profile');
+      assert.equal(profile.status, 401);
+      assert.equal(profile.body.message, 'Not authorized, user not found');
+
+      const order = await agent.post('/api/orders').send({
+        orderItems: [],
+        shippingAddress,
+        paymentMethod: 'PayPal',
+      });
+      assert.equal(order.status, 401);
+    });
+
+    it('never lets a shopper make themselves an admin', async () => {
+      const agent = request.agent(app);
+      const registered = await agent.post('/api/users').send({
+        name: 'Mallory',
+        email: 'mallory@example.com',
+        password: 'password123',
+        isAdmin: true,
+      });
+      assert.equal(registered.status, 201);
+      assert.equal(registered.body.isAdmin, false);
+
+      const updated = await agent
+        .put('/api/users/profile')
+        .send({ name: 'Mallory', isAdmin: true });
+      assert.equal(updated.status, 200);
+      assert.equal(updated.body.isAdmin, false);
+
+      const stored = await User.findOne({ email: 'mallory@example.com' });
+      assert.equal(stored.isAdmin, false);
+
+      const adminOnly = await agent.get('/api/users');
+      assert.equal(adminOnly.status, 401);
+    });
   });
 
   describe('products', () => {
@@ -845,6 +905,82 @@ describe('HTTP API', () => {
       );
       assert.equal(missing.status, 404);
       assert.equal(missing.body.message, 'Order not found');
+    });
+
+    it("hides a shopper's order from other shoppers but not from admins", async () => {
+      const { product, agent } = await seedShopperAndProduct(40);
+      const created = await agent.post('/api/orders').send(orderPayload(product));
+      const orderId = created.body._id;
+
+      await createUser({ name: 'Other', email: 'other@example.com' });
+      const other = await login('other@example.com');
+
+      const peek = await other.agent.get(`/api/orders/${orderId}`);
+      assert.equal(peek.status, 404);
+      assert.equal(peek.body.message, 'Order not found');
+      assert.equal(peek.body.user, undefined);
+      assert.equal(peek.body.shippingAddress, undefined);
+
+      await createUser({
+        name: 'Admin',
+        email: 'admin@example.com',
+        isAdmin: true,
+      });
+      const admin = await login('admin@example.com');
+      const adminView = await admin.agent.get(`/api/orders/${orderId}`);
+      assert.equal(adminView.status, 200);
+      assert.equal(adminView.body.user.email, 'jane@example.com');
+    });
+
+    it("refuses to pay another shopper's order without contacting PayPal", async (t) => {
+      const { product, agent } = await seedShopperAndProduct(40);
+      const created = await agent.post('/api/orders').send(orderPayload(product));
+      const orderId = created.body._id;
+
+      await createUser({ name: 'Other', email: 'other@example.com' });
+      const other = await login('other@example.com');
+
+      const fetchMock = t.mock.method(globalThis, 'fetch', async (url) => {
+        if (String(url).includes('/v1/oauth2/token')) {
+          return jsonResponse({ access_token: 'token-123' });
+        }
+        return jsonResponse({
+          status: 'COMPLETED',
+          purchase_units: [{ amount: { value: '56.00' } }],
+        });
+      });
+
+      const res = await other.agent.put(`/api/orders/${orderId}/pay`).send({
+        id: 'PAY-OTHER',
+        status: 'COMPLETED',
+        update_time: '2024-01-01T00:00:00Z',
+        payer: { email_address: 'other@example.com' },
+      });
+      assert.equal(res.status, 404);
+      assert.equal(res.body.message, 'Order not found');
+      assert.equal(fetchMock.mock.callCount(), 0);
+
+      const stored = await Order.findById(orderId);
+      assert.equal(stored.isPaid, false);
+      assert.equal(stored.paymentResult?.id, undefined);
+    });
+
+    it('returns 404 for a malformed order id', async () => {
+      await createUser({
+        name: 'Admin',
+        email: 'admin@example.com',
+        isAdmin: true,
+      });
+      const { agent } = await login('admin@example.com');
+
+      const details = await agent.get('/api/orders/not-an-id');
+      const pay = await agent.put('/api/orders/not-an-id/pay').send({});
+      const deliver = await agent.put('/api/orders/not-an-id/deliver');
+
+      for (const res of [details, pay, deliver]) {
+        assert.equal(res.status, 404);
+        assert.match(res.body.message, /Invalid ObjectId/);
+      }
     });
   });
 });
