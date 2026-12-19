@@ -201,6 +201,31 @@ describe('HomeScreen search', () => {
 });
 
 describe('HomeScreen paging', () => {
+  test('changes page inside the app, without reloading it', async () => {
+    api = serveProducts({ page: 1, pages: 2 });
+    renderHome('/');
+
+    await screen.findByText('Product 1');
+    // A plain href would make the browser load the whole app again; jsdom
+    // ignores it, so the address would not change here
+    fireEvent.click(screen.getByRole('link', { name: '2' }));
+
+    expect(screen.getByTestId('location')).toHaveTextContent('/page/2');
+    await waitFor(() => expect(productRequests(api)).toHaveLength(2));
+    expect(productRequests(api)[1].query).toEqual({ pageNumber: '2' });
+  });
+
+  test('keeps a search keyword with spaces or slashes intact across pages', async () => {
+    api = serveProducts({ page: 1, pages: 2 });
+    renderHome(`/search/${encodeURIComponent('usb c/hdmi')}`);
+
+    await screen.findByText('Product 1');
+    fireEvent.click(screen.getByRole('link', { name: '2' }));
+
+    await waitFor(() => expect(productRequests(api)).toHaveLength(2));
+    expect(productRequests(api)[1].query).toEqual({ keyword: 'usb c/hdmi', pageNumber: '2' });
+  });
+
   test('asks for the page in the address', async () => {
     api = serveProducts({ page: 2, pages: 3 });
     renderHome('/page/2');

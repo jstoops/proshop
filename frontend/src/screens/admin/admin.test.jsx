@@ -156,6 +156,18 @@ describe('ProductListScreen', () => {
     expect(screen.getByRole('link', { name: '1' })).toHaveAttribute('href', '/admin/productlist/1');
   });
 
+  test('changes page inside the app, without reloading it', async () => {
+    api = serveProducts();
+    renderAdmin('/admin/productlist/2');
+
+    await screen.findByRole('cell', { name: 'Camera' });
+    fireEvent.click(screen.getByRole('link', { name: '1' }));
+
+    expect(location()).toBe('/admin/productlist/1');
+    await waitFor(() => expect(api.calls).toHaveLength(2));
+    expect(api.calls[1].query).toEqual({ pageNumber: '1' });
+  });
+
   test('creates a sample product after confirming, then reloads the list', async () => {
     api = serveProducts({ 'POST /api/products': { status: 201, body: { _id: 'p3' } } });
     renderAdmin('/admin/productlist');
