@@ -8,6 +8,7 @@ import CheckoutSteps from '../components/CheckoutSteps';
 import Loader from '../components/Loader';
 import { useCreateOrderMutation } from '../slices/ordersApiSlice';
 import { clearCartItems } from '../slices/cartSlice';
+import { addDecimals } from '../utils/cartUtils';
 
 const PlaceOrderScreen = () => {
   const navigate = useNavigate();
@@ -89,7 +90,7 @@ const PlaceOrderScreen = () => {
                         </Col>
                         <Col md={4}>
                           {item.qty} x ${item.price} = $
-                          {(item.qty * (item.price * 100)) / 100}
+                          {addDecimals(item.qty * item.price)}
                         </Col>
                       </Row>
                     </ListGroup.Item>
