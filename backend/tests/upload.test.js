@@ -1,7 +1,8 @@
-import { after, describe, it } from 'node:test';
+import { after, before, describe, it, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'fs';
 import path from 'path';
+import jwt from 'jsonwebtoken';
 import request from 'supertest';
 
 process.env.NODE_ENV = 'development';
@@ -11,6 +12,25 @@ process.env.PAYPAL_APP_SECRET = 'paypal-secret';
 process.env.PAYPAL_API_URL = 'https://paypal.test';
 
 const { default: app } = await import('../app.js');
+const { default: User } = await import('../models/userModel.js');
+
+const ADMIN_ID = '507f1f77bcf86cd799439011';
+const SHOPPER_ID = '507f1f77bcf86cd799439012';
+const users = {
+  [ADMIN_ID]: { _id: ADMIN_ID, name: 'Admin', isAdmin: true },
+  [SHOPPER_ID]: { _id: SHOPPER_ID, name: 'Shopper', isAdmin: false },
+};
+
+function sessionCookie(userId) {
+  return `jwt=${jwt.sign({ userId }, process.env.JWT_SECRET)}`;
+}
+
+// Upload is admin-only; every request below signs in as the admin unless the
+// test says otherwise.
+function upload(userId = ADMIN_ID) {
+  const req = request(app).post('/api/upload');
+  return userId ? req.set('Cookie', sessionCookie(userId)) : req;
+}
 
 const png = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
@@ -20,15 +40,22 @@ const png = Buffer.from(
 const createdFiles = [];
 
 describe('POST /api/upload', () => {
+  before(() => {
+    // Stand in for the database: protect() looks the session user up by id
+    mock.method(User, 'findById', (id) => ({
+      select: () => Promise.resolve(users[id] ?? null),
+    }));
+  });
+
   after(() => {
+    mock.restoreAll();
     for (const file of createdFiles) {
       fs.rmSync(file, { force: true });
     }
   });
 
   it('stores a png and returns its public path', async () => {
-    const res = await request(app)
-      .post('/api/upload')
+    const res = await upload()
       .attach('image', png, 'pixel.png');
 
     assert.equal(res.status, 200);
@@ -41,11 +68,9 @@ describe('POST /api/upload', () => {
   });
 
   it('accepts jpeg and webp images', async () => {
-    const jpeg = await request(app)
-      .post('/api/upload')
+    const jpeg = await upload()
       .attach('image', png, { filename: 'pixel.jpg', contentType: 'image/jpeg' });
-    const webp = await request(app)
-      .post('/api/upload')
+    const webp = await upload()
       .attach('image', png, { filename: 'pixel.webp', contentType: 'image/webp' });
 
     assert.equal(jpeg.status, 200);
@@ -57,9 +82,34 @@ describe('POST /api/upload', () => {
     createdFiles.push(path.resolve(webp.body.image.slice(1)));
   });
 
+  it('rejects anonymous uploads', async () => {
+    const res = await upload(null).attach('image', png, 'pixel.png');
+
+    assert.equal(res.status, 401);
+    assert.equal(res.body.message, 'Not authorized, no token');
+  });
+
+  it('rejects uploads from shoppers who are not admins', async () => {
+    const res = await upload(SHOPPER_ID).attach('image', png, 'pixel.png');
+
+    assert.equal(res.status, 401);
+    assert.equal(res.body.message, 'Not authorized as an admin');
+  });
+
+  it('returns 400 instead of crashing when no file is attached', async () => {
+    const res = await upload().field('name', 'no file here');
+
+    assert.equal(res.status, 400);
+    assert.equal(res.body.message, 'No image file provided');
+
+    // The server is still up and serving requests
+    const after = await upload().attach('image', png, 'pixel.png');
+    assert.equal(after.status, 200);
+    createdFiles.push(path.resolve(after.body.image.slice(1)));
+  });
+
   it('rejects files that are not images', async () => {
-    const res = await request(app)
-      .post('/api/upload')
+    const res = await upload()
       .attach('image', Buffer.from('hello'), {
         filename: 'notes.txt',
         contentType: 'text/plain',
@@ -70,14 +120,12 @@ describe('POST /api/upload', () => {
   });
 
   it('rejects a mismatched extension and mime type', async () => {
-    const wrongType = await request(app)
-      .post('/api/upload')
+    const wrongType = await upload()
       .attach('image', Buffer.from('hello'), {
         filename: 'pixel.jpg',
         contentType: 'text/plain',
       });
-    const wrongExt = await request(app)
-      .post('/api/upload')
+    const wrongExt = await upload()
       .attach('image', png, {
         filename: 'pixel.gif',
         contentType: 'image/png',
