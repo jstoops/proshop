@@ -8,6 +8,12 @@ const errorHandler = (err, req, res, next) => {
   let statusCode = res.statusCode === 200 ? 500 : res.statusCode;
   let message = err.message;
 
+  // Data the models rejected (a missing field, a value out of range) is a
+  // problem with the request, not the server
+  if (statusCode === 500 && err.name === 'ValidationError') {
+    statusCode = 400;
+  }
+
   // NOTE: checking for invalid ObjectId moved to it's own middleware
   // See README for further info.
 

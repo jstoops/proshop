@@ -68,4 +68,25 @@ describe('error middleware', () => {
     assert.equal(res.statusCode, 404);
     assert.equal(res.body.stack, null);
   });
+  it('answers 400 when a model rejects the data', () => {
+    const res = mockRes();
+    const err = new Error('Order validation failed: shippingAddress.city: Path `city` is required.');
+    err.name = 'ValidationError';
+
+    errorHandler(err, {}, res, () => {});
+
+    assert.equal(res.statusCode, 400);
+    assert.match(res.body.message, /city/);
+  });
+
+  it('keeps an explicit status even for a validation error', () => {
+    const res = mockRes();
+    res.statusCode = 404;
+    const err = new Error('not found');
+    err.name = 'ValidationError';
+
+    errorHandler(err, {}, res, () => {});
+
+    assert.equal(res.statusCode, 404);
+  });
 });
