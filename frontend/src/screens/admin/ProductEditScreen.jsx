@@ -71,8 +71,11 @@ const ProductEditScreen = () => {
   }, [product]);
 
   const uploadFileHandler = async (e) => {
+    const file = e.target.files[0];
+    // The file picker was cancelled: nothing to upload
+    if (!file) return;
     const formData = new FormData();
-    formData.append('image', e.target.files[0]);
+    formData.append('image', file);
     try {
       const res = await uploadProductImage(formData).unwrap();
       toast.success(res.message);
@@ -93,13 +96,13 @@ const ProductEditScreen = () => {
         {isLoading ? (
           <Loader />
         ) : error ? (
-          <Message variant='danger'>{error.data.message}</Message>
+          <Message variant='danger'>{error?.data?.message || error.error}</Message>
         ) : (
           <Form onSubmit={submitHandler}>
             <Form.Group controlId='name'>
               <Form.Label>Name</Form.Label>
               <Form.Control
-                type='name'
+                type='text'
                 placeholder='Enter name'
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -125,7 +128,9 @@ const ProductEditScreen = () => {
                 onChange={(e) => setImage(e.target.value)}
               ></Form.Control>
               <Form.Control
-                label='Choose File'
+                id='imageFile'
+                aria-label='Choose image file'
+                accept='image/png,image/jpeg,image/webp'
                 onChange={uploadFileHandler}
                 type='file'
               ></Form.Control>

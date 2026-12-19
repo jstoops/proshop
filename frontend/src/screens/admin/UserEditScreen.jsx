@@ -31,8 +31,8 @@ const UserEditScreen = () => {
   const submitHandler = async (e) => {
     e.preventDefault();
     try {
-      await updateUser({ userId, name, email, isAdmin });
-      toast.success('user updated successfully');
+      await updateUser({ userId, name, email, isAdmin }).unwrap();
+      toast.success('User updated');
       refetch();
       navigate('/admin/userlist');
     } catch (err) {
@@ -67,7 +67,7 @@ const UserEditScreen = () => {
             <Form.Group className='my-2' controlId='name'>
               <Form.Label>Name</Form.Label>
               <Form.Control
-                type='name'
+                type='text'
                 placeholder='Enter name'
                 value={name}
                 onChange={(e) => setName(e.target.value)}
