@@ -45,6 +45,8 @@ const ProfileScreen = () => {
           password,
         }).unwrap();
         dispatch(setCredentials({ ...res }));
+        setPassword('');
+        setConfirmPassword('');
         toast.success('Profile updated successfully');
       } catch (err) {
         toast.error(err?.data?.message || err.error);
@@ -63,6 +65,8 @@ const ProfileScreen = () => {
             <Form.Control
               type='text'
               placeholder='Enter name'
+              required
+              autoComplete='name'
               value={name}
               onChange={(e) => setName(e.target.value)}
             ></Form.Control>
@@ -73,6 +77,8 @@ const ProfileScreen = () => {
             <Form.Control
               type='email'
               placeholder='Enter email'
+              required
+              autoComplete='email'
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             ></Form.Control>
@@ -83,6 +89,7 @@ const ProfileScreen = () => {
             <Form.Control
               type='password'
               placeholder='Enter password'
+              autoComplete='new-password'
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             ></Form.Control>
@@ -93,12 +100,17 @@ const ProfileScreen = () => {
             <Form.Control
               type='password'
               placeholder='Confirm password'
+              autoComplete='new-password'
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
             ></Form.Control>
           </Form.Group>
 
-          <Button type='submit' variant='primary'>
+          <Button
+            type='submit'
+            variant='primary'
+            disabled={loadingUpdateProfile}
+          >
             Update
           </Button>
           {loadingUpdateProfile && <Loader />}
@@ -112,6 +124,8 @@ const ProfileScreen = () => {
           <Message variant='danger'>
             {error?.data?.message || error.error}
           </Message>
+        ) : orders.length === 0 ? (
+          <Message>You have no orders yet</Message>
         ) : (
           <Table striped hover responsive className='table-sm'>
             <thead>
@@ -129,19 +143,19 @@ const ProfileScreen = () => {
                 <tr key={order._id}>
                   <td>{order._id}</td>
                   <td>{order.createdAt.substring(0, 10)}</td>
-                  <td>{order.totalPrice}</td>
+                  <td>${Number(order.totalPrice).toFixed(2)}</td>
                   <td>
                     {order.isPaid ? (
                       order.paidAt.substring(0, 10)
                     ) : (
-                      <FaTimes style={{ color: 'red' }} />
+                      <FaTimes style={{ color: 'red' }} title='Not paid' />
                     )}
                   </td>
                   <td>
                     {order.isDelivered ? (
                       order.deliveredAt.substring(0, 10)
                     ) : (
-                      <FaTimes style={{ color: 'red' }} />
+                      <FaTimes style={{ color: 'red' }} title='Not delivered' />
                     )}
                   </td>
                   <td>
