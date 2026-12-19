@@ -35,7 +35,10 @@ const HomeScreen = () => {
       ) : (
         <>
           <Meta />
-          <h1 class="logo">JDS<span class="text-primary">Craft</span></h1>
+          <h1 className='logo'>
+            JDS<span className='text-primary'>Craft</span>
+          </h1>
+          {data.products.length === 0 && <Message>No products found</Message>}
           <Row>
             {data.products.map((product) => (
               <Col key={product._id} sm={12} md={6} lg={4} xl={3}>
