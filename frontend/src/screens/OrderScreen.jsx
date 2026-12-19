@@ -165,8 +165,9 @@ const OrderScreen = () => {
                 <Message>Order is empty</Message>
               ) : (
                 <ListGroup variant='flush'>
-                  {order.orderItems.map((item, index) => (
-                    <ListGroup.Item key={index}>
+                  {order.orderItems.map((item) => (
+                    // An order has one line per product (the server rejects duplicates)
+                    <ListGroup.Item key={item.product}>
                       <Row>
                         <Col md={1}>
                           <Image

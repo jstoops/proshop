@@ -68,11 +68,12 @@ jobs:
 
       - run: npm ci
 
-      # Fails if coverage drops below jest.coverageThreshold in package.json
+      - name: Lint
+        run: npm run lint
+
+      # Fails if coverage drops below test.coverage.thresholds in vite.config.js
       - name: Run tests with coverage
-        run: npm test -- --watchAll=false --coverage
-        env:
-          CI: true
+        run: npm test -- --coverage
 
   e2e:
     name: Browser test (full purchase)

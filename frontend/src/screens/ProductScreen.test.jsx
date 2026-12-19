@@ -6,8 +6,8 @@ import { toast } from 'react-toastify';
 import { LocationDisplay, makeStore, mockApi } from '../testUtils';
 import ProductScreen from './ProductScreen';
 
-jest.mock('react-toastify', () => ({
-  toast: { error: jest.fn(), success: jest.fn() },
+vi.mock('react-toastify', () => ({
+  toast: { error: vi.fn(), success: vi.fn() },
 }));
 
 const jane = { _id: 'u1', name: 'Jane Doe', email: 'jane@example.com', isAdmin: false };
@@ -105,7 +105,7 @@ let api;
 
 beforeEach(() => {
   localStorage.clear();
-  jest.clearAllMocks();
+  vi.clearAllMocks();
 });
 
 afterEach(() => {

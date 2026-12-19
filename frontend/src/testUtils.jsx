@@ -58,7 +58,7 @@ export function mockApi(routes = {}) {
   const calls = [];
   const originalFetch = global.fetch;
 
-  const fetchMock = jest.fn(async (input, init) => {
+  const fetchMock = vi.fn(async (input, init) => {
     const request = typeof input === 'string' ? new Request(input, init) : input;
     const url = new URL(request.url, 'http://localhost');
     const path = url.pathname;

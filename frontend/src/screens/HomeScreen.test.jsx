@@ -62,7 +62,7 @@ let consoleError;
 
 beforeEach(() => {
   // Still prints, so other warnings stay visible
-  consoleError = jest.spyOn(console, 'error');
+  consoleError = vi.spyOn(console, 'error');
 });
 
 afterEach(() => {

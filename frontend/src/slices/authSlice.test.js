@@ -32,13 +32,12 @@ describe('authSlice', () => {
     expect(localStorage.getItem('expirationTime')).toBeNull();
   });
 
-  test('reads an existing session when the store is created', () => {
+  test('reads an existing session when the store is created', async () => {
     localStorage.setItem('userInfo', JSON.stringify(jane));
 
-    let isolatedReducer;
-    jest.isolateModules(() => {
-      isolatedReducer = require('./authSlice').default;
-    });
+    // A fresh copy of the module reads localStorage again, as on page load
+    vi.resetModules();
+    const { default: isolatedReducer } = await import('./authSlice');
 
     expect(isolatedReducer(undefined, { type: 'unknown' }).userInfo).toEqual(jane);
   });

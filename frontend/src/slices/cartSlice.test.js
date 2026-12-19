@@ -2,7 +2,6 @@ import cartReducer, {
   addToCart,
   clearCartItems,
   removeFromCart,
-  resetCart,
   savePaymentMethod,
   saveShippingAddress,
 } from './cartSlice';
@@ -121,7 +120,7 @@ describe('cartSlice', () => {
     expect(JSON.parse(localStorage.getItem('cart')).cartItems).toEqual([]);
   });
 
-  test('loads a saved cart and resetCart replaces it with an empty cart', () => {
+  test('loads a saved cart and resetCart replaces it with an empty cart', async () => {
     const saved = {
       cartItems: [{ _id: 'p9', name: 'Mouse', price: 20, qty: 1, image: '/m.jpg' }],
       shippingAddress: { city: 'Austin' },
@@ -130,13 +129,9 @@ describe('cartSlice', () => {
     };
     localStorage.setItem('cart', JSON.stringify(saved));
 
-    let isolatedReducer;
-    let isolatedReset;
-    jest.isolateModules(() => {
-      const slice = require('./cartSlice');
-      isolatedReducer = slice.default;
-      isolatedReset = slice.resetCart;
-    });
+    // A fresh copy of the module reads localStorage again, as on page load
+    vi.resetModules();
+    const { default: isolatedReducer, resetCart: isolatedReset } = await import('./cartSlice');
 
     const loaded = isolatedReducer(undefined, { type: 'unknown' });
     expect(loaded.cartItems).toEqual(saved.cartItems);

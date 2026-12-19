@@ -32,7 +32,7 @@ describe('API slices', () => {
     localStorage.clear();
     calls = [];
     responseFactory = () => jsonResponse({ ok: true });
-    const fetchMock = jest.fn(async (input, init) => {
+    const fetchMock = vi.fn(async (input, init) => {
       calls.push({ input, init });
       return responseFactory();
     });

@@ -5,8 +5,8 @@ import { toast } from 'react-toastify';
 import { LocationDisplay, makeStore, mockApi } from '../testUtils';
 import ProfileScreen from './ProfileScreen';
 
-jest.mock('react-toastify', () => ({
-  toast: { error: jest.fn(), success: jest.fn() },
+vi.mock('react-toastify', () => ({
+  toast: { error: vi.fn(), success: vi.fn() },
 }));
 
 const jane = { _id: 'u1', name: 'Jane Doe', email: 'jane@example.com', isAdmin: false };
@@ -84,7 +84,7 @@ let api;
 
 beforeEach(() => {
   localStorage.clear();
-  jest.clearAllMocks();
+  vi.clearAllMocks();
 });
 
 afterEach(() => {
@@ -191,6 +191,8 @@ describe('ProfileScreen update', () => {
     update();
 
     await waitFor(() => expect(screen.getByRole('button', { name: 'Update' })).toBeDisabled());
+    // The request reaches the fake server a moment after the button is disabled
+    await waitFor(() => expect(respond).toBeTypeOf('function'));
     respond();
     await waitFor(() => expect(screen.getByRole('button', { name: 'Update' })).toBeEnabled());
   });

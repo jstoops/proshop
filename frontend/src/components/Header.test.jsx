@@ -38,7 +38,7 @@ describe('Header', () => {
 
   beforeEach(() => {
     localStorage.clear();
-    const fetchMock = jest.fn(async () =>
+    const fetchMock = vi.fn(async () =>
       jsonResponse({ message: 'Logged out successfully' })
     );
     global.fetch = fetchMock;
@@ -124,11 +124,11 @@ describe('Header', () => {
   });
 
   test('stays signed in when logout fails', async () => {
-    global.fetch = jest.fn(async () => {
+    global.fetch = vi.fn(async () => {
       throw new Error('offline');
     });
     window.fetch = global.fetch;
-    const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     store = renderHeader({
       auth: { userInfo: { name: 'Jane', isAdmin: false } },
       cart: emptyCart,

@@ -10,8 +10,8 @@ import PaymentScreen from './PaymentScreen';
 import PlaceOrderScreen from './PlaceOrderScreen';
 import ShippingScreen from './ShippingScreen';
 
-jest.mock('react-toastify', () => ({
-  toast: { error: jest.fn(), success: jest.fn() },
+vi.mock('react-toastify', () => ({
+  toast: { error: vi.fn(), success: vi.fn() },
 }));
 
 const shopper = { _id: 'u1', name: 'Jane', email: 'jane@example.com', isAdmin: false };
@@ -99,7 +99,7 @@ let api;
 
 beforeEach(() => {
   localStorage.clear();
-  jest.clearAllMocks();
+  vi.clearAllMocks();
   api = mockApi();
 });
 

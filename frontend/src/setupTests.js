@@ -1,13 +1,9 @@
-// jest-dom adds custom jest matchers for asserting on DOM nodes.
-// allows you to do things like:
+// jest-dom adds matchers for asserting on DOM nodes, such as
 // expect(element).toHaveTextContent(/react/i)
-// learn more: https://github.com/testing-library/jest-dom
-import { TextDecoder, TextEncoder } from 'util';
-import '@testing-library/jest-dom';
+// https://github.com/testing-library/jest-dom
+import '@testing-library/jest-dom/vitest';
 
-// React Router 7 uses the Encoding API. jsdom 16 does not provide it.
-global.TextEncoder = TextEncoder;
-global.TextDecoder = TextDecoder;
+// jsdom has no matchMedia
 
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
@@ -22,3 +18,13 @@ Object.defineProperty(window, 'matchMedia', {
     dispatchEvent: () => false,
   }),
 });
+
+// In a browser, Request resolves a relative URL ("/api/orders") against the
+// page. Node's Request, which Vitest's jsdom environment keeps, rejects it, so
+// resolve it here as the browser would
+const NodeRequest = globalThis.Request;
+globalThis.Request = class Request extends NodeRequest {
+  constructor(input, init) {
+    super(typeof input === 'string' ? new URL(input, window.location.href) : input, init);
+  }
+};

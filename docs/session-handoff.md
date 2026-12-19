@@ -57,9 +57,11 @@ the next steps.
 
 - **Only `gh api` (REST) works.** `gh pr` and GraphQL don't. Open a PR with
   `gh api repos/jstoops/proshop/pulls -f title=... -f head=$B -f base=main -F body=@file.md`.
-- **The frontend dev server** (`npm start`) fails here with "allowedHosts[0]
-  should be a non-empty string". This is a react-scripts bug that also happens
-  on `main`. For a smoke test, run it with `DANGEROUSLY_DISABLE_HOST_CHECK=true`.
+- **The frontend dev server** (`npm start`, Vite on port 3000) proxies `/api`
+  and `/uploads` to the backend on port 5000. The backend can't connect to
+  MongoDB here, but for a smoke test you can import `backend/app.js` and
+  `listen()` without `connectDB()`: routes that don't touch the database
+  (such as `/api/config/paypal`) work.
 - **pnpm lockfile:** `pnpm-lock.yaml` is v6 format. Regenerate it with
   `npx -y pnpm@8 install --lockfile-only` (pnpm 10 would rewrite it as v9).
 
@@ -70,10 +72,12 @@ the next steps.
 node --test backend/tests/*.test.js
 node --test backend/tests/upload.test.js          # one file
 
-# Frontend
+# Frontend (Vite + Vitest)
 cd frontend
-CI=true npx react-scripts test --watchAll=false src/screens/ProductScreen.test.jsx
-CI=true npm test -- --watchAll=false --coverage    # enforces the CI minimums
+npx vitest run src/screens/ProductScreen.test.jsx  # one file
+npm test -- --coverage                              # enforces the CI minimums
+npm run lint                                        # ESLint, fails on warnings
+npm run build                                       # to frontend/build
 
 # Browser test (needs MongoDB, so CI only in a cloud session)
 npm run build --prefix frontend && npm run test:e2e
@@ -81,15 +85,15 @@ npx playwright test --list                          # checks the config loads
 
 # Check new tests catch the bug: swap the original back in, run, restore
 cp src/screens/X.jsx /tmp/X.new.jsx && git show HEAD:frontend/src/screens/X.jsx > src/screens/X.jsx
-CI=true npx react-scripts test --watchAll=false src/screens/X.test.jsx
+npx vitest run src/screens/X.test.jsx
 cp /tmp/X.new.jsx src/screens/X.jsx
 ```
 
-Coverage minimums are in two places: `frontend/package.json`
-(`jest.coverageThreshold`), and the `--test-coverage-*` flags in
+Coverage minimums are in two places: `frontend/vite.config.js`
+(`test.coverage.thresholds`), and the `--test-coverage-*` flags in
 `.github/workflows/ci.yml` for the backend.
 
-## Frontend test toolkit (`frontend/src/testUtils.js`)
+## Frontend test toolkit (`frontend/src/testUtils.jsx`)
 
 - **`makeStore(preloadedState)`:** a Redux store with the real API slice, cart
   and auth reducers.
@@ -104,8 +108,8 @@ Coverage minimums are in two places: `frontend/package.json`
 - **`LocationDisplay`:** renders the current path and query string, for
   asserting navigation.
 - **Patterns used in every screen test:**
-  - `jest.mock('react-toastify', ...)`, then assert on `toast.error` and `toast.success`.
-  - `jest.spyOn(window, 'confirm')` for delete/create confirmations.
+  - `vi.mock('react-toastify', ...)`, then assert on `toast.error` and `toast.success`.
+  - `vi.spyOn(window, 'confirm')` for delete/create confirmations.
   - Wrap with `<HelmetProvider>` when the page renders `Meta`.
   - PayPal stand-in: see `OrderScreen.test.jsx`, which mocks
     `@paypal/react-paypal-js` and keeps the button props so tests can call
@@ -130,8 +134,8 @@ Coverage minimums are in two places: `frontend/package.json`
   from a cloud session, so the log is what to read.
 - **Locally with a different Chromium:** set `CHROMIUM_PATH` (in a cloud
   session, `/opt/pw-browsers/chromium`).
-- **The frontend build fails on lint warnings in CI**, because GitHub sets
-  `CI=true`. Check with `CI=true npm run build` in `frontend/`.
+- **Lint runs as its own CI step** (`npm run lint` in `frontend/`). Vite
+  doesn't lint while building, as react-scripts did.
 
 ## Gotchas found along the way
 
@@ -156,3 +160,16 @@ Coverage minimums are in two places: `frontend/package.json`
 - **Playwright's `getByTitle` misses react-icons labels.** The `title` prop
   renders an SVG `<title>` element, not a `title` attribute. Use
   `locator('svg title')`. (Testing Library's `getByTitle` finds both.)
+- **Vitest keeps Node's `fetch` and `Request`**, which reject relative URLs
+  such as `/api/orders`. `setupTests.js` makes `Request` resolve them against
+  the page, as a browser does.
+- **`mockApi` records a call only after reading its body**, which with Node's
+  `Request` happens a moment after the request starts. To test something
+  while a request is in flight, wait for the route to be reached (see
+  "disables the button while signing in" in `auth.test.jsx`) before checking
+  `api.calls`.
+- **jsdom is pinned to 30.1.** Vitest 5.1 reads jsdom internals to send
+  `FormData` uploads and can't with jsdom 31 ("Vitest cannot read the bytes
+  of a jsdom Blob"). Try upgrading jsdom when Vitest is upgraded.
+- **Use `vi.resetModules()` and `await import()`** to load a fresh copy of a
+  module (in place of Jest's `isolateModules`), e.g. to re-read localStorage.
