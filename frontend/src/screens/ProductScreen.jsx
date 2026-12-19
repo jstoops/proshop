@@ -21,6 +21,7 @@ import Loader from '../components/Loader';
 import Message from '../components/Message';
 import Meta from '../components/Meta';
 import { addToCart } from '../slices/cartSlice';
+import { loginUrl } from '../utils/safeRedirect';
 
 const ProductScreen = () => {
   const { id: productId } = useParams();
@@ -29,7 +30,7 @@ const ProductScreen = () => {
   const navigate = useNavigate();
 
   const [qty, setQty] = useState(1);
-  const [rating, setRating] = useState(0);
+  const [rating, setRating] = useState('');
   const [comment, setComment] = useState('');
 
   const addToCartHandler = () => {
@@ -59,6 +60,9 @@ const ProductScreen = () => {
         comment,
       }).unwrap();
       refetch();
+      // Clear the form so the same review can't be posted twice
+      setRating('');
+      setComment('');
       toast.success('Review created successfully');
     } catch (err) {
       toast.error(err?.data?.message || err.error);
@@ -198,7 +202,7 @@ const ProductScreen = () => {
                         <Form.Label>Comment</Form.Label>
                         <Form.Control
                           as='textarea'
-                          row='3'
+                          rows={3}
                           required
                           value={comment}
                           onChange={(e) => setComment(e.target.value)}
@@ -214,7 +218,9 @@ const ProductScreen = () => {
                     </Form>
                   ) : (
                     <Message>
-                      Please <Link to='/login'>sign in</Link> to write a review
+                      Please{' '}
+                      <Link to={loginUrl(`/product/${productId}`)}>sign in</Link>{' '}
+                      to write a review
                     </Message>
                   )}
                 </ListGroup.Item>
