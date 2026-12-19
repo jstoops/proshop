@@ -4,6 +4,9 @@ import Message from '../../components/Message';
 import Loader from '../../components/Loader';
 import { useGetOrdersQuery } from '../../slices/ordersApiSlice';
 import { Link } from 'react-router-dom';
+import { errorMessage } from '../../utils/errorMessage';
+import { formatPrice } from '../../utils/formatPrice';
+import { formatDate } from '../../utils/formatDate';
 
 const OrderListScreen = () => {
   const { data: orders, isLoading, error } = useGetOrdersQuery();
@@ -15,7 +18,7 @@ const OrderListScreen = () => {
         <Loader />
       ) : error ? (
         <Message variant='danger'>
-          {error?.data?.message || error.error}
+          {errorMessage(error)}
         </Message>
       ) : (
         <Table striped bordered hover responsive className='table-sm'>
@@ -35,18 +38,18 @@ const OrderListScreen = () => {
               <tr key={order._id}>
                 <td>{order._id}</td>
                 <td>{order.user && order.user.name}</td>
-                <td>{order.createdAt.substring(0, 10)}</td>
-                <td>${order.totalPrice}</td>
+                <td>{formatDate(order.createdAt)}</td>
+                <td>{formatPrice(order.totalPrice)}</td>
                 <td>
                   {order.isPaid ? (
-                    order.paidAt.substring(0, 10)
+                    formatDate(order.paidAt)
                   ) : (
                     <FaTimes style={{ color: 'red' }} title='Not paid' />
                   )}
                 </td>
                 <td>
                   {order.isDelivered ? (
-                    order.deliveredAt.substring(0, 10)
+                    formatDate(order.deliveredAt)
                   ) : (
                     <FaTimes style={{ color: 'red' }} title='Not delivered' />
                   )}

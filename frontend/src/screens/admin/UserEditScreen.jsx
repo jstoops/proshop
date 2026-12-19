@@ -10,6 +10,7 @@ import {
   useGetUserDetailsQuery,
   useUpdateUserMutation,
 } from '../../slices/usersApiSlice';
+import { errorMessage } from '../../utils/errorMessage';
 
 const UserEditScreen = () => {
   const { id: userId } = useParams();
@@ -36,7 +37,7 @@ const UserEditScreen = () => {
       refetch();
       navigate('/admin/userlist');
     } catch (err) {
-      toast.error(err?.data?.message || err.error);
+      toast.error(errorMessage(err));
     }
   };
 
@@ -60,7 +61,7 @@ const UserEditScreen = () => {
           <Loader />
         ) : error ? (
           <Message variant='danger'>
-            {error?.data?.message || error.error}
+            {errorMessage(error)}
           </Message>
         ) : (
           <Form onSubmit={submitHandler}>

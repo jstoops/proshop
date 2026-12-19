@@ -14,6 +14,8 @@ import {
   useGetPaypalClientIdQuery,
   usePayOrderMutation,
 } from '../slices/ordersApiSlice';
+import { errorMessage } from '../utils/errorMessage';
+import { formatPrice } from '../utils/formatPrice';
 
 const OrderScreen = () => {
   const { id: orderId } = useParams();
@@ -67,7 +69,7 @@ const OrderScreen = () => {
         refetch();
         toast.success('Order is paid');
       } catch (err) {
-        toast.error(err?.data?.message || err.error);
+        toast.error(errorMessage(err));
       }
     });
   }
@@ -108,14 +110,14 @@ const OrderScreen = () => {
       refetch();
       toast.success('Order delivered');
     } catch (err) {
-      toast.error(err?.data?.message || err.error);
+      toast.error(errorMessage(err));
     }
   };
 
   return isLoading ? (
     <Loader />
   ) : error ? (
-    <Message variant='danger'>{error?.data?.message || error.error}</Message>
+    <Message variant='danger'>{errorMessage(error)}</Message>
   ) : (
     <>
       <h1>Order {order._id}</h1>
@@ -183,8 +185,8 @@ const OrderScreen = () => {
                           </Link>
                         </Col>
                         <Col md={4}>
-                          {item.qty} x ${item.price} = $
-                          {addDecimals(item.qty * item.price)}
+                          {item.qty} x {formatPrice(item.price)} ={' '}
+                          {formatPrice(item.qty * item.price)}
                         </Col>
                       </Row>
                     </ListGroup.Item>
@@ -203,25 +205,25 @@ const OrderScreen = () => {
               <ListGroup.Item>
                 <Row>
                   <Col>Items</Col>
-                  <Col>${order.itemsPrice}</Col>
+                  <Col>{formatPrice(order.itemsPrice)}</Col>
                 </Row>
               </ListGroup.Item>
               <ListGroup.Item>
                 <Row>
                   <Col>Shipping</Col>
-                  <Col>${order.shippingPrice}</Col>
+                  <Col>{formatPrice(order.shippingPrice)}</Col>
                 </Row>
               </ListGroup.Item>
               <ListGroup.Item>
                 <Row>
                   <Col>Tax</Col>
-                  <Col>${order.taxPrice}</Col>
+                  <Col>{formatPrice(order.taxPrice)}</Col>
                 </Row>
               </ListGroup.Item>
               <ListGroup.Item>
                 <Row>
                   <Col>Total</Col>
-                  <Col>${order.totalPrice}</Col>
+                  <Col>{formatPrice(order.totalPrice)}</Col>
                 </Row>
               </ListGroup.Item>
               {!order.isPaid && (

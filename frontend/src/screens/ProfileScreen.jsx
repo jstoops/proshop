@@ -10,6 +10,9 @@ import { useProfileMutation } from '../slices/usersApiSlice';
 import { useGetMyOrdersQuery } from '../slices/ordersApiSlice';
 import { setCredentials } from '../slices/authSlice';
 import { Link } from 'react-router-dom';
+import { errorMessage } from '../utils/errorMessage';
+import { formatPrice } from '../utils/formatPrice';
+import { formatDate } from '../utils/formatDate';
 
 const ProfileScreen = () => {
   const [name, setName] = useState('');
@@ -49,7 +52,7 @@ const ProfileScreen = () => {
         setConfirmPassword('');
         toast.success('Profile updated successfully');
       } catch (err) {
-        toast.error(err?.data?.message || err.error);
+        toast.error(errorMessage(err));
       }
     }
   };
@@ -122,7 +125,7 @@ const ProfileScreen = () => {
           <Loader />
         ) : error ? (
           <Message variant='danger'>
-            {error?.data?.message || error.error}
+            {errorMessage(error)}
           </Message>
         ) : orders.length === 0 ? (
           <Message>You have no orders yet</Message>
@@ -142,18 +145,18 @@ const ProfileScreen = () => {
               {orders.map((order) => (
                 <tr key={order._id}>
                   <td>{order._id}</td>
-                  <td>{order.createdAt.substring(0, 10)}</td>
-                  <td>${Number(order.totalPrice).toFixed(2)}</td>
+                  <td>{formatDate(order.createdAt)}</td>
+                  <td>{formatPrice(order.totalPrice)}</td>
                   <td>
                     {order.isPaid ? (
-                      order.paidAt.substring(0, 10)
+                      formatDate(order.paidAt)
                     ) : (
                       <FaTimes style={{ color: 'red' }} title='Not paid' />
                     )}
                   </td>
                   <td>
                     {order.isDelivered ? (
-                      order.deliveredAt.substring(0, 10)
+                      formatDate(order.deliveredAt)
                     ) : (
                       <FaTimes style={{ color: 'red' }} title='Not delivered' />
                     )}

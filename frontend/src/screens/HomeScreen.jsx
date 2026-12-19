@@ -8,6 +8,7 @@ import Message from '../components/Message';
 import Paginate from '../components/Paginate';
 import ProductCarousel from '../components/ProductCarousel';
 import Meta from '../components/Meta';
+import { errorMessage } from '../utils/errorMessage';
 
 const HomeScreen = () => {
   const { pageNumber, keyword } = useParams();
@@ -30,7 +31,7 @@ const HomeScreen = () => {
         <Loader />
       ) : error ? (
         <Message variant='danger'>
-          {error?.data?.message || error.error}
+          {errorMessage(error)}
         </Message>
       ) : (
         <>

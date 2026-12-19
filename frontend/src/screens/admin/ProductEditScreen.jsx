@@ -10,6 +10,7 @@ import {
   useUpdateProductMutation,
   useUploadProductImageMutation,
 } from '../../slices/productsApiSlice';
+import { errorMessage } from '../../utils/errorMessage';
 
 const ProductEditScreen = () => {
   const { id: productId } = useParams();
@@ -54,7 +55,7 @@ const ProductEditScreen = () => {
       refetch();
       navigate('/admin/productlist');
     } catch (err) {
-      toast.error(err?.data?.message || err.error);
+      toast.error(errorMessage(err));
     }
   };
 
@@ -81,7 +82,7 @@ const ProductEditScreen = () => {
       toast.success(res.message);
       setImage(res.image);
     } catch (err) {
-      toast.error(err?.data?.message || err.error);
+      toast.error(errorMessage(err));
     }
   };
 
@@ -96,7 +97,7 @@ const ProductEditScreen = () => {
         {isLoading ? (
           <Loader />
         ) : error ? (
-          <Message variant='danger'>{error?.data?.message || error.error}</Message>
+          <Message variant='danger'>{errorMessage(error)}</Message>
         ) : (
           <Form onSubmit={submitHandler}>
             <Form.Group controlId='name'>

@@ -10,6 +10,8 @@ import {
   useCreateProductMutation,
 } from '../../slices/productsApiSlice';
 import { toast } from 'react-toastify';
+import { errorMessage } from '../../utils/errorMessage';
+import { formatPrice } from '../../utils/formatPrice';
 
 const ProductListScreen = () => {
   const { pageNumber } = useParams();
@@ -28,7 +30,7 @@ const ProductListScreen = () => {
         toast.success('Product deleted');
         refetch();
       } catch (err) {
-        toast.error(err?.data?.message || err.error);
+        toast.error(errorMessage(err));
       }
     }
   };
@@ -43,7 +45,7 @@ const ProductListScreen = () => {
         toast.success('Product created');
         refetch();
       } catch (err) {
-        toast.error(err?.data?.message || err.error);
+        toast.error(errorMessage(err));
       }
     }
   };
@@ -66,7 +68,7 @@ const ProductListScreen = () => {
       {isLoading ? (
         <Loader />
       ) : error ? (
-        <Message variant='danger'>{error?.data?.message || error.error}</Message>
+        <Message variant='danger'>{errorMessage(error)}</Message>
       ) : (
         <>
           <Table striped bordered hover responsive className='table-sm'>
@@ -85,7 +87,7 @@ const ProductListScreen = () => {
                 <tr key={product._id}>
                   <td>{product._id}</td>
                   <td>{product.name}</td>
-                  <td>${product.price}</td>
+                  <td>{formatPrice(product.price)}</td>
                   <td>{product.category}</td>
                   <td>{product.brand}</td>
                   <td>

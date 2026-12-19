@@ -97,6 +97,11 @@ test('a new shopper registers, checks out and pays with PayPal', async ({ page }
   await expect(page.getByRole('heading', { name: `Order ${orderId}` })).toBeVisible();
   await expect(page.getByText('Not Paid')).toBeVisible();
   await expect(page.getByText('1 Main St, Boston 02101, USA')).toBeVisible();
+  // The same amounts as on the review page, with cents
+  const orderSummary = page.locator('.list-group').filter({ hasText: 'Order Summary' });
+  await expect(orderSummary).toContainText('Shipping$0.00');
+  await expect(orderSummary).toContainText('Tax$27.00');
+  await expect(orderSummary).toContainText('Total$206.98');
   await expect(page.getByRole('link', { name: /Cart/ })).not.toContainText('2');
 
   // Pay through the PayPal stand-in; the server checks the payment with the
@@ -132,7 +137,7 @@ test('a new shopper registers, checks out and pays with PayPal', async ({ page }
   // (title attributes only) doesn't see
   const paid = row.getByRole('cell').nth(3);
   const delivered = row.getByRole('cell').nth(4);
-  await expect(paid).toHaveText(/^\d{4}-\d{2}-\d{2}$/);
+  await expect(paid).toHaveText(/^[A-Z][a-z]{2} \d{1,2}, \d{4}$/); // e.g. "Dec 19, 2026"
   await expect(paid.locator('svg title')).toHaveCount(0);
   await expect(delivered.locator('svg title')).toHaveText('Not delivered');
 });

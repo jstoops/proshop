@@ -42,9 +42,9 @@
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">90% </span>
+                <span class="strong">94.11% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>36/40</span>
+                <span class='fraction'>32/34</span>
             </div>
         
             
@@ -354,7 +354,12 @@
 <a name='L276'></a><a href='#L276'>276</a>
 <a name='L277'></a><a href='#L277'>277</a>
 <a name='L278'></a><a href='#L278'>278</a>
-<a name='L279'></a><a href='#L279'>279</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L279'></a><a href='#L279'>279</a>
+<a name='L280'></a><a href='#L280'>280</a>
+<a name='L281'></a><a href='#L281'>281</a>
+<a name='L282'></a><a href='#L282'>282</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -469,6 +474,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">61x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -648,6 +654,8 @@ import {
   useGetPaypalClientIdQuery,
   usePayOrderMutation,
 } from '../slices/ordersApiSlice';
+import { errorMessage } from '../utils/errorMessage';
+import { formatPrice } from '../utils/formatPrice';
 &nbsp;
 const OrderScreen = () =&gt; {
   const { id: orderId } = useParams();
@@ -701,7 +709,7 @@ const OrderScreen = () =&gt; {
         refetch();
         toast.success('Order is paid');
       } catch (err) {
-        toast.error(err?.data?.message || <span class="branch-1 cbranch-no" title="branch not covered" >err.error)</span>;
+        toast.error(errorMessage(err));
       }
     });
   }
@@ -742,14 +750,14 @@ const OrderScreen = () =&gt; {
       refetch();
       toast.success('Order delivered');
     } catch (err) {
-      toast.error(err?.data?.message || <span class="branch-1 cbranch-no" title="branch not covered" >err.error)</span>;
+      toast.error(errorMessage(err));
     }
   };
 &nbsp;
   return isLoading ? (
     &lt;Loader /&gt;
   ) : error ? (
-    &lt;Message variant='danger'&gt;{error?.data?.message || error.error}&lt;/Message&gt;
+    &lt;Message variant='danger'&gt;{errorMessage(error)}&lt;/Message&gt;
   ) : (
     &lt;&gt;
       &lt;h1&gt;Order {order._id}&lt;/h1&gt;
@@ -799,8 +807,9 @@ const OrderScreen = () =&gt; {
 <span class="branch-0 cbranch-no" title="branch not covered" >                &lt;Message&gt;Order is empty&lt;/Message&gt;</span>
               ) : (
                 &lt;ListGroup variant='flush'&gt;
-                  {order.orderItems.map((item, index) =&gt; (
-                    &lt;ListGroup.Item key={index}&gt;
+                  {order.orderItems.map((item) =&gt; (
+                    // An order has one line per product (the server rejects duplicates)
+                    &lt;ListGroup.Item key={item.product}&gt;
                       &lt;Row&gt;
                         &lt;Col md={1}&gt;
                           &lt;Image
@@ -816,8 +825,8 @@ const OrderScreen = () =&gt; {
                           &lt;/Link&gt;
                         &lt;/Col&gt;
                         &lt;Col md={4}&gt;
-                          {item.qty} x ${item.price} = $
-                          {addDecimals(item.qty * item.price)}
+                          {item.qty} x {formatPrice(item.price)} ={' '}
+                          {formatPrice(item.qty * item.price)}
                         &lt;/Col&gt;
                       &lt;/Row&gt;
                     &lt;/ListGroup.Item&gt;
@@ -836,25 +845,25 @@ const OrderScreen = () =&gt; {
               &lt;ListGroup.Item&gt;
                 &lt;Row&gt;
                   &lt;Col&gt;Items&lt;/Col&gt;
-                  &lt;Col&gt;${order.itemsPrice}&lt;/Col&gt;
+                  &lt;Col&gt;{formatPrice(order.itemsPrice)}&lt;/Col&gt;
                 &lt;/Row&gt;
               &lt;/ListGroup.Item&gt;
               &lt;ListGroup.Item&gt;
                 &lt;Row&gt;
                   &lt;Col&gt;Shipping&lt;/Col&gt;
-                  &lt;Col&gt;${order.shippingPrice}&lt;/Col&gt;
+                  &lt;Col&gt;{formatPrice(order.shippingPrice)}&lt;/Col&gt;
                 &lt;/Row&gt;
               &lt;/ListGroup.Item&gt;
               &lt;ListGroup.Item&gt;
                 &lt;Row&gt;
                   &lt;Col&gt;Tax&lt;/Col&gt;
-                  &lt;Col&gt;${order.taxPrice}&lt;/Col&gt;
+                  &lt;Col&gt;{formatPrice(order.taxPrice)}&lt;/Col&gt;
                 &lt;/Row&gt;
               &lt;/ListGroup.Item&gt;
               &lt;ListGroup.Item&gt;
                 &lt;Row&gt;
                   &lt;Col&gt;Total&lt;/Col&gt;
-                  &lt;Col&gt;${order.totalPrice}&lt;/Col&gt;
+                  &lt;Col&gt;{formatPrice(order.totalPrice)}&lt;/Col&gt;
                 &lt;/Row&gt;
               &lt;/ListGroup.Item&gt;
               {!order.isPaid &amp;&amp; (
@@ -917,7 +926,7 @@ export default OrderScreen;
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-19T22:17:42.511Z
+                at 2026-12-19T23:17:26.525Z
             </div>
         <script src="../../prettify.js"></script>
         <script src="../../sorter.js"></script>

@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { LocationDisplay, makeStore, mockApi } from '../testUtils';
 import ProductScreen from './ProductScreen';
+import { NETWORK_ERROR_MESSAGE } from '../utils/errorMessage';
 
 vi.mock('react-toastify', () => ({
   toast: { error: vi.fn(), success: vi.fn() },
@@ -148,7 +149,7 @@ describe('ProductScreen details', () => {
     }));
     renderProduct();
 
-    expect(await screen.findByText(/Failed to fetch/)).toBeInTheDocument();
+    expect(await screen.findByText(NETWORK_ERROR_MESSAGE)).toBeInTheDocument();
   });
 });
 
@@ -217,7 +218,7 @@ describe('ProductScreen reviews', () => {
 
     expect(await screen.findByText('Great sound')).toBeInTheDocument();
     expect(screen.getByText('Sam')).toBeInTheDocument();
-    expect(screen.getByText('2024-04-01')).toBeInTheDocument();
+    expect(screen.getByText('Apr 1, 2024')).toBeInTheDocument();
     expect(screen.getByText('Comfortable')).toBeInTheDocument();
     expect(screen.queryByText('No Reviews')).not.toBeInTheDocument();
   });

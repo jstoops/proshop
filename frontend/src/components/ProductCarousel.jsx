@@ -2,12 +2,14 @@ import { Link } from 'react-router-dom';
 import { Carousel, Image } from 'react-bootstrap';
 import Message from './Message';
 import { useGetTopProductsQuery } from '../slices/productsApiSlice';
+import { errorMessage } from '../utils/errorMessage';
+import { formatPrice } from '../utils/formatPrice';
 
 const ProductCarousel = () => {
   const { data: products, isLoading, error } = useGetTopProductsQuery();
 
   return isLoading ? null : error ? (
-    <Message variant='danger'>{error?.data?.message || error.error}</Message>
+    <Message variant='danger'>{errorMessage(error)}</Message>
   ) : (
     <Carousel pause='hover' className='bg-primary mb-4'>
       {products.map((product) => (
@@ -16,7 +18,7 @@ const ProductCarousel = () => {
             <Image src={product.image} alt={product.name} fluid />
             <Carousel.Caption className='carousel-caption'>
               <h2 className='text-white text-right'>
-                {product.name} (${product.price})
+                {product.name} ({formatPrice(product.price)})
               </h2>
             </Carousel.Caption>
           </Link>

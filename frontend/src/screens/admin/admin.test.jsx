@@ -8,6 +8,7 @@ import ProductEditScreen from './ProductEditScreen';
 import ProductListScreen from './ProductListScreen';
 import UserEditScreen from './UserEditScreen';
 import UserListScreen from './UserListScreen';
+import { NETWORK_ERROR_MESSAGE } from '../../utils/errorMessage';
 
 vi.mock('react-toastify', () => ({
   toast: { error: vi.fn(), success: vi.fn() },
@@ -89,7 +90,7 @@ describe('OrderListScreen', () => {
     const paid = within(row('o1'));
     expect(paid.getByText('Jane Doe')).toBeInTheDocument();
     // Placed and paid on the same day
-    expect(paid.getAllByText('2024-05-01', { selector: 'td' })).toHaveLength(2);
+    expect(paid.getAllByText('May 1, 2024', { selector: 'td' })).toHaveLength(2);
     expect(paid.getByText('$111.26')).toBeInTheDocument();
     expect(paid.getByTitle('Not delivered')).toBeInTheDocument();
     expect(paid.queryByTitle('Not paid')).not.toBeInTheDocument();
@@ -230,7 +231,7 @@ describe('ProductListScreen', () => {
     api = mockApi({ 'GET /api/products': new TypeError('Failed to fetch') });
     renderAdmin('/admin/productlist');
 
-    expect(await screen.findByText(/Failed to fetch/)).toBeInTheDocument();
+    expect(await screen.findByText(NETWORK_ERROR_MESSAGE)).toBeInTheDocument();
   });
 });
 
@@ -359,7 +360,7 @@ describe('ProductEditScreen', () => {
     api = mockApi({ 'GET /api/products/p1': new TypeError('Failed to fetch') });
     renderAdmin('/admin/product/p1/edit');
 
-    expect(await screen.findByText(/Failed to fetch/)).toBeInTheDocument();
+    expect(await screen.findByText(NETWORK_ERROR_MESSAGE)).toBeInTheDocument();
   });
 
   test('links back to the product list', async () => {
