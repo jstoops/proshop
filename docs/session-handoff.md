@@ -1,0 +1,127 @@
+# Session handoff
+
+Practical notes for picking up the work in [maintenence-plan.md](maintenence-plan.md)
+in a new session. Read the plan first: it has the history, the approach and
+the next steps.
+
+## Workflow the maintainer expects
+
+- **One area per pull request**, on the branch `claude/peaceful-fermi-dscgm6`.
+  The maintainer is the only person managing the repo. They review and merge
+  the PRs themselves, and do not want the PRs watched.
+- **Open a PR only when asked.** After finishing an area, push, check CI, report
+  back and ask whether to open the PR.
+- **After a PR is squash-merged**, restart the branch from `main`. The remote
+  branch is sometimes deleted after merging, and sometimes left holding the old
+  pre-squash commits. Replace it only after checking its content matches `main`:
+
+  ```bash
+  git fetch -q --prune origin
+  git checkout -q -B claude/peaceful-fermi-dscgm6 origin/main
+  if git ls-remote --exit-code origin refs/heads/claude/peaceful-fermi-dscgm6 >/dev/null; then
+    git diff --quiet origin/claude/peaceful-fermi-dscgm6 origin/main && \
+      git push --force-with-lease=claude/peaceful-fermi-dscgm6:$(git rev-parse origin/claude/peaceful-fermi-dscgm6) \
+        -u origin claude/peaceful-fermi-dscgm6
+  else
+    git push -u origin claude/peaceful-fermi-dscgm6
+  fi
+  ```
+
+- **Commit messages:** write them to a file and use `git commit -F <file>`.
+  Messages with double quotes break when passed inline.
+- **PR descriptions** cover what changed, the bugs found, how the tests were
+  checked against the old code, behaviour changes and coverage. Each area so
+  far raised the coverage minimums.
+
+## Environment quirks (cloud session)
+
+- **MongoDB can't run here.** `mongodb-memory-server` downloads its binary from
+  `fastdl.mongodb.org`, which the network blocks, and running a downloaded
+  mongod binary is not allowed. The 49+ backend tests that need a database are
+  cancelled locally and **only run in CI**. Unit tests (middleware, utils,
+  upload with `User.findById` mocked) do run locally.
+- **Use CI to run database tests.** Push, wait for the run, then read the log:
+
+  ```bash
+  sha=$(git rev-parse --short=7 HEAD)
+  rid=$(gh api "repos/jstoops/proshop/actions/runs?branch=claude/peaceful-fermi-dscgm6&per_page=5" \
+    --jq "[.workflow_runs[] | select(.head_sha|startswith(\"$sha\"))][0].id")
+  gh api repos/jstoops/proshop/actions/runs/$rid --jq '.status+" "+(.conclusion//"")'
+  gh api repos/jstoops/proshop/actions/runs/$rid/jobs --jq '.jobs[] | .name+": "+.conclusion+" "+(.id|tostring)'
+  gh api repos/jstoops/proshop/actions/jobs/<job id>/logs | grep -E "^# (tests|pass|fail)|all files|not ok"
+  ```
+
+- **Only `gh api` (REST) works.** `gh pr` and GraphQL don't. Open a PR with
+  `gh api repos/jstoops/proshop/pulls -f title=... -f head=claude/peaceful-fermi-dscgm6 -f base=main -F body=@file.md`.
+- **The frontend dev server** (`npm start`) fails here with "allowedHosts[0]
+  should be a non-empty string". This is a react-scripts bug that also happens
+  on `main`. For a smoke test, run it with `DANGEROUSLY_DISABLE_HOST_CHECK=true`.
+- **pnpm lockfile:** `pnpm-lock.yaml` is v6 format. Regenerate it with
+  `npx -y pnpm@8 install --lockfile-only` (pnpm 10 would rewrite it as v9).
+
+## Commands
+
+```bash
+# Backend (unit tests run locally; database tests need CI)
+node --test backend/tests/*.test.js
+node --test backend/tests/upload.test.js          # one file
+
+# Frontend
+cd frontend
+CI=true npx react-scripts test --watchAll=false src/screens/ProductScreen.test.jsx
+CI=true npm test -- --watchAll=false --coverage    # enforces the CI minimums
+
+# Check new tests catch the bug: swap the original back in, run, restore
+cp src/screens/X.jsx /tmp/X.new.jsx && git show HEAD:frontend/src/screens/X.jsx > src/screens/X.jsx
+CI=true npx react-scripts test --watchAll=false src/screens/X.test.jsx
+cp /tmp/X.new.jsx src/screens/X.jsx
+```
+
+Coverage minimums are in two places: `frontend/package.json`
+(`jest.coverageThreshold`), and the `--test-coverage-*` flags in
+`.github/workflows/ci.yml` for the backend.
+
+## Frontend test toolkit (`frontend/src/testUtils.js`)
+
+- **`makeStore(preloadedState)`:** a Redux store with the real API slice, cart
+  and auth reducers.
+- **`mockApi(routes)`:** replaces `fetch` with a fake API.
+  - Each key is `"METHOD /path"`, and maps to `{ status, body }`, or to a
+    function `({ body, query }) => ({ status, body })`.
+  - An `Error` value simulates a network failure.
+  - Requests with no matching route get a 501 response.
+  - It records `api.calls` (`method`, `path`, `query`, `body`).
+  - Call `api.restore()` in `afterEach`.
+  - Keep server state in a closure, so pay/deliver/review updates show up on refetch.
+- **`LocationDisplay`:** renders the current path and query string, for
+  asserting navigation.
+- **Patterns used in every screen test:**
+  - `jest.mock('react-toastify', ...)`, then assert on `toast.error` and `toast.success`.
+  - `jest.spyOn(window, 'confirm')` for delete/create confirmations.
+  - Wrap with `<HelmetProvider>` when the page renders `Meta`.
+  - PayPal stand-in: see `OrderScreen.test.jsx`, which mocks
+    `@paypal/react-paypal-js` and keeps the button props so tests can call
+    `createOrder`, `onApprove` and `onError`.
+  - Each test file renders the real screens inside `<Routes>`, with simple
+    stand-ins for the pages they navigate to.
+
+## Gotchas found along the way
+
+- **`findByText` can match an input's own text.** After typing into a
+  `<textarea>`, `findByText` matches the textarea itself. Add
+  `{ selector: 'p' }` (or similar) when waiting for content to appear on the page.
+- **A refetch can render before the code after `unwrap()` runs.** The refetched
+  data can appear before the rest of the handler (for example, clearing a form)
+  has run. Use `waitFor` for state that changes after the request.
+- **Upload bodies can't be read back.** jsdom's `FormData` can't be read as
+  text from a `Request`. `mockApi` records it as `'[unreadable body]'`.
+- **Mutations need `.unwrap()`.** RTK Query mutations only reach a `catch`
+  block when unwrapped; this is how the admin-page bugs happened.
+- **Frontend forms send numbers as strings.** The backend parses numbers with
+  `backend/utils/toNumber.js`, which accepts numeric strings and rejects
+  everything else as `NaN`.
+- **Node's coverage only counts files a test loads.** Check backend coverage
+  minimums with a test that loads `app.js`, not a single-utility test.
+- **Mocked PayPal fetches must include the currency.** Payments must report
+  `currency_code: 'USD'`; the `mockPayPal` helper in `backend/tests/api.test.js`
+  does this.
