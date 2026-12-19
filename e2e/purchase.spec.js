@@ -128,6 +128,11 @@ test('a new shopper registers, checks out and pays with PayPal', async ({ page }
   await page.getByRole('link', { name: 'Profile' }).click();
   const row = page.getByRole('row').filter({ hasText: orderId });
   await expect(row).toContainText('$206.98');
-  await expect(row.getByTitle('Not paid')).toHaveCount(0);
-  await expect(row.getByTitle('Not delivered')).toHaveCount(1);
+  // The status icons are labelled with an SVG <title>, which getByTitle
+  // (title attributes only) doesn't see
+  const paid = row.getByRole('cell').nth(3);
+  const delivered = row.getByRole('cell').nth(4);
+  await expect(paid).toHaveText(/^\d{4}-\d{2}-\d{2}$/);
+  await expect(paid.locator('svg title')).toHaveCount(0);
+  await expect(delivered.locator('svg title')).toHaveText('Not delivered');
 });
