@@ -8,6 +8,7 @@ import FormContainer from '../components/FormContainer';
 import { useLoginMutation } from '../slices/usersApiSlice';
 import { setCredentials } from '../slices/authSlice';
 import { toast } from 'react-toastify';
+import { safeRedirect } from '../utils/safeRedirect';
 
 const LoginScreen = () => {
   const [email, setEmail] = useState('');
@@ -22,7 +23,7 @@ const LoginScreen = () => {
 
   const { search } = useLocation();
   const sp = new URLSearchParams(search);
-  const redirect = sp.get('redirect') || '/';
+  const redirect = safeRedirect(sp.get('redirect'));
 
   useEffect(() => {
     if (userInfo) {
@@ -76,7 +77,7 @@ const LoginScreen = () => {
       <Row className='py-3'>
         <Col>
           New Customer?{' '}
-          <Link to={redirect ? `/register?redirect=${redirect}` : '/register'}>
+          <Link to={`/register?redirect=${encodeURIComponent(redirect)}`}>
             Register
           </Link>
         </Col>

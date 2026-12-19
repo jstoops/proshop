@@ -1,7 +1,7 @@
 import { configureStore } from '@reduxjs/toolkit';
 import { render } from '@testing-library/react';
 import { Provider } from 'react-redux';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { apiSlice } from './slices/apiSlice';
 import authReducer from './slices/authSlice';
 import cartReducer from './slices/cartSlice';
@@ -30,4 +30,68 @@ export function renderWithProviders(
   );
 
   return { store, ...result };
+}
+
+// Shows the current location so tests can assert where a screen navigated to
+export function LocationDisplay() {
+  const location = useLocation();
+  return (
+    <div data-testid='location'>{`${location.pathname}${location.search}`}</div>
+  );
+}
+
+/**
+ * Replaces fetch with a fake API. `routes` maps "METHOD /path" to either a
+ * response ({ status, body }) or a function that receives the parsed request
+ * body and returns one. Unmatched requests answer 501 so a missing mock is
+ * obvious. Every request is recorded in `calls` with its parsed JSON body.
+ *
+ *   const api = mockApi({
+ *     'POST /api/orders': ({ body }) => ({ status: 201, body: { _id: 'o1' } }),
+ *   });
+ *   ...
+ *   expect(api.calls[0].body.orderItems).toHaveLength(1);
+ *   api.restore();
+ */
+export function mockApi(routes = {}) {
+  const calls = [];
+  const originalFetch = global.fetch;
+
+  const fetchMock = jest.fn(async (input, init) => {
+    const request = typeof input === 'string' ? new Request(input, init) : input;
+    const path = new URL(request.url, 'http://localhost').pathname;
+    const text = await request.clone().text();
+    const body = text ? JSON.parse(text) : undefined;
+    calls.push({ method: request.method, path, body });
+
+    const route = routes[`${request.method} ${path}`];
+    if (route instanceof Error) {
+      // Simulates the network failing (server down, offline)
+      throw route;
+    }
+    const { status = 200, body: responseBody = {} } =
+      typeof route === 'function'
+        ? await route({ body })
+        : route ?? {
+            status: 501,
+            body: { message: `No mock for ${request.method} ${path}` },
+          };
+
+    return new Response(JSON.stringify(responseBody), {
+      status,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  });
+
+  global.fetch = fetchMock;
+  window.fetch = fetchMock;
+
+  return {
+    calls,
+    fetchMock,
+    restore() {
+      global.fetch = originalFetch;
+      window.fetch = originalFetch;
+    },
+  };
 }
