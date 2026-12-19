@@ -5,6 +5,31 @@ const fakePayPalUrl = `http://127.0.0.1:${process.env.E2E_PAYPAL_PORT || 5056}`;
 const paypalSdkStub = readFileSync(new URL('./paypalSdkStub.js', import.meta.url), 'utf8')
   .replace('__FAKE_PAYPAL_URL__', fakePayPalUrl);
 
+// What the browser saw, printed if the test fails (CI keeps only the log)
+let browserLog;
+
+test.beforeEach(async ({ page }) => {
+  browserLog = [];
+  page.on('console', (msg) => browserLog.push(`console.${msg.type()}: ${msg.text()}`));
+  page.on('pageerror', (err) => browserLog.push(`page error: ${err.message}`));
+  page.on('requestfailed', (req) =>
+    browserLog.push(`request failed: ${req.method()} ${req.url()} (${req.failure()?.errorText})`)
+  );
+  page.on('response', async (res) => {
+    if (res.status() >= 400) {
+      const body = await res.text().catch(() => '');
+      browserLog.push(`${res.status()} ${res.request().method()} ${res.url()} ${body.slice(0, 300)}`);
+    }
+  });
+});
+
+test.afterEach(async ({ page }, testInfo) => {
+  if (testInfo.status !== testInfo.expectedStatus) {
+    const text = await page.locator('body').innerText().catch(() => '(page closed)');
+    console.log(`\n--- Page at ${page.url()} ---\n${text}\n--- Browser log ---\n${browserLog.join('\n')}\n`);
+  }
+});
+
 test.beforeEach(async ({ context }) => {
   // Keep the test to this machine: refuse anything but the shop and the fake
   // PayPal API...
