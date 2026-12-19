@@ -9,8 +9,8 @@ import ProductListScreen from './ProductListScreen';
 import UserEditScreen from './UserEditScreen';
 import UserListScreen from './UserListScreen';
 
-jest.mock('react-toastify', () => ({
-  toast: { error: jest.fn(), success: jest.fn() },
+vi.mock('react-toastify', () => ({
+  toast: { error: vi.fn(), success: vi.fn() },
 }));
 
 const admin = { _id: 'a1', name: 'Ada Admin', email: 'ada@example.com', isAdmin: true };
@@ -51,8 +51,8 @@ let confirmSpy;
 
 beforeEach(() => {
   localStorage.clear();
-  jest.clearAllMocks();
-  confirmSpy = jest.spyOn(window, 'confirm').mockReturnValue(true);
+  vi.clearAllMocks();
+  confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
 });
 
 afterEach(() => {

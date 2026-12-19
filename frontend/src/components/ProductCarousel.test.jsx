@@ -3,8 +3,8 @@ import { MemoryRouter } from 'react-router-dom';
 import ProductCarousel from './ProductCarousel';
 import { useGetTopProductsQuery } from '../slices/productsApiSlice';
 
-jest.mock('../slices/productsApiSlice', () => ({
-  useGetTopProductsQuery: jest.fn(),
+vi.mock('../slices/productsApiSlice', () => ({
+  useGetTopProductsQuery: vi.fn(),
 }));
 
 describe('ProductCarousel', () => {

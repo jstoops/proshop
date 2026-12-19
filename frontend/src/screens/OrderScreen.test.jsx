@@ -6,8 +6,8 @@ import { makeStore, mockApi } from '../testUtils';
 import { formatDateTime } from '../utils/formatDate';
 import OrderScreen from './OrderScreen';
 
-jest.mock('react-toastify', () => ({
-  toast: { error: jest.fn(), success: jest.fn() },
+vi.mock('react-toastify', () => ({
+  toast: { error: vi.fn(), success: vi.fn() },
 }));
 
 // Stand-in for the PayPal SDK. The real buttons load a script from PayPal;
@@ -15,10 +15,10 @@ jest.mock('react-toastify', () => ({
 // parts PayPal would (creating the order, approving, failing).
 const mockPayPal = {
   isPending: false,
-  dispatch: jest.fn(),
+  dispatch: vi.fn(),
   buttonProps: null,
 };
-jest.mock('@paypal/react-paypal-js', () => ({
+vi.mock('@paypal/react-paypal-js', () => ({
   PayPalButtons: (props) => {
     mockPayPal.buttonProps = props;
     return <div data-testid='paypal-buttons' />;
@@ -107,8 +107,8 @@ function renderOrder({ userInfo = shopper } = {}) {
 function paypalActions({ capture } = {}) {
   return {
     order: {
-      create: jest.fn(async () => 'PAYPAL-ORDER-ID'),
-      capture: jest.fn(
+      create: vi.fn(async () => 'PAYPAL-ORDER-ID'),
+      capture: vi.fn(
         capture ??
           (async () => ({
             id: 'CAPTURE-1',
@@ -124,7 +124,7 @@ function paypalActions({ capture } = {}) {
 let api;
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  vi.clearAllMocks();
   mockPayPal.isPending = false;
   mockPayPal.buttonProps = null;
   delete window.paypal;

@@ -14,7 +14,7 @@
     "build": "npm install && npm install --prefix frontend && npm run build --prefix frontend",
     "test": "node --test backend/tests/*.test.js && npm run test:frontend",
     "test:backend": "node --test backend/tests/*.test.js",
-    "test:frontend": "CI=true npm test --prefix frontend -- --watchAll=false",
+    "test:frontend": "npm test --prefix frontend",
     "test:e2e": "playwright test"
   },
   "dependencies": {

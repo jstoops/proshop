@@ -10,13 +10,12 @@ next. For the practical details needed to pick the work up in a new session
 | | Tests | Coverage (lines / branches / functions) | CI minimum |
 |---|---|---|---|
 | Backend (`node --test`) | 134 | 99.3% / 96.6% / 100% | 99 / 96 / 100 |
-| Frontend (Jest, react-scripts) | 209 | 97.2% / 92.4% / 95.6% | 97 / 92 / 95 (statements 97) |
+| Frontend (Vitest, Vite) | 209 | 97.6% / 93.0% / 96.0% | 97 / 92 / 96 (statements 97), plus ESLint |
 | Browser (Playwright) | 1 | full purchase, from browsing to paid | must pass |
 
 - CI (`.github/workflows/ci.yml`) runs all three on every push and on pull
   requests to `main`, and fails if coverage drops below the minimums.
-- `npm audit` is clean for the backend. The frontend has one remaining moderate
-  finding, `glob` 7 inside react-scripts (see next steps).
+- `npm audit` is clean for both the backend and the frontend.
 
 ## What was done
 
@@ -37,6 +36,7 @@ Each line is one merged pull request.
 | #14 | Profile page | Tests for the profile form and My Orders. Fixed: password fields weren't cleared after an update; Update could be sent twice; fields had no `required`/autofill hints; status icons had no labels; totals weren't formatted; no message for a shopper with no orders. |
 | #15 | Duplicate emails | Changing an email to one already in use (profile or admin user edit) returned a 500 with the raw database message. The error handler now maps MongoDB's duplicate key error (code 11000) to 400 "Email already in use". |
 | #16 | Browser test | A Playwright test of a full purchase (register at checkout → shipping → place order → pay), against the built app, an in-memory MongoDB and a fake PayPal. Fixed the frontend build failing with `CI=true` (unused import) and the MongoDB binary cache in CI, which had never been saved. |
+| #17 | Vite | Moved the frontend from react-scripts (unmaintained) to Vite and Vitest, clearing the last `npm audit` finding and the dev-server `allowedHosts` error. Added ESLint with CRA-like rules as a CI step, since Vite doesn't lint. Removed an invalid Bootstrap 5.3.0-alpha1 CSS rule that browsers ignored and Vite's minifier rejects. |
 
 ## Approach
 
@@ -76,16 +76,7 @@ Principles behind the fixes:
 
 In rough priority order:
 
-### 1. Move the frontend off react-scripts
-react-scripts 5 is unmaintained. It is the source of the last `npm audit`
-finding (`glob` 7, moderate, build tooling only), and of the dev-server error
-"allowedHosts[0] should be a non-empty string" on machines without a LAN IP.
-Moving to Vite (with Vitest) would fix both. The tests use Testing Library and
-`mockApi`, so they should carry over with little change. The browser test
-serves `frontend/build`; update `e2e/server.js` if the build folder changes
-(Vite uses `dist`).
-
-### 2. Smaller follow-ups
+### 1. Smaller follow-ups
 - **Stock is never decremented** when an order is placed or paid, so the stock
   check added in #6 compares against the figure set by hand. Decide whether
   stock should go down on payment.
@@ -104,3 +95,15 @@ serves `frontend/build`; update `e2e/server.js` if the build folder changes
 - **Order page amounts aren't formatted.** The order summary shows `$0` and
   `$27` for shipping and tax (raw numbers), while the place order page shows
   `$0.00` and `$27.00`. Format them as the profile page does since #14.
+- **Effects that copy fetched data into form state.** The profile, product
+  edit and user edit pages fill their forms with `setState` inside
+  `useEffect`. The React Hooks lint plugin now flags this
+  (`react-hooks/set-state-in-effect`, off in `eslint.config.js`); the
+  suggested fix is to key the form on the loaded record, or derive initial
+  state from it.
+- **Testing Library is on old majors** (`@testing-library/react` 13,
+  `user-event` 13), kept as they were during the Vite move. Upgrading
+  removes the `ReactDOMTestUtils.act` deprecation path.
+- **`defaultProps` on function components** (`Message`, `Rating`, `Meta`)
+  logs a deprecation warning in development; React 19 drops it. Use default
+  parameters.

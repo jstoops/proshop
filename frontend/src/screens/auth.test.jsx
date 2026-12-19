@@ -6,8 +6,8 @@ import { LocationDisplay, makeStore, mockApi } from '../testUtils';
 import LoginScreen from './LoginScreen';
 import RegisterScreen from './RegisterScreen';
 
-jest.mock('react-toastify', () => ({
-  toast: { error: jest.fn(), success: jest.fn() },
+vi.mock('react-toastify', () => ({
+  toast: { error: vi.fn(), success: vi.fn() },
 }));
 
 const jane = { _id: 'u1', name: 'Jane Doe', email: 'jane@example.com', isAdmin: false };
@@ -45,7 +45,7 @@ let api;
 
 beforeEach(() => {
   localStorage.clear();
-  jest.clearAllMocks();
+  vi.clearAllMocks();
   api = mockApi();
 });
 
@@ -146,8 +146,11 @@ describe('LoginScreen', () => {
       expect(screen.getByRole('button', { name: 'Sign In' })).toBeDisabled()
     );
     fireEvent.click(screen.getByRole('button', { name: 'Sign In' }));
-    expect(api.calls).toHaveLength(1);
 
+    // The request reaches the fake server a moment after the button is disabled
+    await waitFor(() => expect(respond).toBeTypeOf('function'));
+    // Only one, so the second click sent nothing
+    expect(api.calls).toHaveLength(1);
     respond();
     await waitFor(() => expect(location()).toBe('/'));
   });

@@ -1,20 +1,20 @@
+import * as webVitals from 'web-vitals';
 import reportWebVitals from './reportWebVitals';
 
-jest.mock('web-vitals', () => ({
-  getCLS: jest.fn(),
-  getFID: jest.fn(),
-  getFCP: jest.fn(),
-  getLCP: jest.fn(),
-  getTTFB: jest.fn(),
+vi.mock('web-vitals', () => ({
+  getCLS: vi.fn(),
+  getFID: vi.fn(),
+  getFCP: vi.fn(),
+  getLCP: vi.fn(),
+  getTTFB: vi.fn(),
 }));
 
 describe('reportWebVitals', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   test('ignores a missing or non-function callback', async () => {
-    const webVitals = require('web-vitals');
 
     expect(reportWebVitals()).toBeUndefined();
     expect(reportWebVitals('not a function')).toBeUndefined();
@@ -28,8 +28,7 @@ describe('reportWebVitals', () => {
   });
 
   test('loads web-vitals and forwards the callback', async () => {
-    const webVitals = require('web-vitals');
-    const callback = jest.fn();
+    const callback = vi.fn();
 
     await reportWebVitals(callback);
 
