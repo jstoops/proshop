@@ -14,7 +14,7 @@ import PrivateRoute from './PrivateRoute';
 import Product from './Product';
 import Rating from './Rating';
 import SearchBox from './SearchBox';
-import { makeStore } from '../testUtils';
+import { LocationDisplay, makeStore } from '../testUtils';
 
 function starMarkup(value) {
   const { container } = render(<Rating value={value} />);
@@ -327,24 +327,26 @@ describe('SearchBox', () => {
   });
 });
 
-function renderGuardedRoute(RouteComponent, userInfo) {
+function renderGuardedRoute(RouteComponent, userInfo, route = '/secret') {
   const store = makeStore({
     auth: { userInfo },
     cart: { cartItems: [], shippingAddress: {}, paymentMethod: 'PayPal' },
   });
 
-  render(
+  const view = render(
     <Provider store={store}>
-      <MemoryRouter initialEntries={['/secret']}>
+      <MemoryRouter initialEntries={[route]}>
         <Routes>
           <Route element={<RouteComponent />}>
             <Route path="/secret" element={<div>Secret</div>} />
           </Route>
           <Route path="/login" element={<div>Login page</div>} />
         </Routes>
+        <LocationDisplay />
       </MemoryRouter>
     </Provider>
   );
+  return view;
 }
 
 describe('PrivateRoute', () => {
@@ -353,9 +355,19 @@ describe('PrivateRoute', () => {
     expect(screen.getByText('Secret')).toBeInTheDocument();
   });
 
-  test('sends anonymous visitors to login', () => {
+  test('sends anonymous visitors to login with a way back', () => {
     renderGuardedRoute(PrivateRoute, null);
     expect(screen.getByText('Login page')).toBeInTheDocument();
+    expect(screen.getByTestId('location')).toHaveTextContent(
+      '/login?redirect=%2Fsecret'
+    );
+  });
+
+  test('keeps the query string in the way back', () => {
+    renderGuardedRoute(PrivateRoute, null, '/secret?tab=2&sort=new');
+    expect(screen.getByTestId('location')).toHaveTextContent(
+      '/login?redirect=%2Fsecret%3Ftab%3D2%26sort%3Dnew'
+    );
   });
 });
 
@@ -365,11 +377,18 @@ describe('AdminRoute', () => {
     expect(screen.getByText('Secret')).toBeInTheDocument();
   });
 
-  test('sends shoppers and anonymous visitors to login', () => {
+  test('sends anonymous visitors to login with a way back', () => {
+    renderGuardedRoute(AdminRoute, null);
+    expect(screen.getByText('Login page')).toBeInTheDocument();
+    expect(screen.getByTestId('location')).toHaveTextContent(
+      '/login?redirect=%2Fsecret'
+    );
+  });
+
+  test('sends signed-in shoppers to login without a way back', () => {
+    // A redirect would only bounce them straight back to the admin page
     renderGuardedRoute(AdminRoute, { name: 'Jane', isAdmin: false });
     expect(screen.getByText('Login page')).toBeInTheDocument();
-
-    renderGuardedRoute(AdminRoute, null);
-    expect(screen.getAllByText('Login page').length).toBeGreaterThan(0);
+    expect(screen.getByTestId('location').textContent).toBe('/login');
   });
 });

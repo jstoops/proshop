@@ -70,6 +70,7 @@ function renderCheckout(route, { cart = cartState(), userInfo = shopper } = {}) 
       <MemoryRouter initialEntries={[route]}>
         <Routes>
           <Route path='/cart' element={<CartScreen />} />
+          <Route path='/' element={<h1>Home page</h1>} />
           <Route path='/login' element={<LoginScreen />} />
           <Route path='' element={<PrivateRoute />}>
             <Route path='/shipping' element={<ShippingScreen />} />
@@ -106,12 +107,61 @@ afterEach(() => {
   api.restore();
 });
 
+async function signIn() {
+  fireEvent.change(screen.getByLabelText('Email Address'), {
+    target: { value: 'jane@example.com' },
+  });
+  fireEvent.change(screen.getByLabelText('Password'), {
+    target: { value: 'password123' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Sign In' }));
+}
+
 describe('checkout access', () => {
-  test('sends a signed-out shopper to sign in', () => {
+  beforeEach(() => {
+    api = mockApi({ 'POST /api/users/auth': { body: shopper } });
+  });
+
+  test('sends a signed-out shopper to sign in, then back to shipping', async () => {
     renderCheckout('/shipping', { userInfo: null });
 
-    expect(location()).toBe('/login');
+    expect(location()).toBe('/login?redirect=%2Fshipping');
     expect(screen.getByRole('heading', { name: 'Sign In' })).toBeInTheDocument();
+
+    await signIn();
+
+    await waitFor(() => expect(location()).toBe('/shipping'));
+    expect(screen.getByRole('heading', { name: 'Shipping' })).toBeInTheDocument();
+    expect(api.calls[0].body).toEqual({
+      email: 'jane@example.com',
+      password: 'password123',
+    });
+  });
+
+  test('returns to an order page opened from a link while signed out', async () => {
+    renderCheckout('/order/order-123', { userInfo: null });
+
+    expect(location()).toBe('/login?redirect=%2Forder%2Forder-123');
+    await signIn();
+
+    await waitFor(() => expect(location()).toBe('/order/order-123'));
+  });
+
+  test('keeps the way back when switching to the register page', () => {
+    renderCheckout('/shipping', { userInfo: null });
+
+    expect(screen.getByRole('link', { name: 'Register' })).toHaveAttribute(
+      'href',
+      '/register?redirect=%2Fshipping'
+    );
+  });
+
+  test('ignores a redirect to another site', async () => {
+    renderCheckout('/login?redirect=%2F%2Fevil.example', { userInfo: null });
+
+    await signIn();
+
+    await waitFor(() => expect(location()).toBe('/'));
   });
 
   test('a signed-in shopper goes from the cart straight to shipping', () => {
