@@ -30,6 +30,32 @@ function jsonResponse(body, status = 200) {
   });
 }
 
+// Stands in for PayPal: the token call succeeds unless tokenStatus says
+// otherwise, and the order lookup reports the given capture
+function mockPayPal(
+  t,
+  { status = 'COMPLETED', value = '56.00', currency = 'USD', tokenStatus = 200 } = {}
+) {
+  return t.mock.method(globalThis, 'fetch', async (url) => {
+    if (String(url).includes('/v1/oauth2/token')) {
+      return jsonResponse({ access_token: 'token-123' }, tokenStatus);
+    }
+    return jsonResponse({
+      status,
+      purchase_units: [{ amount: { value, currency_code: currency } }],
+    });
+  });
+}
+
+function paypalBody(id = 'PAY-1') {
+  return {
+    id,
+    status: 'COMPLETED',
+    update_time: '2024-01-01T00:00:00Z',
+    payer: { email_address: 'buyer@example.com' },
+  };
+}
+
 async function createUser(overrides = {}) {
   return User.create({
     name: 'Jane Doe',
@@ -138,7 +164,7 @@ describe('HTTP API', () => {
         password: 'password123',
       });
 
-      assert.equal(res.status, 500);
+      assert.equal(res.status, 400);
       assert.match(res.body.message, /name/);
     });
 
@@ -646,6 +672,166 @@ describe('HTTP API', () => {
       assert.equal(missing.status, 404);
       assert.equal(missing.body.message, 'Product not found');
     });
+
+    it('matches search text literally, including special characters', async () => {
+      const admin = await createUser({ email: 'admin@example.com', isAdmin: true });
+      await createProduct(admin._id, { name: 'C++ Cable (2m)' });
+      await createProduct(admin._id, { name: 'Phone' });
+
+      const plus = await request(app).get('/api/products?keyword=c%2B%2B');
+      assert.equal(plus.status, 200);
+      assert.deepEqual(plus.body.products.map((p) => p.name), ['C++ Cable (2m)']);
+
+      const paren = await request(app).get('/api/products?keyword=(2m)');
+      assert.equal(paren.status, 200);
+      assert.equal(paren.body.products.length, 1);
+
+      // Unbalanced or "match anything" patterns are plain text, not regexes
+      for (const keyword of ['(', '.*', '[', '\\']) {
+        const res = await request(app).get(
+          `/api/products?keyword=${encodeURIComponent(keyword)}`
+        );
+        assert.equal(res.status, 200, `keyword ${keyword}`);
+        assert.equal(res.body.products.length, keyword === '(' ? 1 : 0, `keyword ${keyword}`);
+      }
+    });
+
+    it('ignores a search keyword that is not a single string', async () => {
+      const admin = await createUser({ email: 'admin@example.com', isAdmin: true });
+      await createProduct(admin._id, { name: 'Phone' });
+
+      const res = await request(app).get('/api/products?keyword=a&keyword=b');
+
+      assert.equal(res.status, 200);
+      assert.equal(res.body.products.length, 1);
+    });
+
+    it('treats page numbers below 1 or with fractions as page 1', async () => {
+      const admin = await createUser({ email: 'admin@example.com', isAdmin: true });
+      for (const name of ['A', 'B', 'C']) {
+        await createProduct(admin._id, { name });
+      }
+
+      for (const pageNumber of ['0', '-1', '1.5']) {
+        const res = await request(app).get(`/api/products?pageNumber=${pageNumber}`);
+        assert.equal(res.status, 200, `page ${pageNumber}`);
+        assert.equal(res.body.page, 1);
+        assert.equal(res.body.products.length, 2);
+      }
+    });
+
+    it('uses a default page size when none is configured', async (t) => {
+      const admin = await createUser({ email: 'admin@example.com', isAdmin: true });
+      for (let i = 1; i <= 10; i += 1) {
+        await createProduct(admin._id, { name: `Item ${i}` });
+      }
+      const saved = process.env.PAGINATION_LIMIT;
+      delete process.env.PAGINATION_LIMIT;
+      t.after(() => {
+        process.env.PAGINATION_LIMIT = saved;
+      });
+
+      const res = await request(app).get('/api/products');
+
+      assert.equal(res.status, 200);
+      assert.equal(res.body.products.length, 8);
+      assert.equal(res.body.pages, 2);
+    });
+
+    it('updates only the product fields that were sent', async () => {
+      const admin = await createUser({ email: 'admin@example.com', isAdmin: true });
+      const product = await createProduct(admin._id, { name: 'Phone', price: 100 });
+      const { agent } = await login('admin@example.com');
+
+      const res = await agent.put(`/api/products/${product._id}`).send({ price: 80 });
+
+      assert.equal(res.status, 200);
+      assert.equal(res.body.price, 80);
+      assert.equal(res.body.name, 'Phone');
+      assert.equal(res.body.brand, 'Acme');
+      assert.equal(res.body.countInStock, 5);
+    });
+
+    it('accepts price and stock sent as strings by the edit form', async () => {
+      const admin = await createUser({ email: 'admin@example.com', isAdmin: true });
+      const product = await createProduct(admin._id);
+      const { agent } = await login('admin@example.com');
+
+      const res = await agent
+        .put(`/api/products/${product._id}`)
+        .send({ price: '19.99', countInStock: '7' });
+
+      assert.equal(res.status, 200);
+      assert.equal(res.body.price, 19.99);
+      assert.equal(res.body.countInStock, 7);
+    });
+
+    it('rejects a negative or non-numeric price and invalid stock counts', async () => {
+      const admin = await createUser({ email: 'admin@example.com', isAdmin: true });
+      const product = await createProduct(admin._id, { price: 100 });
+      const { agent } = await login('admin@example.com');
+
+      for (const price of [-1, 'abc', '', 'Infinity', null]) {
+        const res = await agent.put(`/api/products/${product._id}`).send({ price });
+        assert.equal(res.status, 400, `price ${JSON.stringify(price)}`);
+        assert.equal(res.body.message, 'Price must be a number of at least 0');
+      }
+      for (const countInStock of [-1, 1.5, 'lots']) {
+        const res = await agent
+          .put(`/api/products/${product._id}`)
+          .send({ countInStock });
+        assert.equal(res.status, 400, `countInStock ${JSON.stringify(countInStock)}`);
+        assert.equal(
+          res.body.message,
+          'Count in stock must be a whole number of at least 0'
+        );
+      }
+
+      const stored = await Product.findById(product._id);
+      assert.equal(stored.price, 100);
+      assert.equal(stored.countInStock, 5);
+    });
+
+    it('answers 400, not 500, when a required product field is blanked', async () => {
+      const admin = await createUser({ email: 'admin@example.com', isAdmin: true });
+      const product = await createProduct(admin._id);
+      const { agent } = await login('admin@example.com');
+
+      const res = await agent.put(`/api/products/${product._id}`).send({ name: '' });
+
+      assert.equal(res.status, 400);
+      assert.match(res.body.message, /name/);
+    });
+
+    it('only accepts whole-number ratings from 1 to 5 with a comment', async () => {
+      const admin = await createUser({ email: 'admin@example.com', isAdmin: true });
+      await createUser({ name: 'Jane Doe', email: 'jane@example.com' });
+      const product = await createProduct(admin._id);
+      const { agent } = await login('jane@example.com');
+      const url = `/api/products/${product._id}/reviews`;
+
+      for (const rating of [0, 6, 4.5, -3, 'abc', '', null, 100]) {
+        const res = await agent.post(url).send({ rating, comment: 'Hmm' });
+        assert.equal(res.status, 400, `rating ${JSON.stringify(rating)}`);
+        assert.equal(res.body.message, 'Rating must be a whole number from 1 to 5');
+      }
+      for (const comment of [undefined, '', '   ']) {
+        const res = await agent.post(url).send({ rating: 4, comment });
+        assert.equal(res.status, 400);
+        assert.equal(res.body.message, 'Please add a comment');
+      }
+
+      let stored = await Product.findById(product._id);
+      assert.equal(stored.numReviews, 0);
+      assert.equal(stored.rating, 0);
+
+      // The review form sends the rating as a string
+      const ok = await agent.post(url).send({ rating: '4', comment: 'Good' });
+      assert.equal(ok.status, 201);
+      stored = await Product.findById(product._id);
+      assert.equal(stored.numReviews, 1);
+      assert.equal(stored.rating, 4);
+    });
   });
 
   describe('orders', () => {
@@ -794,7 +980,7 @@ describe('HTTP API', () => {
         }
         return jsonResponse({
           status: 'COMPLETED',
-          purchase_units: [{ amount: { value: '56.00' } }],
+          purchase_units: [{ amount: { value: '56.00', currency_code: 'USD' } }],
         });
       });
 
@@ -810,9 +996,14 @@ describe('HTTP API', () => {
       );
       assert.equal(paid.body.paymentResult.email_address, 'buyer@example.com');
 
-      const reused = await agent.put(`/api/orders/${orderId}/pay`).send(paypalBody);
-      assert.equal(reused.status, 500);
+      // The same PayPal capture can't pay for a second order of the same total
+      const second = await agent.post('/api/orders').send(orderPayload(product));
+      const reused = await agent
+        .put(`/api/orders/${second.body._id}/pay`)
+        .send(paypalBody);
+      assert.equal(reused.status, 400);
       assert.equal(reused.body.message, 'Transaction has been used before');
+      assert.equal((await Order.findById(second.body._id)).isPaid, false);
     });
 
     it('rejects unverified payments, the wrong amount, and a missing order', async (t) => {
@@ -829,7 +1020,7 @@ describe('HTTP API', () => {
         }
         return jsonResponse({
           status: paypal.status,
-          purchase_units: [{ amount: { value: paypal.value } }],
+          purchase_units: [{ amount: { value: paypal.value, currency_code: 'USD' } }],
         });
       });
 
@@ -839,7 +1030,7 @@ describe('HTTP API', () => {
         update_time: '2024-01-01T00:00:00Z',
         payer: { email_address: 'buyer@example.com' },
       });
-      assert.equal(unverified.status, 500);
+      assert.equal(unverified.status, 400);
       assert.equal(unverified.body.message, 'Payment not verified');
 
       paypal.status = 'COMPLETED';
@@ -852,7 +1043,7 @@ describe('HTTP API', () => {
           update_time: '2024-01-01T00:00:00Z',
           payer: { email_address: 'buyer@example.com' },
         });
-      assert.equal(wrongAmount.status, 500);
+      assert.equal(wrongAmount.status, 400);
       assert.equal(wrongAmount.body.message, 'Incorrect amount paid');
 
       paypal.value = '56.00';
@@ -946,7 +1137,7 @@ describe('HTTP API', () => {
         }
         return jsonResponse({
           status: 'COMPLETED',
-          purchase_units: [{ amount: { value: '56.00' } }],
+          purchase_units: [{ amount: { value: '56.00', currency_code: 'USD' } }],
         });
       });
 
@@ -981,6 +1172,233 @@ describe('HTTP API', () => {
         assert.equal(res.status, 404);
         assert.match(res.body.message, /Invalid ObjectId/);
       }
+    });
+
+    describe('order creation money checks', () => {
+      it('rejects zero, negative, fractional, and non-numeric quantities', async () => {
+        const { product, agent } = await seedShopperAndProduct(40);
+
+        for (const qty of [0, -1, 1.5, 'abc', '', null, true]) {
+          const res = await agent
+            .post('/api/orders')
+            .send(orderPayload(product, qty));
+          assert.equal(res.status, 400, `qty ${JSON.stringify(qty)}`);
+          assert.equal(
+            res.body.message,
+            'Quantity must be a whole number of at least 1'
+          );
+        }
+
+        const missingQty = orderPayload(product);
+        delete missingQty.orderItems[0].qty;
+        const res = await agent.post('/api/orders').send(missingQty);
+        assert.equal(res.status, 400);
+
+        assert.equal(await Order.countDocuments(), 0);
+      });
+
+      it('blocks using a negative line to discount another', async () => {
+        const { shopper, agent } = await seedShopperAndProduct(40);
+        const laptop = await createProduct(shopper._id, { name: 'Laptop', price: 500 });
+        const tablet = await createProduct(shopper._id, { name: 'Tablet', price: 400 });
+
+        const res = await agent.post('/api/orders').send({
+          orderItems: [
+            { _id: laptop._id.toString(), name: 'Laptop', qty: 1, image: 'x', price: 500 },
+            { _id: tablet._id.toString(), name: 'Tablet', qty: -1, image: 'x', price: 400 },
+          ],
+          shippingAddress,
+          paymentMethod: 'PayPal',
+        });
+
+        assert.equal(res.status, 400);
+        assert.equal(await Order.countDocuments(), 0);
+      });
+
+      it('accepts a whole-number quantity sent as a string', async () => {
+        const { product, agent } = await seedShopperAndProduct(40);
+
+        const res = await agent.post('/api/orders').send(orderPayload(product, '2'));
+
+        assert.equal(res.status, 201);
+        assert.equal(res.body.orderItems[0].qty, 2);
+        assert.equal(res.body.itemsPrice, 80);
+      });
+
+      it('rejects more than is in stock', async () => {
+        const { product, agent } = await seedShopperAndProduct(40);
+        await Product.updateOne({ _id: product._id }, { countInStock: 3 });
+
+        const tooMany = await agent.post('/api/orders').send(orderPayload(product, 4));
+        assert.equal(tooMany.status, 400);
+        assert.equal(tooMany.body.message, 'Not enough stock for Phone');
+
+        const allOfIt = await agent.post('/api/orders').send(orderPayload(product, 3));
+        assert.equal(allOfIt.status, 201);
+      });
+
+      it('rejects the same product listed twice', async () => {
+        const { product, agent } = await seedShopperAndProduct(40);
+        const payload = orderPayload(product, 3);
+        payload.orderItems.push({ ...payload.orderItems[0] });
+
+        const res = await agent.post('/api/orders').send(payload);
+
+        assert.equal(res.status, 400);
+        assert.equal(res.body.message, 'Each product can only appear once in an order');
+        assert.equal(await Order.countDocuments(), 0);
+      });
+
+      it('rejects a missing item list and malformed product ids', async () => {
+        const { agent } = await seedShopperAndProduct(40);
+
+        const noItems = await agent
+          .post('/api/orders')
+          .send({ shippingAddress, paymentMethod: 'PayPal' });
+        assert.equal(noItems.status, 400);
+        assert.equal(noItems.body.message, 'No order items');
+
+        const notAList = await agent
+          .post('/api/orders')
+          .send({ orderItems: 'everything', shippingAddress, paymentMethod: 'PayPal' });
+        assert.equal(notAList.status, 400);
+        assert.equal(notAList.body.message, 'No order items');
+
+        const badId = await agent.post('/api/orders').send({
+          orderItems: [{ _id: 'not-an-id', qty: 1 }],
+          shippingAddress,
+          paymentMethod: 'PayPal',
+        });
+        assert.equal(badId.status, 400);
+        assert.equal(badId.body.message, 'Invalid product id');
+      });
+
+      it('records the product name and image from the database, not the client', async () => {
+        const { product, agent } = await seedShopperAndProduct(40);
+        const payload = orderPayload(product);
+        payload.orderItems[0].name = 'Gold bar';
+        payload.orderItems[0].image = '/images/gold.jpg';
+        payload.orderItems[0].isPaid = true;
+
+        const res = await agent.post('/api/orders').send(payload);
+
+        assert.equal(res.status, 201);
+        assert.equal(res.body.orderItems[0].name, 'Phone');
+        assert.equal(res.body.orderItems[0].image, '/images/phone.jpg');
+        assert.equal(res.body.isPaid, false);
+      });
+
+      it('answers 400, not 500, when the shipping address is missing', async () => {
+        const { product, agent } = await seedShopperAndProduct(40);
+        const payload = orderPayload(product);
+        delete payload.shippingAddress;
+
+        const res = await agent.post('/api/orders').send(payload);
+
+        assert.equal(res.status, 400);
+        assert.match(res.body.message, /shippingAddress/);
+      });
+    });
+
+    describe('payment money checks', () => {
+      async function unpaidOrder() {
+        const { product, agent } = await seedShopperAndProduct(40);
+        const created = await agent.post('/api/orders').send(orderPayload(product));
+        assert.equal(created.body.totalPrice, 56);
+        return { agent, orderId: created.body._id };
+      }
+
+      it('rejects paying an order that is already paid, without calling PayPal', async (t) => {
+        const { agent, orderId } = await unpaidOrder();
+        mockPayPal(t);
+        const first = await agent.put(`/api/orders/${orderId}/pay`).send(paypalBody('PAY-A'));
+        assert.equal(first.status, 200);
+
+        t.mock.restoreAll();
+        const fetchMock = mockPayPal(t);
+        const again = await agent
+          .put(`/api/orders/${orderId}/pay`)
+          .send(paypalBody('PAY-B'));
+
+        assert.equal(again.status, 400);
+        assert.equal(again.body.message, 'Order is already paid');
+        assert.equal(fetchMock.mock.callCount(), 0);
+        const stored = await Order.findById(orderId);
+        assert.equal(stored.paymentResult.id, 'PAY-A');
+      });
+
+      it('rejects the right amount in the wrong currency', async (t) => {
+        const { agent, orderId } = await unpaidOrder();
+        mockPayPal(t, { value: '56.00', currency: 'JPY' });
+
+        const res = await agent.put(`/api/orders/${orderId}/pay`).send(paypalBody());
+
+        assert.equal(res.status, 400);
+        assert.equal(res.body.message, 'Incorrect amount paid');
+        assert.equal((await Order.findById(orderId)).isPaid, false);
+      });
+
+      it('accepts the right amount however PayPal formats it', async (t) => {
+        const { agent, orderId } = await unpaidOrder();
+        mockPayPal(t, { value: '56' });
+
+        const res = await agent.put(`/api/orders/${orderId}/pay`).send(paypalBody());
+
+        assert.equal(res.status, 200);
+        assert.equal(res.body.isPaid, true);
+      });
+
+      it('answers 502 when PayPal cannot be reached', async (t) => {
+        const { agent, orderId } = await unpaidOrder();
+        t.mock.method(console, 'error', () => {});
+        mockPayPal(t, { tokenStatus: 503 });
+
+        const res = await agent.put(`/api/orders/${orderId}/pay`).send(paypalBody());
+
+        assert.equal(res.status, 502);
+        assert.equal(res.body.message, 'Could not verify payment with PayPal');
+        assert.equal((await Order.findById(orderId)).isPaid, false);
+      });
+
+      it('rejects a missing transaction id without calling PayPal', async (t) => {
+        const { agent, orderId } = await unpaidOrder();
+        const fetchMock = mockPayPal(t);
+
+        const body = paypalBody();
+        delete body.id;
+        const res = await agent.put(`/api/orders/${orderId}/pay`).send(body);
+
+        assert.equal(res.status, 400);
+        assert.equal(res.body.message, 'Missing PayPal transaction id');
+        assert.equal(fetchMock.mock.callCount(), 0);
+      });
+
+      it('reports a database failure instead of calling the transaction used', async (t) => {
+        const { agent, orderId } = await unpaidOrder();
+        mockPayPal(t);
+        t.mock.method(Order, 'find', () => {
+          throw new Error('db down');
+        });
+
+        const res = await agent.put(`/api/orders/${orderId}/pay`).send(paypalBody());
+
+        assert.equal(res.status, 500);
+        assert.equal(res.body.message, 'db down');
+        t.mock.restoreAll();
+        assert.equal((await Order.findById(orderId)).isPaid, false);
+      });
+
+      it('marks the order paid even when PayPal omits the payer email', async (t) => {
+        const { agent, orderId } = await unpaidOrder();
+        mockPayPal(t);
+
+        const body = paypalBody();
+        delete body.payer;
+        const res = await agent.put(`/api/orders/${orderId}/pay`).send(body);
+
+        assert.equal(res.status, 200);
+        assert.equal(res.body.isPaid, true);
+      });
     });
   });
 });

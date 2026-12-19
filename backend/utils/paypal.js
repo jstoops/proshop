@@ -44,21 +44,19 @@ async function getPayPalAccessToken() {
  * @param {Mongoose.Model} orderModel - The Mongoose model for the orders in the database.
  * @param {string} paypalTransactionId - The PayPal transaction ID to be checked.
  * @returns {Promise<boolean>} Returns true if it is a new transaction (i.e., the transaction ID does not exist in the database), false otherwise.
- * @throws {Error} If there's an error in querying the database.
+ * @throws {Error} If there's an error in querying the database. The error is
+ * not swallowed: treating a failed lookup as "already used" would hide the
+ * real problem from the shopper.
  *
  */
 export async function checkIfNewTransaction(orderModel, paypalTransactionId) {
-  try {
-    // Find all documents where Order.paymentResult.id is the same as the id passed paypalTransactionId
-    const orders = await orderModel.find({
-      'paymentResult.id': paypalTransactionId,
-    });
+  // Find all documents where Order.paymentResult.id is the same as the id passed paypalTransactionId
+  const orders = await orderModel.find({
+    'paymentResult.id': paypalTransactionId,
+  });
 
-    // If there are no such orders, then it's a new transaction.
-    return orders.length === 0;
-  } catch (err) {
-    console.error(err);
-  }
+  // If there are no such orders, then it's a new transaction.
+  return orders.length === 0;
 }
 
 /**
@@ -66,7 +64,7 @@ export async function checkIfNewTransaction(orderModel, paypalTransactionId) {
  * @see {@link https://developer.paypal.com/docs/api/orders/v2/#orders_get}
  *
  * @param {string} paypalTransactionId - The PayPal transaction ID to be verified.
- * @returns {Promise<Object>} An object with properties 'verified' indicating if the payment is completed and 'value' indicating the payment amount.
+ * @returns {Promise<Object>} An object with properties 'verified' indicating if the payment is completed, 'value' indicating the payment amount, and 'currency' its currency code.
  * @throws {Error} If the request is not successful.
  *
  */
@@ -84,8 +82,10 @@ export async function verifyPayPalPayment(paypalTransactionId) {
   if (!paypalResponse.ok) throw new Error('Failed to verify payment');
 
   const paypalData = await paypalResponse.json();
+  const amount = paypalData.purchase_units?.[0]?.amount ?? {};
   return {
     verified: paypalData.status === 'COMPLETED',
-    value: paypalData.purchase_units[0].amount.value,
+    value: amount.value,
+    currency: amount.currency_code,
   };
 }

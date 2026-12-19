@@ -26,13 +26,13 @@ describe('verifyPayPalPayment', () => {
       }
       return jsonResponse({
         status: 'COMPLETED',
-        purchase_units: [{ amount: { value: '67.50' } }],
+        purchase_units: [{ amount: { value: '67.50', currency_code: 'USD' } }],
       });
     });
 
     const result = await verifyPayPalPayment('TX1');
 
-    assert.deepEqual(result, { verified: true, value: '67.50' });
+    assert.deepEqual(result, { verified: true, value: '67.50', currency: 'USD' });
     assert.equal(calls[0].url, 'https://paypal.example/v1/oauth2/token');
     assert.equal(calls[0].options.method, 'POST');
     assert.equal(calls[0].options.body, 'grant_type=client_credentials');
@@ -54,12 +54,41 @@ describe('verifyPayPalPayment', () => {
       }
       return jsonResponse({
         status: 'CREATED',
-        purchase_units: [{ amount: { value: '10.00' } }],
+        purchase_units: [{ amount: { value: '10.00', currency_code: 'USD' } }],
       });
     });
 
     const result = await verifyPayPalPayment('TX2');
-    assert.deepEqual(result, { verified: false, value: '10.00' });
+    assert.deepEqual(result, { verified: false, value: '10.00', currency: 'USD' });
+  });
+
+  it('reports the currency so the caller can reject non-USD payments', async (t) => {
+    t.mock.method(globalThis, 'fetch', async (url) => {
+      if (String(url).includes('/v1/oauth2/token')) {
+        return jsonResponse({ access_token: 'token-123' });
+      }
+      return jsonResponse({
+        status: 'COMPLETED',
+        purchase_units: [{ amount: { value: '56.00', currency_code: 'JPY' } }],
+      });
+    });
+
+    const result = await verifyPayPalPayment('TX-JPY');
+    assert.deepEqual(result, { verified: true, value: '56.00', currency: 'JPY' });
+  });
+
+  it('does not crash when PayPal returns no purchase units', async (t) => {
+    t.mock.method(globalThis, 'fetch', async (url) => {
+      if (String(url).includes('/v1/oauth2/token')) {
+        return jsonResponse({ access_token: 'token-123' });
+      }
+      return jsonResponse({ status: 'COMPLETED' });
+    });
+
+    const result = await verifyPayPalPayment('TX-EMPTY');
+    assert.equal(result.verified, true);
+    assert.equal(result.value, undefined);
+    assert.equal(result.currency, undefined);
   });
 
   it('throws when the access token request fails', async (t) => {
@@ -107,17 +136,13 @@ describe('checkIfNewTransaction', () => {
     assert.equal(await checkIfNewTransaction(orderModel, 'tx-old'), false);
   });
 
-  it('swallows query errors and returns undefined', async (t) => {
-    const logged = [];
-    t.mock.method(console, 'error', (...args) => logged.push(args));
+  it('lets a failed query surface instead of reporting the id as used', async () => {
     const orderModel = {
       async find() {
         throw new Error('db down');
       },
     };
 
-    assert.equal(await checkIfNewTransaction(orderModel, 'tx'), undefined);
-    assert.equal(logged.length, 1);
-    assert.match(String(logged[0][0]), /db down/);
+    await assert.rejects(checkIfNewTransaction(orderModel, 'tx'), /db down/);
   });
 });

@@ -1,21 +1,34 @@
 import asyncHandler from '../middleware/asyncHandler.js';
 import Product from '../models/productModel.js';
+import toNumber from '../utils/toNumber.js';
+
+const DEFAULT_PAGE_SIZE = 8;
+
+function escapeRegExp(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
 
 // @desc    Fetch all products
 // @route   GET /api/products
 // @access  Public
 const getProducts = asyncHandler(async (req, res) => {
-  const pageSize = process.env.PAGINATION_LIMIT;
-  const page = Number(req.query.pageNumber) || 1;
+  const pageSize = Number(process.env.PAGINATION_LIMIT) || DEFAULT_PAGE_SIZE;
+  // Page numbers start at 1; anything else (0, negative, 1.5, "abc") is page 1
+  const requestedPage = Number(req.query.pageNumber);
+  const page =
+    Number.isInteger(requestedPage) && requestedPage >= 1 ? requestedPage : 1;
 
-  const keyword = req.query.keyword
-    ? {
-        name: {
-          $regex: req.query.keyword,
-          $options: 'i',
-        },
-      }
-    : {};
+  // Match the search text literally, so characters such as "(" or ".*"
+  // can't break or slow down the query
+  const keyword =
+    typeof req.query.keyword === 'string' && req.query.keyword !== ''
+      ? {
+          name: {
+            $regex: escapeRegExp(req.query.keyword),
+            $options: 'i',
+          },
+        }
+      : {};
 
   const count = await Product.countDocuments({ ...keyword });
   const products = await Product.find({ ...keyword })
@@ -67,19 +80,40 @@ const createProduct = asyncHandler(async (req, res) => {
 // @route   PUT /api/products/:id
 // @access  Private/Admin
 const updateProduct = asyncHandler(async (req, res) => {
-  const { name, price, description, image, brand, category, countInStock } =
-    req.body;
+  const updates = { ...req.body };
+
+  if (updates.price !== undefined) {
+    updates.price = toNumber(updates.price);
+    if (!(Number.isFinite(updates.price) && updates.price >= 0)) {
+      res.status(400);
+      throw new Error('Price must be a number of at least 0');
+    }
+  }
+  if (updates.countInStock !== undefined) {
+    updates.countInStock = toNumber(updates.countInStock);
+    if (!(Number.isInteger(updates.countInStock) && updates.countInStock >= 0)) {
+      res.status(400);
+      throw new Error('Count in stock must be a whole number of at least 0');
+    }
+  }
 
   const product = await Product.findById(req.params.id);
 
   if (product) {
-    product.name = name;
-    product.price = price;
-    product.description = description;
-    product.image = image;
-    product.brand = brand;
-    product.category = category;
-    product.countInStock = countInStock;
+    // Only change the fields that were sent; leave the rest as they are
+    for (const field of [
+      'name',
+      'price',
+      'description',
+      'image',
+      'brand',
+      'category',
+      'countInStock',
+    ]) {
+      if (updates[field] !== undefined) {
+        product[field] = updates[field];
+      }
+    }
 
     const updatedProduct = await product.save();
     res.json(updatedProduct);
@@ -108,7 +142,17 @@ const deleteProduct = asyncHandler(async (req, res) => {
 // @route   POST /api/products/:id/reviews
 // @access  Private
 const createProductReview = asyncHandler(async (req, res) => {
-  const { rating, comment } = req.body;
+  const { comment } = req.body;
+  const rating = toNumber(req.body.rating);
+
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+    res.status(400);
+    throw new Error('Rating must be a whole number from 1 to 5');
+  }
+  if (typeof comment !== 'string' || comment.trim() === '') {
+    res.status(400);
+    throw new Error('Please add a comment');
+  }
 
   const product = await Product.findById(req.params.id);
 
@@ -124,7 +168,7 @@ const createProductReview = asyncHandler(async (req, res) => {
 
     const review = {
       name: req.user.name,
-      rating: Number(rating),
+      rating,
       comment,
       user: req.user._id,
     };
