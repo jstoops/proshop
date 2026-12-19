@@ -29,3 +29,7 @@ uploads/*jpg
 
 # API tests
 http
+
+# Browser tests
+/test-results
+/playwright-report

@@ -5,7 +5,6 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useLogoutMutation } from '../slices/usersApiSlice';
 import { logout } from '../slices/authSlice';
 import SearchBox from './SearchBox';
-import logo from '../assets/logo.png';
 import { resetCart } from '../slices/cartSlice';
 
 const Header = () => {
@@ -35,7 +34,7 @@ const Header = () => {
       <Navbar bg='primary' variant='dark' expand='lg' collapseOnSelect>
         <Container>
           <Navbar.Brand as={Link} to='/'>
-            {/* <img src={logo} alt='JDSCraft' /> */}
+            {/* <img src={logo} alt='JDSCraft' /> (needs: import logo from '../assets/logo.png') */}
             JDSCraft
           </Navbar.Brand>
           <Navbar.Toggle aria-controls='basic-navbar-nav' />

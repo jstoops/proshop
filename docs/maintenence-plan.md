@@ -11,8 +11,9 @@ next. For the practical details needed to pick the work up in a new session
 |---|---|---|---|
 | Backend (`node --test`) | 134 | 99.3% / 96.6% / 100% | 99 / 96 / 100 |
 | Frontend (Jest, react-scripts) | 209 | 97.2% / 92.4% / 95.6% | 97 / 92 / 95 (statements 97) |
+| Browser (Playwright) | 1 | full purchase, from browsing to paid | must pass |
 
-- CI (`.github/workflows/ci.yml`) runs both suites on every push and on pull
+- CI (`.github/workflows/ci.yml`) runs all three on every push and on pull
   requests to `main`, and fails if coverage drops below the minimums.
 - `npm audit` is clean for the backend. The frontend has one remaining moderate
   finding, `glob` 7 inside react-scripts (see next steps).
@@ -35,6 +36,7 @@ Each line is one merged pull request.
 | #13 | Home page | Tests for the product grid, carousel, search and paging. Fixed: the heading used `class=`; an empty search or shop showed a blank page (now "No products found"). |
 | #14 | Profile page | Tests for the profile form and My Orders. Fixed: password fields weren't cleared after an update; Update could be sent twice; fields had no `required`/autofill hints; status icons had no labels; totals weren't formatted; no message for a shopper with no orders. |
 | #15 | Duplicate emails | Changing an email to one already in use (profile or admin user edit) returned a 500 with the raw database message. The error handler now maps MongoDB's duplicate key error (code 11000) to 400 "Email already in use". |
+| #16 | Browser test | A Playwright test of a full purchase (register at checkout → shipping → place order → pay), against the built app, an in-memory MongoDB and a fake PayPal. Fixed the frontend build failing with `CI=true` (unused import) and the MongoDB binary cache in CI, which had never been saved. |
 
 ## Approach
 
@@ -74,18 +76,16 @@ Principles behind the fixes:
 
 In rough priority order:
 
-### 1. Browser test of a full purchase (optional)
-A single Playwright test: register → add to cart → checkout → order page, with
-PayPal stubbed. Run it in CI against the built app and an in-memory MongoDB.
-
-### 2. Move the frontend off react-scripts
+### 1. Move the frontend off react-scripts
 react-scripts 5 is unmaintained. It is the source of the last `npm audit`
 finding (`glob` 7, moderate, build tooling only), and of the dev-server error
 "allowedHosts[0] should be a non-empty string" on machines without a LAN IP.
 Moving to Vite (with Vitest) would fix both. The tests use Testing Library and
-`mockApi`, so they should carry over with little change.
+`mockApi`, so they should carry over with little change. The browser test
+serves `frontend/build`; update `e2e/server.js` if the build folder changes
+(Vite uses `dist`).
 
-### 3. Smaller follow-ups
+### 2. Smaller follow-ups
 - **Stock is never decremented** when an order is placed or paid, so the stock
   check added in #6 compares against the figure set by hand. Decide whether
   stock should go down on payment.
@@ -101,3 +101,6 @@ Moving to Vite (with Vitest) would fix both. The tests use Testing Library and
   be two accounts, and signing in needs the exact case used at registration.
   Consider `lowercase: true, trim: true` on `User.email` (existing data would
   need a one-off migration and a duplicate check).
+- **Order page amounts aren't formatted.** The order summary shows `$0` and
+  `$27` for shipping and tax (raw numbers), while the place order page shows
+  `$0.00` and `$27.00`. Format them as the profile page does since #14.
