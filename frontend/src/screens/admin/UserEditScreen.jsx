@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Form, Button } from 'react-bootstrap';
 import Message from '../../components/Message';
@@ -12,18 +12,14 @@ import {
 } from '../../slices/usersApiSlice';
 import { errorMessage } from '../../utils/errorMessage';
 
-const UserEditScreen = () => {
-  const { id: userId } = useParams();
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [isAdmin, setIsAdmin] = useState(false);
-
-  const {
-    data: user,
-    isLoading,
-    error,
-    refetch,
-  } = useGetUserDetailsQuery(userId);
+// The form starts from the loaded user. UserEditScreen keys it by the user's
+// id, so it starts afresh for another user, and a refetch of the same one
+// doesn't overwrite what the admin has typed
+const UserEditForm = ({ user, onSaved }) => {
+  const userId = user._id;
+  const [name, setName] = useState(user.name);
+  const [email, setEmail] = useState(user.email);
+  const [isAdmin, setIsAdmin] = useState(user.isAdmin);
 
   const [updateUser, { isLoading: loadingUpdate }] = useUpdateUserMutation();
 
@@ -34,20 +30,62 @@ const UserEditScreen = () => {
     try {
       await updateUser({ userId, name, email, isAdmin }).unwrap();
       toast.success('User updated');
-      refetch();
+      onSaved();
       navigate('/admin/userlist');
     } catch (err) {
       toast.error(errorMessage(err));
     }
   };
 
-  useEffect(() => {
-    if (user) {
-      setName(user.name);
-      setEmail(user.email);
-      setIsAdmin(user.isAdmin);
-    }
-  }, [user]);
+  return (
+    <>
+      {loadingUpdate && <Loader />}
+      <Form onSubmit={submitHandler}>
+        <Form.Group className='my-2' controlId='name'>
+          <Form.Label>Name</Form.Label>
+          <Form.Control
+            type='text'
+            placeholder='Enter name'
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          ></Form.Control>
+        </Form.Group>
+
+        <Form.Group className='my-2' controlId='email'>
+          <Form.Label>Email Address</Form.Label>
+          <Form.Control
+            type='email'
+            placeholder='Enter email'
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          ></Form.Control>
+        </Form.Group>
+
+        <Form.Group className='my-2' controlId='isadmin'>
+          <Form.Check
+            type='checkbox'
+            label='Is Admin'
+            checked={isAdmin}
+            onChange={(e) => setIsAdmin(e.target.checked)}
+          ></Form.Check>
+        </Form.Group>
+
+        <Button type='submit' variant='primary'>
+          Update
+        </Button>
+      </Form>
+    </>
+  );
+};
+
+const UserEditScreen = () => {
+  const { id: userId } = useParams();
+  const {
+    data: user,
+    isLoading,
+    error,
+    refetch,
+  } = useGetUserDetailsQuery(userId);
 
   return (
     <>
@@ -56,48 +94,12 @@ const UserEditScreen = () => {
       </Link>
       <FormContainer>
         <h1>Edit User</h1>
-        {loadingUpdate && <Loader />}
         {isLoading ? (
           <Loader />
         ) : error ? (
-          <Message variant='danger'>
-            {errorMessage(error)}
-          </Message>
+          <Message variant='danger'>{errorMessage(error)}</Message>
         ) : (
-          <Form onSubmit={submitHandler}>
-            <Form.Group className='my-2' controlId='name'>
-              <Form.Label>Name</Form.Label>
-              <Form.Control
-                type='text'
-                placeholder='Enter name'
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-              ></Form.Control>
-            </Form.Group>
-
-            <Form.Group className='my-2' controlId='email'>
-              <Form.Label>Email Address</Form.Label>
-              <Form.Control
-                type='email'
-                placeholder='Enter email'
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              ></Form.Control>
-            </Form.Group>
-
-            <Form.Group className='my-2' controlId='isadmin'>
-              <Form.Check
-                type='checkbox'
-                label='Is Admin'
-                checked={isAdmin}
-                onChange={(e) => setIsAdmin(e.target.checked)}
-              ></Form.Check>
-            </Form.Group>
-
-            <Button type='submit' variant='primary'>
-              Update
-            </Button>
-          </Form>
+          <UserEditForm key={user._id} user={user} onSaved={refetch} />
         )}
       </FormContainer>
     </>

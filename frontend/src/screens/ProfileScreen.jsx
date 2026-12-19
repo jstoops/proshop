@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Table, Form, Button, Row, Col } from 'react-bootstrap';
 import { useDispatch, useSelector } from 'react-redux';
 import { FaTimes } from 'react-icons/fa';
@@ -15,22 +15,18 @@ import { formatPrice } from '../utils/formatPrice';
 import { formatDate } from '../utils/formatDate';
 
 const ProfileScreen = () => {
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
+  // Only signed-in users reach this page (PrivateRoute), so userInfo is set
+  const { userInfo } = useSelector((state) => state.auth);
+
+  const [name, setName] = useState(userInfo.name);
+  const [email, setEmail] = useState(userInfo.email);
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-
-  const { userInfo } = useSelector((state) => state.auth);
 
   const { data: orders, isLoading, error } = useGetMyOrdersQuery();
 
   const [updateProfile, { isLoading: loadingUpdateProfile }] =
     useProfileMutation();
-
-  useEffect(() => {
-    setName(userInfo.name);
-    setEmail(userInfo.email);
-  }, [userInfo.email, userInfo.name]);
 
   const dispatch = useDispatch();
   const submitHandler = async (e) => {
@@ -48,6 +44,9 @@ const ProfileScreen = () => {
           password,
         }).unwrap();
         dispatch(setCredentials({ ...res }));
+        // Show what was saved, which the server may have tidied (e.g. spaces)
+        setName(res.name);
+        setEmail(res.email);
         setPassword('');
         setConfirmPassword('');
         toast.success('Profile updated successfully');
@@ -124,9 +123,7 @@ const ProfileScreen = () => {
         {isLoading ? (
           <Loader />
         ) : error ? (
-          <Message variant='danger'>
-            {errorMessage(error)}
-          </Message>
+          <Message variant='danger'>{errorMessage(error)}</Message>
         ) : orders.length === 0 ? (
           <Message>You have no orders yet</Message>
         ) : (
