@@ -1,0 +1,376 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { Provider } from 'react-redux';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { toast } from 'react-toastify';
+import { makeStore, mockApi } from '../testUtils';
+import { formatDateTime } from '../utils/formatDate';
+import OrderScreen from './OrderScreen';
+
+jest.mock('react-toastify', () => ({
+  toast: { error: jest.fn(), success: jest.fn() },
+}));
+
+// Stand-in for the PayPal SDK. The real buttons load a script from PayPal;
+// this one renders a placeholder and keeps the props so tests can play the
+// parts PayPal would (creating the order, approving, failing).
+const mockPayPal = {
+  isPending: false,
+  dispatch: jest.fn(),
+  buttonProps: null,
+};
+jest.mock('@paypal/react-paypal-js', () => ({
+  PayPalButtons: (props) => {
+    mockPayPal.buttonProps = props;
+    return <div data-testid='paypal-buttons' />;
+  },
+  usePayPalScriptReducer: () => [
+    { isPending: mockPayPal.isPending },
+    mockPayPal.dispatch,
+  ],
+}));
+
+const shopper = { _id: 'u1', name: 'Jane', email: 'jane@example.com', isAdmin: false };
+const admin = { _id: 'a1', name: 'Ada', email: 'ada@example.com', isAdmin: true };
+
+// An order as GET /api/orders/:id returns it (user populated)
+function makeOrder(overrides = {}) {
+  return {
+    _id: 'order-1',
+    user: { _id: 'u1', name: 'Jane Doe', email: 'jane@example.com' },
+    orderItems: [
+      { _id: 'line-1', name: 'Phone', qty: 2, price: 40, image: '/p.jpg', product: 'p1' },
+      { _id: 'line-2', name: 'Cable', qty: 7, price: 1.15, image: '/c.jpg', product: 'p2' },
+    ],
+    shippingAddress: {
+      address: '1 Main St',
+      city: 'Boston',
+      postalCode: '02101',
+      country: 'USA',
+    },
+    paymentMethod: 'PayPal',
+    itemsPrice: 88.05,
+    shippingPrice: 10,
+    taxPrice: 13.21,
+    totalPrice: 111.26,
+    isPaid: false,
+    isDelivered: false,
+    ...overrides,
+  };
+}
+
+// Fake server holding one order; pay and deliver update it so a refetch sees
+// the change, as with the real API
+function serveOrder(order, extraRoutes = {}) {
+  const state = { order };
+  const api = mockApi({
+    'GET /api/orders/order-1': () => ({ body: state.order }),
+    'GET /api/config/paypal': { body: { clientId: 'paypal-client-id' } },
+    'PUT /api/orders/order-1/pay': ({ body }) => {
+      state.order = {
+        ...state.order,
+        isPaid: true,
+        paidAt: '2024-05-01T10:00:00.000Z',
+        paymentResult: { id: body.id },
+      };
+      return { body: state.order };
+    },
+    'PUT /api/orders/order-1/deliver': () => {
+      state.order = {
+        ...state.order,
+        isDelivered: true,
+        deliveredAt: '2024-05-02T10:00:00.000Z',
+      };
+      return { body: state.order };
+    },
+    ...extraRoutes,
+  });
+  return { api, state };
+}
+
+function renderOrder({ userInfo = shopper } = {}) {
+  const store = makeStore({
+    auth: { userInfo },
+    cart: { cartItems: [], shippingAddress: {}, paymentMethod: 'PayPal' },
+  });
+  render(
+    <Provider store={store}>
+      <MemoryRouter initialEntries={['/order/order-1']}>
+        <Routes>
+          <Route path='/order/:id' element={<OrderScreen />} />
+        </Routes>
+      </MemoryRouter>
+    </Provider>
+  );
+}
+
+// What PayPal hands to createOrder/onApprove
+function paypalActions({ capture } = {}) {
+  return {
+    order: {
+      create: jest.fn(async () => 'PAYPAL-ORDER-ID'),
+      capture: jest.fn(
+        capture ??
+          (async () => ({
+            id: 'CAPTURE-1',
+            status: 'COMPLETED',
+            update_time: '2024-05-01T10:00:00Z',
+            payer: { email_address: 'buyer@example.com' },
+          }))
+      ),
+    },
+  };
+}
+
+let api;
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockPayPal.isPending = false;
+  mockPayPal.buttonProps = null;
+  delete window.paypal;
+});
+
+afterEach(() => {
+  api?.restore();
+});
+
+describe('OrderScreen details', () => {
+  test('shows the customer, address, items, and totals', async () => {
+    ({ api } = serveOrder(makeOrder()));
+    renderOrder();
+
+    expect(await screen.findByRole('heading', { name: 'Order order-1' })).toBeInTheDocument();
+    expect(screen.getByText('Jane Doe')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'jane@example.com' })).toHaveAttribute(
+      'href',
+      'mailto:jane@example.com'
+    );
+    expect(screen.getByText(/1 Main St, Boston 02101, USA/)).toBeInTheDocument();
+    expect(screen.getByText('PayPal')).toBeInTheDocument();
+
+    expect(screen.getByRole('link', { name: 'Phone' })).toHaveAttribute('href', '/product/p1');
+    expect(screen.getByText('2 x $40 = $80.00')).toBeInTheDocument();
+    // 7 x 1.15 is 8.049999999999999 in floating point
+    expect(screen.getByText('7 x $1.15 = $8.05')).toBeInTheDocument();
+
+    expect(screen.getByText('$88.05')).toBeInTheDocument();
+    expect(screen.getByText('$10')).toBeInTheDocument();
+    expect(screen.getByText('$13.21')).toBeInTheDocument();
+    expect(screen.getByText('$111.26')).toBeInTheDocument();
+  });
+
+  test('shows an unpaid, undelivered order with the PayPal buttons', async () => {
+    ({ api } = serveOrder(makeOrder()));
+    renderOrder();
+
+    expect(await screen.findByText('Not Paid')).toBeInTheDocument();
+    expect(screen.getByText('Not Delivered')).toBeInTheDocument();
+    expect(await screen.findByTestId('paypal-buttons')).toBeInTheDocument();
+  });
+
+  test('shows when a paid order was paid and delivered, without PayPal', async () => {
+    ({ api } = serveOrder(
+      makeOrder({
+        isPaid: true,
+        paidAt: '2024-05-01T10:00:00.000Z',
+        isDelivered: true,
+        deliveredAt: '2024-05-02T10:00:00.000Z',
+      })
+    ));
+    renderOrder();
+
+    // Shown in the viewer's time zone, e.g. "May 1, 2024, 10:00 AM" in UTC
+    expect(
+      await screen.findByText(`Paid on ${formatDateTime('2024-05-01T10:00:00.000Z')}`)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(`Delivered on ${formatDateTime('2024-05-02T10:00:00.000Z')}`)
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/T10:00:00/)).not.toBeInTheDocument();
+    expect(screen.queryByTestId('paypal-buttons')).not.toBeInTheDocument();
+    expect(mockPayPal.dispatch).not.toHaveBeenCalled();
+  });
+
+  test('shows a loader while PayPal is still loading', async () => {
+    mockPayPal.isPending = true;
+    ({ api } = serveOrder(makeOrder()));
+    renderOrder();
+
+    await screen.findByText('Not Paid');
+    expect(screen.queryByTestId('paypal-buttons')).not.toBeInTheDocument();
+  });
+
+  test("shows the server's message when the order can't be opened", async () => {
+    ({ api } = serveOrder(makeOrder(), {
+      'GET /api/orders/order-1': { status: 404, body: { message: 'Order not found' } },
+    }));
+    renderOrder();
+
+    expect(await screen.findByText('Order not found')).toBeInTheDocument();
+  });
+
+  test('shows an error instead of crashing when the server cannot be reached', async () => {
+    ({ api } = serveOrder(makeOrder(), {
+      'GET /api/orders/order-1': new TypeError('Failed to fetch'),
+    }));
+    renderOrder();
+
+    expect(await screen.findByText(/Failed to fetch/)).toBeInTheDocument();
+  });
+});
+
+describe('OrderScreen PayPal payment', () => {
+  test('loads the PayPal script with the store client id in USD', async () => {
+    ({ api } = serveOrder(makeOrder()));
+    renderOrder();
+
+    await waitFor(() =>
+      expect(mockPayPal.dispatch).toHaveBeenCalledWith({
+        type: 'resetOptions',
+        value: { 'client-id': 'paypal-client-id', currency: 'USD' },
+      })
+    );
+    expect(mockPayPal.dispatch).toHaveBeenCalledWith({
+      type: 'setLoadingStatus',
+      value: 'pending',
+    });
+  });
+
+  test('does not reload the PayPal script once it is on the page', async () => {
+    window.paypal = {};
+    ({ api } = serveOrder(makeOrder()));
+    renderOrder();
+
+    await screen.findByTestId('paypal-buttons');
+    expect(mockPayPal.dispatch).not.toHaveBeenCalled();
+  });
+
+  test('creates the PayPal order for the exact total in US dollars', async () => {
+    ({ api } = serveOrder(makeOrder({ totalPrice: 56 })));
+    renderOrder();
+    await screen.findByTestId('paypal-buttons');
+
+    const actions = paypalActions();
+    const id = await mockPayPal.buttonProps.createOrder({}, actions);
+
+    expect(id).toBe('PAYPAL-ORDER-ID');
+    expect(actions.order.create).toHaveBeenCalledWith({
+      purchase_units: [{ amount: { currency_code: 'USD', value: '56.00' } }],
+    });
+  });
+
+  test('records an approved payment and shows the order as paid', async () => {
+    let paid;
+    ({ api, state: paid } = serveOrder(makeOrder()));
+    renderOrder();
+    await screen.findByTestId('paypal-buttons');
+
+    await mockPayPal.buttonProps.onApprove({}, paypalActions());
+
+    expect(await screen.findByText(/^Paid on May 1, 2024/)).toBeInTheDocument();
+    expect(toast.success).toHaveBeenCalledWith('Order is paid');
+    const payCall = api.calls.find((c) => c.method === 'PUT');
+    expect(payCall.path).toBe('/api/orders/order-1/pay');
+    expect(payCall.body).toMatchObject({
+      id: 'CAPTURE-1',
+      status: 'COMPLETED',
+      payer: { email_address: 'buyer@example.com' },
+    });
+    expect(paid.order.isPaid).toBe(true);
+    expect(screen.queryByTestId('paypal-buttons')).not.toBeInTheDocument();
+  });
+
+  test('shows why the server refused a payment and leaves the order unpaid', async () => {
+    ({ api } = serveOrder(makeOrder(), {
+      'PUT /api/orders/order-1/pay': {
+        status: 400,
+        body: { message: 'Incorrect amount paid' },
+      },
+    }));
+    renderOrder();
+    await screen.findByTestId('paypal-buttons');
+
+    await mockPayPal.buttonProps.onApprove({}, paypalActions());
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith('Incorrect amount paid')
+    );
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(screen.getByText('Not Paid')).toBeInTheDocument();
+  });
+
+  test('reports a PayPal error', async () => {
+    ({ api } = serveOrder(makeOrder()));
+    renderOrder();
+    await screen.findByTestId('paypal-buttons');
+
+    mockPayPal.buttonProps.onError(new Error('Card declined'));
+
+    expect(toast.error).toHaveBeenCalledWith('Card declined');
+  });
+});
+
+describe('OrderScreen delivery', () => {
+  const paidOrder = () =>
+    makeOrder({ isPaid: true, paidAt: '2024-05-01T10:00:00.000Z' });
+
+  test('lets an admin mark a paid order as delivered', async () => {
+    ({ api } = serveOrder(paidOrder()));
+    renderOrder({ userInfo: admin });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Mark As Delivered' }));
+
+    expect(await screen.findByText(/^Delivered on May 2, 2024/)).toBeInTheDocument();
+    expect(api.calls.some((c) => c.method === 'PUT' && c.path === '/api/orders/order-1/deliver')).toBe(true);
+    expect(toast.success).toHaveBeenCalledWith('Order delivered');
+    expect(screen.queryByRole('button', { name: 'Mark As Delivered' })).not.toBeInTheDocument();
+  });
+
+  test('reports a failed delivery update instead of ignoring it', async () => {
+    ({ api } = serveOrder(paidOrder(), {
+      'PUT /api/orders/order-1/deliver': {
+        status: 500,
+        body: { message: 'Database unavailable' },
+      },
+    }));
+    renderOrder({ userInfo: admin });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Mark As Delivered' }));
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith('Database unavailable')
+    );
+    expect(screen.getByText('Not Delivered')).toBeInTheDocument();
+  });
+
+  test('hides the delivery button from shoppers', async () => {
+    ({ api } = serveOrder(paidOrder()));
+    renderOrder({ userInfo: shopper });
+
+    await screen.findByText(/^Paid on/);
+    expect(screen.queryByRole('button', { name: 'Mark As Delivered' })).not.toBeInTheDocument();
+  });
+
+  test('hides the delivery button until the order is paid', async () => {
+    ({ api } = serveOrder(makeOrder()));
+    renderOrder({ userInfo: admin });
+
+    await screen.findByText('Not Paid');
+    expect(screen.queryByRole('button', { name: 'Mark As Delivered' })).not.toBeInTheDocument();
+  });
+
+  test('hides the delivery button once the order is delivered', async () => {
+    ({ api } = serveOrder(
+      makeOrder({
+        isPaid: true,
+        paidAt: '2024-05-01T10:00:00.000Z',
+        isDelivered: true,
+        deliveredAt: '2024-05-02T10:00:00.000Z',
+      })
+    ));
+    renderOrder({ userInfo: admin });
+
+    await screen.findByText(/^Delivered on/);
+    expect(screen.queryByRole('button', { name: 'Mark As Delivered' })).not.toBeInTheDocument();
+  });
+});

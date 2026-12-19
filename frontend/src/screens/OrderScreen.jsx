@@ -6,6 +6,8 @@ import { useSelector } from 'react-redux';
 import { toast } from 'react-toastify';
 import Message from '../components/Message';
 import Loader from '../components/Loader';
+import { addDecimals } from '../utils/cartUtils';
+import { formatDateTime } from '../utils/formatDate';
 import {
   useDeliverOrderMutation,
   useGetOrderDetailsQuery,
@@ -87,7 +89,11 @@ const OrderScreen = () => {
       .create({
         purchase_units: [
           {
-            amount: { value: order.totalPrice },
+            // The server only accepts payments in USD for the exact total
+            amount: {
+              currency_code: 'USD',
+              value: addDecimals(order.totalPrice),
+            },
           },
         ],
       })
@@ -97,14 +103,19 @@ const OrderScreen = () => {
   }
 
   const deliverHandler = async () => {
-    await deliverOrder(orderId);
-    refetch();
+    try {
+      await deliverOrder(orderId).unwrap();
+      refetch();
+      toast.success('Order delivered');
+    } catch (err) {
+      toast.error(err?.data?.message || err.error);
+    }
   };
 
   return isLoading ? (
     <Loader />
   ) : error ? (
-    <Message variant='danger'>{error.data.message}</Message>
+    <Message variant='danger'>{error?.data?.message || error.error}</Message>
   ) : (
     <>
       <h1>Order {order._id}</h1>
@@ -128,7 +139,7 @@ const OrderScreen = () => {
               </p>
               {order.isDelivered ? (
                 <Message variant='success'>
-                  Delivered on {order.deliveredAt}
+                  Delivered on {formatDateTime(order.deliveredAt)}
                 </Message>
               ) : (
                 <Message variant='danger'>Not Delivered</Message>
@@ -142,7 +153,7 @@ const OrderScreen = () => {
                 {order.paymentMethod}
               </p>
               {order.isPaid ? (
-                <Message variant='success'>Paid on {order.paidAt}</Message>
+                <Message variant='success'>Paid on {formatDateTime(order.paidAt)}</Message>
               ) : (
                 <Message variant='danger'>Not Paid</Message>
               )}
@@ -171,7 +182,8 @@ const OrderScreen = () => {
                           </Link>
                         </Col>
                         <Col md={4}>
-                          {item.qty} x ${item.price} = ${item.qty * item.price}
+                          {item.qty} x ${item.price} = $
+                          {addDecimals(item.qty * item.price)}
                         </Col>
                       </Row>
                     </ListGroup.Item>
