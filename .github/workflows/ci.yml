@@ -35,11 +35,15 @@ jobs:
 
       - run: npm ci
 
+      # Fails if coverage drops below today's levels
       - name: Run tests with coverage
         run: >-
           node --test
           --experimental-test-coverage
           --test-coverage-exclude='backend/tests/**'
+          --test-coverage-lines=99
+          --test-coverage-branches=95
+          --test-coverage-functions=100
           backend/tests/*.test.js
 
   frontend:
