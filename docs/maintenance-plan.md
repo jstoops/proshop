@@ -56,6 +56,7 @@ listed.
 | #37 | Length limits | Names, emails, reviews, shipping addresses and product text have maximum lengths in the models and the pages' inputs, so one request can't store up to 100 kB of text for every visitor to download. Validation errors now give each field's own message, such as "Name must be at most 50 characters". |
 | #38 | Error messages | In production, an unplanned server error answers a generic message and is logged, instead of sending its raw message (which can name files, queries or data). Errors answered on purpose keep their message. A body that isn't valid JSON answers 400, not 500. |
 | #39 | JWT secret | The app refuses to start without `JWT_SECRET`, and in production with one shorter than 32 bytes, since anyone who knows or guesses it can sign in as any user. |
+| #40 | Seeder and indexes | The demo accounts get new random passwords on each `npm run data:import`, printed once, instead of the published `123456`. Added indexes for "My orders" (`orders.user`) and top products (`products.rating`), and a repeatable task to check the indexes against the queries. |
 
 ## Approach
 
