@@ -334,9 +334,12 @@ describe('HTTP API', () => {
       // Other users aren't signed out
       assert.equal((await sam.agent.get('/api/users/profile')).status, 200);
 
-      // Signing in again starts a new session
+      // Signing in again starts a new session, which signing out ends too
       const again = await login('jane@example.com');
+      const other = await login('jane@example.com');
       assert.equal((await again.agent.get('/api/users/profile')).status, 200);
+      await again.agent.post('/api/users/logout');
+      assert.equal((await other.agent.get('/api/users/profile')).status, 401);
     });
 
     it("can't be used with an ended session's cookie to sign the user out again", async () => {

@@ -151,7 +151,7 @@ const updateUserProfile = asyncHandler(async (req, res) => {
     if (changesPassword) {
       user.password = req.body.password;
       // Ends the user's other sessions; this one gets a new token below
-      user.sessionVersion = (user.sessionVersion ?? 0) + 1;
+      user.sessionVersion += 1;
     }
 
     const updatedUser = await user.save();
