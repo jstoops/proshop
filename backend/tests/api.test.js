@@ -156,6 +156,26 @@ describe('HTTP API', () => {
       assert.equal(profile.body.email, 'jane@example.com');
     });
 
+    it('refuses to register with a password that breaks the rules', async () => {
+      for (const [password, message] of [
+        [undefined, 'Please enter a password'],
+        ['short', 'Password must be at least 8 characters'],
+        ['x'.repeat(65), 'Password must be at most 64 characters'],
+        ['password1', 'This password is too common. Please choose another'],
+        ['Jane@Example.com', "Password can't be your email address"],
+      ]) {
+        const res = await request(app).post('/api/users').send({
+          name: 'Jane Doe',
+          email: 'jane@example.com',
+          password,
+        });
+        assert.equal(res.status, 400);
+        assert.equal(res.body.message, message);
+        assert.equal(res.headers['set-cookie'], undefined);
+      }
+      assert.equal(await User.countDocuments(), 0);
+    });
+
     it('rejects a duplicate registration', async () => {
       await createUser();
       const res = await request(app).post('/api/users').send({
@@ -534,6 +554,33 @@ describe('HTTP API', () => {
       const jane = await User.findOne({ email: 'jane@example.com' });
       assert.equal(await jane.matchPassword('password123'), true);
       assert.equal(await User.countDocuments({ email: 'mallory@example.com' }), 0);
+      assert.equal((await agent.get('/api/users/profile')).status, 200);
+    });
+
+    it('refuses a new profile password that breaks the rules', async () => {
+      await createUser();
+      const { agent } = await login('jane@example.com');
+
+      for (const [changes, message] of [
+        [{ password: 'short' }, 'Password must be at least 8 characters'],
+        [{ password: '12345678' }, 'This password is too common. Please choose another'],
+        [{ password: 'jane@example.com' }, "Password can't be your email address"],
+        // The email it's changing to
+        [
+          { email: 'janet@example.com', password: 'Janet@example.com' },
+          "Password can't be your email address",
+        ],
+      ]) {
+        const res = await agent
+          .put('/api/users/profile')
+          .send({ ...changes, currentPassword: 'password123' });
+        assert.equal(res.status, 400);
+        assert.equal(res.body.message, message);
+      }
+
+      const jane = await User.findOne({ email: 'jane@example.com' });
+      assert.equal(await jane.matchPassword('password123'), true);
+      // The session wasn't ended
       assert.equal((await agent.get('/api/users/profile')).status, 200);
     });
 

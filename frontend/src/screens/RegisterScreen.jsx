@@ -85,9 +85,15 @@ const RegisterScreen = () => {
             placeholder='Enter password'
             required
             autoComplete='new-password'
+            minLength={8}
+            maxLength={64}
+            aria-describedby='passwordHelp'
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           ></Form.Control>
+          <Form.Text id='passwordHelp' muted>
+            8 to 64 characters. Avoid common passwords
+          </Form.Text>
         </Form.Group>
         <Form.Group className='my-2' controlId='confirmPassword'>
           <Form.Label>Confirm Password</Form.Label>

@@ -135,6 +135,16 @@ describe('ProfileScreen form', () => {
       'current-password'
     );
   });
+
+  test('states the rules for a new password', async () => {
+    api = serveProfile();
+    await renderProfileAndOrders();
+
+    const password = screen.getByLabelText('Password');
+    expect(password).toHaveAccessibleDescription('8 to 64 characters. Avoid common passwords');
+    expect(password).toHaveAttribute('minlength', '8');
+    expect(password).toHaveAttribute('maxlength', '64');
+  });
 });
 
 describe('ProfileScreen update', () => {

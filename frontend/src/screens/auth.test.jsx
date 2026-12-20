@@ -204,6 +204,15 @@ describe('RegisterScreen', () => {
     }
   });
 
+  test("states the password rules, which the browser checks before the server's", () => {
+    renderAuth('/register');
+
+    const password = screen.getByLabelText('Password');
+    expect(password).toHaveAccessibleDescription('8 to 64 characters. Avoid common passwords');
+    expect(password).toHaveAttribute('minlength', '8');
+    expect(password).toHaveAttribute('maxlength', '64');
+  });
+
   test('creates the account, signs the user in, and goes home', async () => {
     api = mockApi({ 'POST /api/users': { status: 201, body: jane } });
     const store = renderAuth('/register');
