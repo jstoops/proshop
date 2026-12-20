@@ -3,7 +3,6 @@ import asyncHandler from '../middleware/asyncHandler.js';
 import generateToken from '../utils/generateToken.js';
 import User from '../models/userModel.js';
 import normalizeEmail from '../utils/normalizeEmail.js';
-import passwordProblem from '../utils/passwordProblem.js';
 
 // @desc    Auth user & get token
 // @route   POST /api/users/auth
@@ -40,12 +39,6 @@ const authUser = asyncHandler(async (req, res) => {
 const registerUser = asyncHandler(async (req, res) => {
   const { name, password } = req.body;
   const email = normalizeEmail(req.body.email);
-
-  const problem = passwordProblem(password, { email });
-  if (problem) {
-    res.status(400);
-    throw new Error(problem);
-  }
 
   // A missing email is left to the model's required check (400)
   const userExists = email ? await User.findOne({ email }) : null;
@@ -133,16 +126,6 @@ const updateUserProfile = asyncHandler(async (req, res) => {
     const email = normalizeEmail(req.body.email);
     const changesEmail = Boolean(email) && email !== user.email;
     const changesPassword = Boolean(req.body.password);
-
-    if (changesPassword) {
-      const problem = passwordProblem(req.body.password, {
-        email: email || user.email,
-      });
-      if (problem) {
-        res.status(400);
-        throw new Error(problem);
-      }
-    }
 
     // Someone using a session that isn't theirs (a shared computer, a stolen
     // cookie) mustn't be able to take the account over
