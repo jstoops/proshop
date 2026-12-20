@@ -20,7 +20,8 @@ next. For the practical details needed to pick the work up in a new session
 
 ## What was done
 
-Each line is one merged pull request.
+Each line is one merged pull request. Those that only changed documentation aren't
+listed.
 
 | PR | Area | Summary |
 |---|---|---|
@@ -146,6 +147,9 @@ be several later, all running this codebase):
    report of what would change, safe to run again, and with tests.
 4. The security review has been done for the release (see "Security review before
    any release to production" below), and nothing critical or high is open.
+5. Before the first release: it's decided where production keeps uploaded images,
+   and its `IMAGE_STORAGE` is set (see "Uploaded images don't show in production"
+   below). Upload an image there, redeploy, and check that it still shows.
 
 No migration is waiting. The email one (#21) is finished: the QA database, the
 only one with data from before #21, had nothing to change (checked 2026-12-19),
@@ -165,20 +169,52 @@ its image address answers with the shop's HTML page. Render also
 whenever the service redeploys or restarts, so using the same folder for both
 isn't enough.
 
-**Proposed: keep the images in MongoDB.** It needs no disk, paid service or new
-account, works with more than one server, and each database keeps its own images.
-The alternatives are a Render disk (paid, one server only, and each deploy stops
-the site briefly) and outside storage such as S3 or Cloudinary (another account
-and keys, but better if there will be thousands of images).
+**Decided by the maintainer:**
 
-- **Save the image in its own collection**, not on the product, so product lists
-  stay small. Accept images up to 2 MB, and show a clear message for larger ones.
-- **Keep the `/uploads/<name>` addresses** and serve them from the database in both
-  modes, with the right content type and a long cache time.
+- **QA, demos and development keep the images in MongoDB.** It needs no disk, paid
+  service or new account, and each database keeps its own images.
+- **Production may use something else,** so where images are kept is a setting.
+
+**Still to decide, before the first release to production:** whether production
+uses a disk or an outside service. If neither, it uses MongoDB too.
+
+| | For | Against |
+|---|---|---|
+| MongoDB | nothing to set up; works with more than one server | images fill up the database, and every one goes through the app |
+| Render disk | simple; the database stays small | needs a paid service; one server only; each deploy stops the site briefly |
+| Outside service (such as S3 or Cloudinary) | suits thousands of images and more than one server | another account and keys; needs its own code |
+
+**The setting:**
+
+- **`IMAGE_STORAGE`:** `mongodb` (the default) or `disk`. With `disk`, `UPLOADS_DIR` is
+  the folder on the disk, such as `/var/data/uploads`. List both in `.env.example`.
+- **Build both now,** behind the same few functions (save an image, read an image),
+  so that an outside service can be added as a third if it's chosen.
+- **Refuse to start if the setting is wrong:** an unknown value, or `disk` without a
+  folder the app can write to. Otherwise images would be lost without anyone
+  noticing.
+- **Use the same `/uploads/<name>` addresses for both,** so that products and orders
+  don't change with the setting. Images aren't moved when it changes, so choose
+  before production has any.
+
+**To get right:**
+
+- **In MongoDB, save the image in its own collection**, not on the product, so
+  product lists stay small. Record who uploaded it, so that `removeTestData`
+  (`e2e-qa/testData.js`) can find and remove the images of test accounts.
+- **Accept images up to 2 MB**, and show a clear message for larger ones.
+- **Send the right content type** and a long cache time.
+- **Don't delete an image with its product.** Orders keep the image's address and
+  go on showing it.
 - **Answer 404 for an image that doesn't exist**, not the shop's page.
-- **Test it in production mode:** upload an image, then fetch it back. Add the same
-  to `npm run test:qa`, with the image removed afterwards.
-- **Afterwards,** upload the images again for products added before the fix.
+- **Remove what's no longer used:** the project's `uploads/` folder and its lines in
+  `.gitignore`.
+- **Test both settings in production mode:** upload an image, then fetch it back. Add
+  the same to `npm run test:qa`, which uses MongoDB.
+- **Afterwards,** the maintainer uploads the images again for products added before
+  the fix.
+- **When this task is done and leaves this list,** move the production choice and its
+  table to "Before releasing to a production database", unless it has been made.
 
 ### 2. Cancel and expire unpaid orders
 Stock is taken when an order is placed (#21), and there is no way to cancel an
@@ -233,9 +269,8 @@ to follow, and out of date in places.
   - sign-in lasts 30 days, not 30 minutes
   - the payment, search and upload examples are from before the fixes in #5 and
     #6
-- **Fix the README too** where it lists `react-router-bootstrap`.
-- **Check there are no passwords, keys or database addresses in it.** The
-  repository is public.
+- **Keep passwords, keys and database addresses out of it.** The repository is
+  public. None were found when it was added (2026-12-19).
 
 ### 4. Write a UAT script for a QA tester
 Add `docs/uat-script.md`: the steps a person follows on the hosted QA site before
@@ -301,7 +336,8 @@ the API returns, prices, stock and payments, image uploads, and search.
   Dependabot alerts. Include the versions pinned in `overrides`.
 - **Versions:** `npm outdated` in both. `npm audit` only reports known problems, so
   for each package that is a major version behind (such as Express 4 and React
-  18), check that it still gets security fixes, or upgrade it.
+  18), check that it still gets security fixes, or upgrade it. Remove packages
+  that aren't used, such as `axios`.
 - **Languages and platforms:** known vulnerabilities and end-of-support dates for
   Node.js (the version in CI and on Render), MongoDB, Express, React and Vite.
 - **Settings outside the code:** MongoDB Atlas (who can connect, what the app's
