@@ -10,15 +10,20 @@ All finished work is merged, and all tests pass, also on the maintainer's Window
 PC. The server changes (#28) are live on the hosted QA site. There is no production
 database yet.
 
-**Next: start with task 1** in the plan's "Next steps", then go in order. Nothing is
-waiting for an answer:
+**Next: start with task 1** in the plan's "Next steps", then go in order. Tasks 1 and 2
+aren't waiting for an answer:
 
-- **Uploaded images (task 1):** decided. They're kept in MongoDB, since the Render
-  service has no disk.
+- **Uploaded images (task 1):** decided. QA, demos and development keep them in
+  MongoDB, since the Render service has no disk. Where they're kept is a setting,
+  so that production can use a disk instead.
 - **Unpaid orders (task 2):** decided. The shopper or an admin can cancel one, and it
   expires after 24 hours, which is a setting.
 
-Most tests for both need a database, so in a cloud session they only run in CI.
+**Not decided yet:** whether production keeps images on a disk, in an outside service
+or in MongoDB. It doesn't hold up task 1, but the maintainer has to choose before
+the first release to production.
+
+Most tests for tasks 1 and 2 need a database, so in a cloud session they only run in CI.
 
 **Only the maintainer can do these,** so ask when the time comes:
 
