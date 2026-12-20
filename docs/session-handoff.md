@@ -39,9 +39,8 @@ Most tests for tasks 1 and 2 need a database, so in a cloud session they only ru
 - **Now, if it hasn't run since #32:** `npm run test:qa` on their PC. #33 to #39
   added or changed real-database tests: payments for the right order, the current
   password, signing out, a common password, and length limits.
-- **For the package run:** check GitHub's Dependabot alerts (a cloud session
-  can't read them), and which Node.js version the Render service runs (its deploy
-  log) and which MongoDB version Atlas runs.
+- **After deploying the package run:** check that the Render deploy log shows the
+  newest Node.js 22 release, not the "(default)" one.
 - **Any time:** make one payment on the hosted site with a PayPal sandbox account.
   It's the one part of the security headers (#28) the tests couldn't check.
 - **For task 5:** go through the checklist of settings outside the code.
@@ -326,8 +325,11 @@ Use these rather than formatting inline, so every page reads the same:
   two payments arrive at once. Data that breaks an index, such as two orders
   with the same transaction, stops the server with MongoDB's E11000 error.
   A new unique index needs a check of each database's data before release.
-- **`helmet` is on version 8**, since 9 needs Node 22. Check which version Render
-  runs before upgrading.
+- **The Node.js version is set in one place:** `engines` in `package.json`
+  (`22.x`). Render installs the newest matching release on each deploy, and CI
+  reads it with `node-version-file`. Keep a range with an upper bound: Render
+  warns that one such as `>=22` always takes the newest Node.js, whatever its
+  major version.
 - **pnpm lockfile:** `pnpm-lock.yaml` is v6 format. Regenerate it with
   `npx -y pnpm@8 install --lockfile-only` (pnpm 10 would rewrite it as v9).
 - **`findByText` can match an input's own text.** After typing into a

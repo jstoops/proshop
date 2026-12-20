@@ -233,17 +233,18 @@ line to "What was done" only if something changed.
   (such as Express 4 and React 18), check that it still gets security fixes, or
   upgrade it in a pull request of its own. Remove packages that aren't used.
 - **Languages and platforms:** known vulnerabilities and end-of-support dates for
-  Node.js (the version in CI and on Render), MongoDB, Express, React and Vite.
-  Check which Node.js Render runs before upgrading a package that needs a newer
-  one (see the `helmet` note in the handoff).
+  Node.js, MongoDB, Express, React and Vite. Take the newest release of the
+  Node.js version in `engines` in `package.json`, which sets it for both CI and
+  Render (see the handoff), and check it in the Render deploy log.
 - **Lockfiles:** update `package-lock.json` in both folders, and `pnpm-lock.yaml`
   as the handoff describes.
 - **Afterwards:** the PR checks pass, and `npm run test:qa` before a release.
 
 Last run 2026-12-20, the first one:
 
-- **Security patches:** `npm audit` is clean in both folders. Dependabot's alerts
-  can't be read from a cloud session; the maintainer checks them.
+- **Security patches:** `npm audit` is clean in both folders, and there are no
+  Dependabot alerts (checked by the maintainer, since a cloud session can't read
+  them).
 - **Overrides:** `nodemon>minimatch` (11.0.19) is still needed, since nodemon asks
   for `minimatch` 10, which has two moderate advisories. `nodemon>chokidar` was
   removed: nodemon's own `chokidar` 3.6.0 has none.
@@ -263,19 +264,19 @@ Last run 2026-12-20, the first one:
   | `bcryptjs` | 2 → 3 | No 2.x release since 2017 | Upgrade; existing password hashes stay valid |
   | `dotenv` | 16 → 18 | No 16.x release since June 2025 | Upgrade |
   | `concurrently` | 7 → 10 | Development only (`npm run dev`) | Upgrade |
-  | `helmet` | 8 → 9 | Yes, 8.3.1 came out 2026-12-08 | Stay on 8 until Render runs Node 22 or later (9 needs it) |
+  | `helmet` | 8 → 9 | Yes, 8.3.1 came out 2026-12-08 | Upgrade: 9 needs Node 22, which Render and CI now use |
   | `jsdom` | 30 → 31 | Tests only | Stay on 30.1 until Vitest is upgraded (see the handoff) |
 
 - **Languages and platforms:**
-  - **Node.js:** CI uses 22, which gets security fixes only until 30 April 2027;
-    24 is supported until 30 April 2028. Nothing in the project pins the version,
-    so Render uses its default for the date the service was created, which may be
-    Node 20 (no fixes since April 2026). The maintainer checks the version in the
-    Render deploy log. Then pin one version for both, with `engines` in
-    `package.json` and `node-version` in `ci.yml`, and move both to 24 before
-    April 2027.
-  - **MongoDB:** the server version is set in Atlas; the maintainer checks that it
-    is still supported. Mongoose 9.13.6 and its driver 7.9.1 are the latest.
+  - **Node.js:** 22, which gets security fixes only until 30 April 2027; 24 is
+    supported until 30 April 2028. Nothing used to pin the version, so Render ran
+    its default for the date the service was created, a 22 release that doesn't
+    move on. Now `engines` in `package.json` (`22.x`) sets it for both: Render
+    installs the newest 22 release on each deploy, and CI reads it with
+    `node-version-file`. Check the version in the Render deploy log after
+    deploying. Move to 24 before April 2027.
+  - **MongoDB:** Atlas runs 8.0 (8.0.40), a supported version. Mongoose 9.13.6 and
+    its driver 7.9.1 are the latest.
   - **Vite 8, Vitest 5 and ESLint 10** are the latest major versions.
 
 ### Check the database's indexes
@@ -489,9 +490,8 @@ in `docs/security-review.md`.
 **Still to do:**
 
 1. **Packages and versions:** done 2026-12-20, see "Keep the packages up to date"
-   under "Regular maintenance". Left for the maintainer: the Dependabot alerts,
-   and which Node.js version Render and Atlas's MongoDB run. The upgrades it lists
-   are their own pull requests, after this review.
+   under "Regular maintenance". The upgrades it lists are their own pull
+   requests, after this review.
 2. **Secrets:** check secret scanning, push protection and their alerts, and
    search the Git history for other secrets (the commands are in the review's
    checklist).
