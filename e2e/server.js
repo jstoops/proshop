@@ -27,12 +27,13 @@ Object.assign(process.env, {
 const { default: app } = await import('../backend/app.js');
 const { default: User } = await import('../backend/models/userModel.js');
 const { default: Product } = await import('../backend/models/productModel.js');
-const { default: users } = await import('../backend/data/users.js');
+const { withRandomPasswords } = await import('../backend/data/users.js');
 const { default: products } = await import('../backend/data/products.js');
 
 await mongoose.connect(process.env.MONGO_URI);
 await Promise.all(Object.values(mongoose.models).map((model) => model.init()));
-const [admin] = await User.insertMany(users);
+// The browser test registers its own shopper, so nobody signs in to these
+const [admin] = await User.insertMany(withRandomPasswords().users);
 await Product.insertMany(products.map((p) => ({ ...p, user: admin._id })));
 
 const server = app.listen(port, () => {

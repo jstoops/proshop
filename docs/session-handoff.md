@@ -4,14 +4,19 @@ Practical notes for picking up the work in [maintenance-plan.md](maintenance-pla
 in a new session. Read the plan first: it has the history, the approach and
 the next steps.
 
-## Where things stand (2026-12-19)
+## Where things stand (2026-12-20)
 
-All finished work is merged, and all tests pass, also on the maintainer's Windows
-PC. The server changes (#28) are live on the hosted QA site. There is no production
-database yet.
+All finished work is merged, and all tests pass in CI. There is no production
+database yet. Since the last handoff, the review of the code for task 5 found and
+fixed ten security problems (#31 to #40), and the plan gained "Regular
+maintenance": keeping the packages up to date, and checking the database's
+indexes.
 
-**Next: start with task 1** in the plan's "Next steps", then go in order. Tasks 1 and 2
-aren't waiting for an answer:
+**Next: finish task 5,** the first security review. What's left is listed under
+the task in the plan: the first run of "Keep the packages up to date", the secret
+checks, a checklist of the settings outside the code for the maintainer, and
+`docs/security-review.md`. Then go on with tasks 1 to 4, in order. None of them
+is waiting for an answer:
 
 - **Uploaded images (task 1):** decided. QA, demos and development keep them in
   MongoDB, since the Render service has no disk. Where they're kept is a setting,
@@ -27,15 +32,21 @@ Most tests for tasks 1 and 2 need a database, so in a cloud session they only ru
 
 **Only the maintainer can do these,** so ask when the time comes:
 
-- **Before deploying #31:** set `PROXY_HOPS` to `3` on each Render service.
-  Without it the server won't start.
-- **Before deploying #39:** make sure each Render service's
-  `JWT_SECRET` is at least 32 bytes, or the server won't start. Changing it
-  signs everyone out.
-- **After tasks 1 and 2:** run `npm run test:qa` on their PC.
-- **After task 1:** upload the images again for products added before the fix.
+- **Before deploying #31 and #39 to a Render service:** set `PROXY_HOPS` to `3`,
+  and make sure `JWT_SECRET` is at least 32 bytes. Without either, the server
+  won't start. Changing `JWT_SECRET` signs everyone out.
+- **Now, if it hasn't run since #32:** `npm run test:qa` on their PC. #33 to #39
+  added or changed real-database tests: payments for the right order, the current
+  password, signing out, a common password, and length limits.
 - **Any time:** make one payment on the hosted site with a PayPal sandbox account.
   It's the one part of the security headers (#28) the tests couldn't check.
+- **For task 5:** go through the checklist of settings outside the code.
+- **After tasks 1 and 2:** run `npm run test:qa` again.
+- **After task 1:** upload the images again for products added before the fix.
+
+The maintainer changed or removed the QA site's demo accounts, which had the
+password that used to be in `backend/data/users.js` (2026-12-20). `npm run
+data:import` now gives them new random passwords, which it prints once.
 
 ## Workflow the maintainer expects
 

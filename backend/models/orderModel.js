@@ -96,6 +96,9 @@ const orderSchema = mongoose.Schema(
   }
 );
 
+// A shopper's orders (My Orders on the profile page)
+orderSchema.index({ user: 1 });
+
 // A PayPal transaction can pay for one order only. Unpaid orders have no
 // transaction id, and aren't in the index.
 orderSchema.index(

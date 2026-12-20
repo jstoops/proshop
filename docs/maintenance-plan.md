@@ -12,11 +12,11 @@ next. For the practical details needed to pick the work up in a new session
 | Backend (`node --test`) | 236 | 99.4% / 97.6% / 100% | 99 / 97 / 100 |
 | Frontend (Vitest, Vite) | 227 | 97.7% / 97.8% / 96.1% | 97 / 97 / 96 (statements 97), plus ESLint |
 | Browser (Playwright) | 1 | full purchase, from browsing to paid | must pass |
-| Real database (Playwright) | 13 | accounts, orders, payments and products | not in CI: run by hand before a release |
+| Real database (Playwright) | 16 | accounts, sessions, orders, payments and products | not in CI: run by hand before a release |
 
 - CI (`.github/workflows/ci.yml`) runs the first three on every push and on pull
   requests to `main`, and fails if coverage drops below the minimums.
-- `npm audit` is clean for both the backend and the frontend.
+- `npm audit` is clean for both the backend and the frontend (checked 2026-12-20).
 
 ## What was done
 
@@ -188,14 +188,8 @@ the API returns, prices, stock and payments, image uploads, and search.
 
 **Check the packages and technology:**
 
-- **Security patches:** `npm audit` in the root and in `frontend/`, and GitHub's
-  Dependabot alerts. Include the versions pinned in `overrides`.
-- **Versions:** `npm outdated` in both. `npm audit` only reports known problems, so
-  for each package that is a major version behind (such as Express 4 and React
-  18), check that it still gets security fixes, or upgrade it. Remove packages
-  that aren't used, such as `axios`.
-- **Languages and platforms:** known vulnerabilities and end-of-support dates for
-  Node.js (the version in CI and on Render), MongoDB, Express, React and Vite.
+- **Security patches, versions, languages and platforms:** do "Keep the
+  packages up to date" under "Regular maintenance" below, in full.
 - **Settings outside the code:** MongoDB Atlas (who can connect, what the app's
   database user may do, backups), Render, PayPal and GitHub Actions.
 - **Secrets:** check that GitHub's secret scanning and push protection are still on
@@ -220,6 +214,68 @@ the API returns, prices, stock and payments, image uploads, and search.
 - Critical and high findings block the release. Give each of the others a
   decision: fix it by a date, or accept it and say why.
 - Fix each finding with a test that fails without the fix.
+
+## Regular maintenance
+
+Work that is never finished: repeat it on a schedule, and before each release to
+production. Each run is its own pull request, like any other change, and adds a
+line to "What was done" only if something changed.
+
+### Keep the packages up to date
+**Monthly, and before each release.**
+
+- **Security patches:** `npm audit` in the root and in `frontend/`, and GitHub's
+  Dependabot alerts. Include the versions pinned in `overrides` (both the npm and
+  the pnpm ones in `package.json`), and remove any that are no longer needed.
+- **Versions:** `npm outdated` in both. Take minor and patch updates. `npm audit`
+  only reports known problems, so for each package that is a major version behind
+  (such as Express 4 and React 18), check that it still gets security fixes, or
+  upgrade it in a pull request of its own. Remove packages that aren't used, such
+  as `axios`.
+- **Languages and platforms:** known vulnerabilities and end-of-support dates for
+  Node.js (the version in CI and on Render), MongoDB, Express, React and Vite.
+  Check which Node.js Render runs before upgrading a package that needs a newer
+  one (see the `helmet` note in the handoff).
+- **Lockfiles:** update `package-lock.json` in both folders, and `pnpm-lock.yaml`
+  as the handoff describes.
+- **Afterwards:** the PR checks pass, and `npm run test:qa` before a release.
+
+### Check the database's indexes
+**Every few months, and whenever a change adds or changes a query.**
+
+MongoDB keeps every index up to date itself as data is written, so nothing needs
+re-indexing on a schedule. What can fall behind is *which* indexes exist: a new
+query, or more data, can make MongoDB read a whole collection where an index would
+let it read a few documents. And every index slows writes down and takes space, so
+one that nothing uses should go.
+
+1. **List the queries** the code runs: `find`, `findOne`, `countDocuments`,
+   `updateOne`, `findOneAndUpdate`, `sort` and `populate` in `backend/controllers`,
+   `backend/middleware` and `backend/utils`. Note what each filters and sorts by.
+2. **Compare them with the indexes,** which are declared in `backend/models`
+   (`index:`, `unique:` and `schema.index(...)`). The `_id` index is always there.
+   A query that filters or sorts by a field with no index reads every document.
+3. **Check what MongoDB actually does,** on the QA database or a copy of
+   production, in `mongosh` or Atlas's Data Explorer: run the query with
+   `.explain('executionStats')`. `IXSCAN` means it used an index; `COLLSCAN` means it
+   read the whole collection. Compare `totalDocsExamined` with `nReturned`. If the
+   Atlas cluster's tier offers them, the Performance Advisor suggests indexes for
+   slow queries, and the Query Profiler lists them.
+4. **Find unused indexes:** `db.<collection>.aggregate([{ $indexStats: {} }])`
+   counts how often each has been used since the server started.
+5. **Change them in the models,** with a test in `backend/tests/models.test.js`
+   ("has the indexes the shop queries by"). The server builds new indexes when it
+   starts, and stops if one can't be built (see the handoff). A new **unique**
+   index needs each database's data checked for duplicates first. Mongoose doesn't
+   drop an index that's removed from a model: drop it by hand on each database.
+
+Checked 2026-12-20. Added indexes for a shopper's orders (`orders.user`) and the
+top rated products (`products.rating`). Known and accepted for now:
+
+- **Search** (`name` matched case-insensitively anywhere in it) can't use an
+  ordinary index, so it reads every product. Fine for a few thousand products;
+  beyond that, use a text index or Atlas Search.
+- **The admin order and user lists** load every record, with no paging.
 
 ## Next steps
 
@@ -376,8 +432,10 @@ one sitting, and doesn't repeat every case the automated tests cover.
 `npm run test:qa`.
 
 ### 5. Finish the first security review
-Follow "Security review before any release to production" above, for all the
-code, and record it in `docs/security-review.md`. Findings fixed so far:
+Follow "Security review before any release to production" above, and record it
+in `docs/security-review.md`.
+
+**Done: the review of the code.** Findings fixed:
 
 - sign-in limited per visitor (#31)
 - payments that could pay for more than one order (#32) or the wrong order (#33)
@@ -387,3 +445,19 @@ code, and record it in `docs/security-review.md`. Findings fixed so far:
 - text with no length limits (#37)
 - raw server error messages sent to the browser (#38)
 - a `JWT_SECRET` of any length (#39)
+- demo accounts created with a password published in the repository (#40). The
+  seeder now gives them random ones
+
+**Still to do:**
+
+1. **Packages and versions:** the first run of "Keep the packages up to date"
+   under "Regular maintenance".
+2. **Secrets:** check secret scanning, push protection and their alerts, and
+   search the Git history for other secrets (the commands are in the review's
+   checklist).
+3. **Settings outside the code,** which only the maintainer can see: MongoDB
+   Atlas (who can connect, what the app's database user may do, backups),
+   Render, PayPal and GitHub Actions. A session can write the checklist for
+   them to go through.
+4. **Write `docs/security-review.md`:** the checklist, the date, the commit and
+   the reviewer, with the findings above and a decision for anything left open.
