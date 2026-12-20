@@ -9,7 +9,7 @@ next. For the practical details needed to pick the work up in a new session
 
 | | Tests | Coverage (lines / branches / functions) | CI minimum |
 |---|---|---|---|
-| Backend (`node --test`) | 189 | 99.4% / 97.6% / 100% | 99 / 97 / 100 |
+| Backend (`node --test`) | 192 | 99.4% / 97.6% / 100% | 99 / 97 / 100 |
 | Frontend (Vitest, Vite) | 227 | 97.7% / 97.8% / 96.1% | 97 / 97 / 96 (statements 97), plus ESLint |
 | Browser (Playwright) | 1 | full purchase, from browsing to paid | must pass |
 | Real database (Playwright) | 13 | accounts, orders, payments and products | not in CI: run by hand before a release |
@@ -49,6 +49,7 @@ listed.
 | #28 | Server hardening | The admin user list no longer includes password hashes. After 10 wrong passwords for an email, sign-in with it is refused for 15 minutes. Security headers let pages run only the shop's and PayPal's scripts, and stop other sites from showing the shop in a frame. Checked with PayPal's real sandbox button and payment window. |
 | #31 | Sign-in per visitor | After 50 wrong emails or passwords from one address in 15 minutes, sign-in from it is refused, so one password can't be tried across many emails. The new `PROXY_HOPS` setting tells Express how many proxies are in front, so it finds the visitor's real address: 3 on Render, checked on the hosted QA site, where `trust proxy: true` would have let visitors choose their address. The server refuses to start in production without it. |
 | #32 | Payments at the same moment | Two pay requests at once could both pass the checks, so one PayPal payment could pay for two orders of the same total, or one order be paid twice. The order is now marked paid in one step that only matches while it's unpaid, and a unique index lets a transaction pay for one order only. The server waits for its indexes before serving, and stops if one can't be built. |
+| #33 | Payments for the right order | The server checked a payment's amount but not which order it was for, so any of the shop's unrecorded payments for the same total could pay for another order. The order page now puts the order id in the PayPal order (`custom_id`), and the server refuses a payment made for no order or another one. |
 
 ## Approach
 
