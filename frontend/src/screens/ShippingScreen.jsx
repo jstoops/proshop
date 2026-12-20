@@ -34,7 +34,6 @@ const ShippingScreen = () => {
         <Form.Group className='my-2' controlId='address'>
           <Form.Label>Address</Form.Label>
           <Form.Control
-            maxLength={200}
             type='text'
             placeholder='Enter address'
             value={address}
@@ -46,7 +45,6 @@ const ShippingScreen = () => {
         <Form.Group className='my-2' controlId='city'>
           <Form.Label>City</Form.Label>
           <Form.Control
-            maxLength={100}
             type='text'
             placeholder='Enter city'
             value={city}
@@ -58,7 +56,6 @@ const ShippingScreen = () => {
         <Form.Group className='my-2' controlId='postalCode'>
           <Form.Label>Postal Code</Form.Label>
           <Form.Control
-            maxLength={20}
             type='text'
             placeholder='Enter postal code'
             value={postalCode}
@@ -70,7 +67,6 @@ const ShippingScreen = () => {
         <Form.Group className='my-2' controlId='country'>
           <Form.Label>Country</Form.Label>
           <Form.Control
-            maxLength={100}
             type='text'
             placeholder='Enter country'
             value={country}

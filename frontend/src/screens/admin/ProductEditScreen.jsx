@@ -76,7 +76,6 @@ const ProductEditForm = ({ product, onSaved }) => {
         <Form.Group controlId='name'>
           <Form.Label>Name</Form.Label>
           <Form.Control
-            maxLength={200}
             type='text'
             placeholder='Enter name'
             value={name}
@@ -97,7 +96,6 @@ const ProductEditForm = ({ product, onSaved }) => {
         <Form.Group controlId='image'>
           <Form.Label>Image</Form.Label>
           <Form.Control
-            maxLength={500}
             type='text'
             placeholder='Enter image url'
             value={image}
@@ -116,7 +114,6 @@ const ProductEditForm = ({ product, onSaved }) => {
         <Form.Group controlId='brand'>
           <Form.Label>Brand</Form.Label>
           <Form.Control
-            maxLength={100}
             type='text'
             placeholder='Enter brand'
             value={brand}
@@ -137,7 +134,6 @@ const ProductEditForm = ({ product, onSaved }) => {
         <Form.Group controlId='category'>
           <Form.Label>Category</Form.Label>
           <Form.Control
-            maxLength={100}
             type='text'
             placeholder='Enter category'
             value={category}
@@ -148,7 +144,6 @@ const ProductEditForm = ({ product, onSaved }) => {
         <Form.Group controlId='description'>
           <Form.Label>Description</Form.Label>
           <Form.Control
-            maxLength={5000}
             type='text'
             placeholder='Enter description'
             value={description}
