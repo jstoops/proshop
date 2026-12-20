@@ -1,9 +1,10 @@
 # Maintenance plan
 
 How ProShop is being secured and tested, and what to do next. What has been
-done is in the [release notes](release-notes.md). For the practical details
-needed to pick the work up in a new session (environment quirks, commands, test
-helpers), see [session-handoff.md](session-handoff.md).
+done is in the [release notes](release-notes.md), and how to release and run the
+shop in the [runbook](runbook.md). For the practical details needed to pick the
+work up in a new session (environment quirks, commands, test helpers), see
+[session-handoff.md](session-handoff.md).
 
 ## Where things stand
 
@@ -110,21 +111,9 @@ npm run test:qa                   # builds the frontend first; takes about 20 se
 
 When a release changes something that depends on the database, add a test here.
 
-**Before releasing to a production database** (there are none yet, and there may
-be several later, all running this codebase):
-
-1. The PR checks pass on the commit being released.
-2. `npm run test:qa` passes on the same commit.
-3. If the release changes the database schema or existing data, its migration
-   has had a dry run against **each** production database, then been run there
-   for real. A clean result on one database says nothing about the others. Write
-   migrations like `backend/scripts/lowercaseEmails.js`: a `--dry-run` option, a
-   report of what would change, safe to run again, and with tests.
-4. The security review has been done for the release (see "Security review before
-   any release to production" below), and nothing critical or high is open.
-5. Before the first release: it's decided where production keeps uploaded images,
-   and its `IMAGE_STORAGE` is set (see "Uploaded images don't show in production"
-   below). Upload an image there, redeploy, and check that it still shows.
+**Before releasing to a production database,** follow "Releasing to production" in
+the [runbook](runbook.md). There are no production databases yet, and there may
+be several later, all running this codebase.
 
 No migration is waiting. The email one (#21) is finished: the QA database, the
 only one with data from before #21, had nothing to change (checked 2026-12-19),
@@ -340,7 +329,7 @@ uses a disk or an outside service. If neither, it uses MongoDB too.
 - **Afterwards,** the maintainer uploads the images again for products added before
   the fix.
 - **When this task is done and leaves this list,** move the production choice and its
-  table to "Before releasing to a production database", unless it has been made.
+  table to "Releasing to production" in the runbook, unless it has been made.
 
 ### 2. Cancel and expire unpaid orders
 Stock is taken when an order is placed (#21), and there is no way to cancel an
@@ -432,7 +421,7 @@ one sitting, and doesn't repeat every case the automated tests cover.
 - Finish by putting the demo data back, such as a product's stock. The shop has
   no way to delete an order, so test orders stay.
 
-**When it's done,** add it to "Before releasing to a production database", after
+**When it's done,** add it to "Releasing to production" in the runbook, after
 `npm run test:qa`.
 
 ### 5. Finish the first security review

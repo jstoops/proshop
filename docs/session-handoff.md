@@ -1,8 +1,10 @@
 # Session handoff
 
 Practical notes for picking up the work in [maintenance-plan.md](maintenance-plan.md)
-in a new session. Read the plan first: it has the history, the approach and
-the next steps.
+in a new session. Read the plan first: it has the approach and the next steps.
+What changed is in [release-notes.md](release-notes.md). Releasing to production,
+tasks run against a database and common problems are in [runbook.md](runbook.md):
+add a line to its log for anything done by hand to a hosted site or a database.
 
 ## Where things stand (2026-12-20)
 
