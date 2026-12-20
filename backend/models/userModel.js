@@ -11,6 +11,10 @@ const userSchema = mongoose.Schema(
       type: String,
       required: true,
       unique: true,
+      // Stored trimmed and lowercased, so letter case can't make two accounts
+      // (see utils/normalizeEmail.js, which the controllers use for lookups)
+      trim: true,
+      lowercase: true,
     },
     password: {
       type: String,

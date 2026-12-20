@@ -1,14 +1,21 @@
 import asyncHandler from '../middleware/asyncHandler.js';
 import generateToken from '../utils/generateToken.js';
 import User from '../models/userModel.js';
+import normalizeEmail from '../utils/normalizeEmail.js';
 
 // @desc    Auth user & get token
 // @route   POST /api/users/auth
 // @access  Public
 const authUser = asyncHandler(async (req, res) => {
-  const { email, password } = req.body;
+  const email = normalizeEmail(req.body.email);
+  const { password } = req.body;
 
-  const user = await User.findOne({ email });
+  // Only strings are looked up or compared: an object could act as a query
+  // operator, and bcrypt throws on one
+  const user =
+    email && typeof password === 'string'
+      ? await User.findOne({ email })
+      : null;
 
   if (user && (await user.matchPassword(password))) {
     generateToken(res, user._id);
@@ -29,9 +36,11 @@ const authUser = asyncHandler(async (req, res) => {
 // @route   POST /api/users
 // @access  Public
 const registerUser = asyncHandler(async (req, res) => {
-  const { name, email, password } = req.body;
+  const { name, password } = req.body;
+  const email = normalizeEmail(req.body.email);
 
-  const userExists = await User.findOne({ email });
+  // A missing email is left to the model's required check (400)
+  const userExists = email ? await User.findOne({ email }) : null;
 
   if (userExists) {
     res.status(400);
@@ -94,7 +103,7 @@ const updateUserProfile = asyncHandler(async (req, res) => {
 
   if (user) {
     user.name = req.body.name || user.name;
-    user.email = req.body.email || user.email;
+    user.email = normalizeEmail(req.body.email) || user.email;
 
     if (req.body.password) {
       user.password = req.body.password;
@@ -162,7 +171,7 @@ const updateUser = asyncHandler(async (req, res) => {
 
   if (user) {
     user.name = req.body.name || user.name;
-    user.email = req.body.email || user.email;
+    user.email = normalizeEmail(req.body.email) || user.email;
     user.isAdmin = Boolean(req.body.isAdmin);
 
     const updatedUser = await user.save();

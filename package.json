@@ -11,6 +11,7 @@
     "dev": "concurrently \"npm run server\" \"npm run client\"",
     "data:import": "node backend/seeder",
     "data:destroy": "node backend/seeder -d",
+    "data:lowercase-emails": "node backend/scripts/lowercaseEmails.js",
     "build": "npm install && npm install --prefix frontend && npm run build --prefix frontend",
     "test": "node --test backend/tests/*.test.js && npm run test:frontend",
     "test:backend": "node --test backend/tests/*.test.js",

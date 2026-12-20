@@ -168,6 +168,66 @@ describe('HTTP API', () => {
       assert.match(res.body.message, /name/);
     });
 
+    it('stores a registered email trimmed and lowercased', async () => {
+      const res = await request(app).post('/api/users').send({
+        name: 'Jane Doe',
+        email: '  Jane@Example.COM ',
+        password: 'password123',
+      });
+
+      assert.equal(res.status, 201);
+      assert.equal(res.body.email, 'jane@example.com');
+      assert.equal((await User.findById(res.body._id)).email, 'jane@example.com');
+    });
+
+    it('treats an email in another case as the same account', async () => {
+      await createUser();
+
+      const again = await request(app).post('/api/users').send({
+        name: 'Jane Again',
+        email: 'JANE@example.com',
+        password: 'password123',
+      });
+      assert.equal(again.status, 400);
+      assert.equal(again.body.message, 'User already exists');
+      assert.equal(await User.countDocuments(), 1);
+
+      const login = await request(app)
+        .post('/api/users/auth')
+        .send({ email: ' Jane@Example.com', password: 'password123' });
+      assert.equal(login.status, 200);
+      assert.equal(login.body.email, 'jane@example.com');
+    });
+
+    it('refuses a login whose email or password is not a string', async () => {
+      await createUser();
+
+      // { "$gt": "" } would match any account if it reached the query
+      const operator = await request(app)
+        .post('/api/users/auth')
+        .send({ email: { $gt: '' }, password: 'password123' });
+      assert.equal(operator.status, 401);
+      assert.equal(operator.headers['set-cookie'], undefined);
+
+      const objectPassword = await request(app)
+        .post('/api/users/auth')
+        .send({ email: 'jane@example.com', password: { $ne: null } });
+      assert.equal(objectPassword.status, 401);
+      assert.equal(objectPassword.body.message, 'Invalid email or password');
+    });
+
+    it('refuses a registration whose email is not a string', async () => {
+      await createUser();
+
+      const res = await request(app)
+        .post('/api/users')
+        .send({ name: 'X', email: { $ne: null }, password: 'password123' });
+
+      assert.equal(res.status, 400);
+      assert.match(res.body.message, /email/);
+      assert.equal(await User.countDocuments(), 1);
+    });
+
     it('logs in with the right password and rejects bad credentials', async () => {
       await createUser();
 
@@ -292,6 +352,20 @@ describe('HTTP API', () => {
       assert.equal(jane.name, 'Jane Doe');
       assert.equal(await jane.matchPassword('password123'), true);
       assert.equal(await User.countDocuments({ email: 'sam@example.com' }), 1);
+    });
+
+    it('stores a changed profile email lowercased, and refuses one in use in another case', async () => {
+      await createUser();
+      await createUser({ name: 'Sam', email: 'sam@example.com' });
+      const { agent } = await login('jane@example.com');
+
+      const taken = await agent.put('/api/users/profile').send({ email: 'SAM@example.com' });
+      assert.equal(taken.status, 400);
+      assert.equal(taken.body.message, 'Email already in use');
+
+      const changed = await agent.put('/api/users/profile').send({ email: ' Janet@Example.com ' });
+      assert.equal(changed.status, 200);
+      assert.equal(changed.body.email, 'janet@example.com');
     });
 
     it('accepts a profile update that keeps the same email', async () => {
@@ -1349,6 +1423,102 @@ describe('HTTP API', () => {
 
         assert.equal(res.status, 400);
         assert.match(res.body.message, /shippingAddress/);
+      });
+    });
+
+    describe('stock', () => {
+      async function stockOf(product) {
+        return (await Product.findById(product._id)).countInStock;
+      }
+
+      it('goes down by the quantity of each line when the order is placed', async () => {
+        const { shopper, product, agent } = await seedShopperAndProduct(40);
+        const cable = await createProduct(shopper._id, { name: 'Cable', countInStock: 10 });
+        const payload = orderPayload(product, 2);
+        payload.orderItems.push({ _id: cable._id.toString(), qty: 7 });
+
+        const res = await agent.post('/api/orders').send(payload);
+
+        assert.equal(res.status, 201);
+        assert.equal(await stockOf(product), 3);
+        assert.equal(await stockOf(cable), 3);
+      });
+
+      it('does not go down again when the order is paid', async (t) => {
+        const { product, agent } = await seedShopperAndProduct(40);
+        const placed = await agent.post('/api/orders').send(orderPayload(product, 2));
+        assert.equal(placed.status, 201);
+        mockPayPal(t, { value: placed.body.totalPrice.toFixed(2) });
+
+        const paid = await agent.put(`/api/orders/${placed.body._id}/pay`).send(paypalBody());
+
+        assert.equal(paid.status, 200);
+        assert.equal(await stockOf(product), 3);
+      });
+
+      it('puts back what it took when a later line sells out meanwhile', async (t) => {
+        const { shopper, product, agent } = await seedShopperAndProduct(40);
+        const cable = await createProduct(shopper._id, { name: 'Cable', countInStock: 1 });
+        const payload = orderPayload(product, 2);
+        payload.orderItems.push({ _id: cable._id.toString(), qty: 1 });
+        // Someone else buys the last cable just after this order has read the
+        // products, so the early stock check passes and reserving it fails
+        const realFind = Product.find.bind(Product);
+        t.mock.method(Product, 'find', async (...args) => {
+          const products = await realFind(...args);
+          await Product.updateOne({ _id: cable._id }, { countInStock: 0 });
+          return products;
+        });
+
+        const res = await agent.post('/api/orders').send(payload);
+        t.mock.restoreAll();
+
+        assert.equal(res.status, 400);
+        assert.equal(res.body.message, 'Not enough stock for Cable');
+        assert.equal(await stockOf(product), 5);
+        assert.equal(await stockOf(cable), 0);
+        assert.equal(await Order.countDocuments(), 0);
+      });
+
+      it('sells the last item only once when two orders race for it', async () => {
+        const { product, agent: jane } = await seedShopperAndProduct(40);
+        await Product.updateOne({ _id: product._id }, { countInStock: 1 });
+        await createUser({ name: 'Sam', email: 'sam@example.com' });
+        const sam = (await login('sam@example.com')).agent;
+
+        const results = await Promise.all([
+          jane.post('/api/orders').send(orderPayload(product, 1)),
+          sam.post('/api/orders').send(orderPayload(product, 1)),
+        ]);
+
+        assert.deepEqual(results.map((r) => r.status).sort(), [201, 400]);
+        assert.equal(await stockOf(product), 0);
+        assert.equal(await Order.countDocuments(), 1);
+      });
+
+      it('puts back what it took when the order fails to save', async (t) => {
+        const { product, agent } = await seedShopperAndProduct(40);
+        t.mock.method(Order.prototype, 'save', async () => {
+          throw new Error('Database unavailable');
+        });
+
+        const res = await agent.post('/api/orders').send(orderPayload(product, 2));
+        t.mock.restoreAll();
+
+        assert.equal(res.status, 500);
+        assert.equal(await stockOf(product), 5);
+        assert.equal(await Order.countDocuments(), 0);
+      });
+
+      it('takes nothing when the order itself is refused', async () => {
+        const { product, agent } = await seedShopperAndProduct(40);
+        const payload = orderPayload(product, 2);
+        delete payload.shippingAddress;
+
+        const res = await agent.post('/api/orders').send(payload);
+
+        assert.equal(res.status, 400);
+        assert.equal(await stockOf(product), 5);
       });
     });
 
