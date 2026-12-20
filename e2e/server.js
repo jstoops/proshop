@@ -17,7 +17,7 @@ Object.assign(process.env, {
   // Visitors connect directly
   PROXY_HOPS: '0',
   MONGO_URI: mongo.getUri(),
-  JWT_SECRET: 'e2e-secret',
+  JWT_SECRET: 'e2e-secret-of-at-least-32-bytes-long',
   PAYPAL_CLIENT_ID: 'e2e-client-id',
   PAYPAL_APP_SECRET: 'e2e-secret',
   PAYPAL_API_URL: paypal.url,
