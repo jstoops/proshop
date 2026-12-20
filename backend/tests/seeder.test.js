@@ -23,7 +23,7 @@ describe('database seeder', () => {
   });
 
   it('imports the sample users and products owned by the admin', async () => {
-    await importData();
+    const logins = await importData();
 
     const users = await User.find({}).sort({ email: 1 });
     const catalog = await Product.find({});
@@ -31,7 +31,22 @@ describe('database seeder', () => {
 
     assert.equal(users.length, 3);
     assert.equal(admin.email, 'admin@email.com');
-    assert.equal(await admin.matchPassword('123456'), true);
+    // Each account has its own new random password, returned to sign in with
+    assert.deepEqual(
+      logins.map((login) => login.email).sort(),
+      users.map((user) => user.email)
+    );
+    for (const { email, password } of logins) {
+      assert.equal(password.length, 16);
+      const user = users.find((u) => u.email === email);
+      assert.equal(await user.matchPassword(password), true);
+      assert.equal(await user.matchPassword('123456'), false);
+    }
+    assert.equal(new Set(logins.map((login) => login.password)).size, 3);
+
+    // Another import gives new ones
+    const again = await importData();
+    assert.notEqual(again[0].password, logins[0].password);
     assert.equal(catalog.length, products.length);
     assert.ok(catalog.every((product) => product.user.equals(admin._id)));
     assert.equal(
@@ -104,6 +119,11 @@ describe('database seeder', () => {
     assert.equal(code, 0);
     assert.match(logs.join('\n'), /Data Imported!/);
     assert.equal(await User.countDocuments(), 3);
+    // The passwords are shown, and work
+    const admin = await User.findOne({ isAdmin: true });
+    const shown = logs.join('\n').match(/admin@email\.com {2}(\S+)/);
+    assert.ok(shown, logs.join('\n'));
+    assert.equal(await admin.matchPassword(shown[1]), true);
   });
 
   it('destroys from the command entrypoint when passed -d', async (t) => {

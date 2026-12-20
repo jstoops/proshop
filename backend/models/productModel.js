@@ -82,6 +82,9 @@ const productSchema = mongoose.Schema(
   }
 );
 
+// The top rated products (the home page carousel)
+productSchema.index({ rating: -1 });
+
 const Product = mongoose.model('Product', productSchema);
 
 export default Product;

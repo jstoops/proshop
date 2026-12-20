@@ -154,6 +154,17 @@ describe('mongoose models', () => {
     });
   });
 
+  // The queries the shop runs most, so MongoDB needn't read every document
+  it('has the indexes the shop queries by', async () => {
+    const keys = async (model) =>
+      (await model.listIndexes()).map((index) => JSON.stringify(index.key));
+
+    assert.ok((await keys(Order)).includes('{"user":1}'));
+    assert.ok((await keys(Order)).includes('{"paymentResult.id":1}'));
+    assert.ok((await keys(Product)).includes('{"rating":-1}'));
+    assert.ok((await keys(User)).includes('{"email":1}'));
+  });
+
   describe('length limits', () => {
     const userId = () => new mongoose.Types.ObjectId();
     const longer = (max) => 'x'.repeat(max + 1);
