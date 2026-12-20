@@ -9,7 +9,7 @@ next. For the practical details needed to pick the work up in a new session
 
 | | Tests | Coverage (lines / branches / functions) | CI minimum |
 |---|---|---|---|
-| Backend (`node --test`) | 134 | 99.3% / 96.6% / 100% | 99 / 96 / 100 |
+| Backend (`node --test`) | 156 | 99.3% / 97.3% / 100% | 99 / 97 / 100 |
 | Frontend (Vitest, Vite) | 227 | 97.7% / 97.8% / 96.1% | 97 / 97 / 96 (statements 97), plus ESLint |
 | Browser (Playwright) | 1 | full purchase, from browsing to paid | must pass |
 
@@ -41,6 +41,7 @@ Each line is one merged pull request.
 | #19 | Page links | Page links (home, search results, admin product list) are router links, so changing page no longer reloads the app. Search keywords are encoded in the search box and page links: a search for `usb c/hdmi` used to reach no page. |
 | #20 | React cleanups | The profile, product edit and user edit forms start from the loaded record instead of copying it into state in an effect (the edit forms are keyed by the record's id), and `@eslint-react/set-state-in-effect` is back on. `defaultProps` replaced with default parameters (React 19 drops it). Testing Library 13 → 16; the unused `user-event` removed. |
 | #21 | Stock and emails | Placing an order now takes the stock (each line is reserved with a conditional update, so two shoppers can't both buy the last item, and anything already taken is put back if a later line sells out or the save fails); paying doesn't take it again. Emails are trimmed and lowercased on register, login, profile and admin edits, so a different case is the same account; a login or registration whose email isn't a string is refused instead of reaching the query. `npm run data:lowercase-emails` lowercases stored emails and lists accounts that would clash. |
+| #22 | Coverage report | Stopped tracking the generated `frontend/coverage` report (the root `.gitignore`'s `/coverage` only matched a root folder). Every frontend PR rewrote its ~60 files, and they caused most of the conflicts between stacked PRs. |
 
 ## Approach
 
@@ -63,6 +64,8 @@ The same loop was used for every area:
    level, rounded down, so coverage can only go up.
 6. **One pull request per area.** The description covers what changed, which
    bugs were found, how the tests were verified, and any behaviour changes.
+   PRs are squash-merged and their branches deleted; see "Pull requests" in
+   the handoff for how branches are set up so that works without conflicts.
 
 Principles behind the fixes:
 
@@ -79,6 +82,14 @@ Principles behind the fixes:
 ## Next steps
 
 In rough priority order:
+
+### 0. Open: lowercase the emails in the real database (#21)
+The maintainer is running `npm run data:lowercase-emails` against the real
+database and checking the shop by hand against it. Until the migration has
+run, accounts whose email was stored with capitals can't sign in. The next
+session starts by confirming it worked: see "Open item: email migration" at
+the top of the handoff for the commands, what to ask for and what counts as
+done. Remove this item once it is done.
 
 ### 1. Smaller follow-ups
 - **Unpaid orders hold their stock for ever.** Stock is taken when an order is
