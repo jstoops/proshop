@@ -44,6 +44,7 @@ const UserEditForm = ({ user, onSaved }) => {
         <Form.Group className='my-2' controlId='name'>
           <Form.Label>Name</Form.Label>
           <Form.Control
+            maxLength={50}
             type='text'
             placeholder='Enter name'
             value={name}
@@ -54,6 +55,7 @@ const UserEditForm = ({ user, onSaved }) => {
         <Form.Group className='my-2' controlId='email'>
           <Form.Label>Email Address</Form.Label>
           <Form.Control
+            maxLength={254}
             type='email'
             placeholder='Enter email'
             value={email}

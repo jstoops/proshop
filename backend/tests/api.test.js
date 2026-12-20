@@ -198,6 +198,29 @@ describe('HTTP API', () => {
       assert.match(res.body.message, /name/);
     });
 
+    it('refuses to register a name that is too long, saying so', async () => {
+      const res = await request(app).post('/api/users').send({
+        name: 'x'.repeat(51),
+        email: 'jane@example.com',
+        password: 'password123',
+      });
+
+      assert.equal(res.status, 400);
+      assert.equal(res.body.message, 'Name must be at most 50 characters');
+      assert.equal(await User.countDocuments(), 0);
+    });
+
+    it('refuses a profile name that is too long', async () => {
+      await createUser();
+      const { agent } = await login('jane@example.com');
+
+      const res = await agent.put('/api/users/profile').send({ name: 'x'.repeat(51) });
+
+      assert.equal(res.status, 400);
+      assert.equal(res.body.message, 'Name must be at most 50 characters');
+      assert.equal((await User.findOne({ email: 'jane@example.com' })).name, 'Jane Doe');
+    });
+
     it('stores a registered email trimmed and lowercased', async () => {
       const res = await request(app).post('/api/users').send({
         name: 'Jane Doe',
@@ -893,6 +916,42 @@ describe('HTTP API', () => {
         res.body.map((product) => product.name),
         ['High', 'Higher', 'Mid']
       );
+    });
+
+    it('refuses product text that is too long, keeping the product as it was', async () => {
+      const admin = await createUser({ name: 'Admin', email: 'admin@example.com', isAdmin: true });
+      const product = await createProduct(admin._id);
+      const { agent } = await login('admin@example.com');
+
+      const res = await agent
+        .put(`/api/products/${product._id}`)
+        .send({ name: 'Phone 2', description: 'x'.repeat(5001) });
+
+      assert.equal(res.status, 400);
+      assert.equal(res.body.message, 'Description must be at most 5000 characters');
+      const stored = await Product.findById(product._id);
+      assert.equal(stored.name, 'Phone');
+      assert.equal(stored.description, 'A phone');
+    });
+
+    it('refuses a review comment that is too long', async () => {
+      const admin = await createUser({ name: 'Admin', email: 'admin@example.com', isAdmin: true });
+      await createUser({ name: 'Jane Doe', email: 'jane@example.com' });
+      const product = await createProduct(admin._id);
+      const { agent } = await login('jane@example.com');
+
+      const res = await agent
+        .post(`/api/products/${product._id}/reviews`)
+        .send({ rating: 5, comment: 'x'.repeat(1001) });
+
+      assert.equal(res.status, 400);
+      assert.equal(res.body.message, 'Comment must be at most 1000 characters');
+      assert.equal((await Product.findById(product._id)).reviews.length, 0);
+
+      const fits = await agent
+        .post(`/api/products/${product._id}/reviews`)
+        .send({ rating: 5, comment: 'x'.repeat(1000) });
+      assert.equal(fits.status, 201);
     });
 
     it('lets an admin create, update, and delete a product', async () => {
@@ -1776,6 +1835,19 @@ describe('HTTP API', () => {
         assert.equal(res.status, 400);
         assert.equal(await stockOf(product), 5);
       });
+    });
+
+    it('refuses a shipping address that is too long, without taking stock', async () => {
+      const { product, agent } = await seedShopperAndProduct(40);
+      const payload = orderPayload(product);
+      payload.shippingAddress = { ...payload.shippingAddress, city: 'x'.repeat(101) };
+
+      const res = await agent.post('/api/orders').send(payload);
+
+      assert.equal(res.status, 400);
+      assert.equal(res.body.message, 'City must be at most 100 characters');
+      assert.equal(await Order.countDocuments(), 0);
+      assert.equal((await Product.findById(product._id)).countInStock, product.countInStock);
     });
 
     describe('payment money checks', () => {

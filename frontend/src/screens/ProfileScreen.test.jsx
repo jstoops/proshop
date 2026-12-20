@@ -140,6 +140,9 @@ describe('ProfileScreen form', () => {
     api = serveProfile();
     await renderProfileAndOrders();
 
+    expect(screen.getByLabelText('Name')).toHaveAttribute('maxlength', '50');
+    expect(screen.getByLabelText('Email Address')).toHaveAttribute('maxlength', '254');
+
     const password = screen.getByLabelText('Password');
     expect(password).toHaveAccessibleDescription('8 to 64 characters. Avoid common passwords');
     expect(password).toHaveAttribute('minlength', '8');

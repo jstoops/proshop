@@ -79,6 +79,26 @@ describe('error middleware', () => {
     assert.match(res.body.message, /city/);
   });
 
+  it("gives each field's own message for a validation error", () => {
+    const res = mockRes();
+    const err = new Error(
+      `User validation failed: name: Name must be at most 50 characters, email: ${'x'.repeat(300)}`
+    );
+    err.name = 'ValidationError';
+    err.errors = {
+      name: { message: 'Name must be at most 50 characters' },
+      email: { message: 'Email must be at most 254 characters' },
+    };
+
+    errorHandler(err, {}, res, () => {});
+
+    assert.equal(res.statusCode, 400);
+    assert.equal(
+      res.body.message,
+      'Name must be at most 50 characters. Email must be at most 254 characters'
+    );
+  });
+
   // Shaped like the MongoServerError mongoose passes through from save()
   function duplicateKeyError(keyPattern, keyValue) {
     const err = new Error(

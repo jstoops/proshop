@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import maxLength from '../utils/maxLength.js';
 
 const orderSchema = mongoose.Schema(
   {
@@ -21,14 +22,31 @@ const orderSchema = mongoose.Schema(
       },
     ],
     shippingAddress: {
-      address: { type: String, required: true },
-      city: { type: String, required: true },
-      postalCode: { type: String, required: true },
-      country: { type: String, required: true },
+      address: {
+        type: String,
+        required: true,
+        maxlength: maxLength('Address', 200),
+      },
+      city: {
+        type: String,
+        required: true,
+        maxlength: maxLength('City', 100),
+      },
+      postalCode: {
+        type: String,
+        required: true,
+        maxlength: maxLength('Postal code', 20),
+      },
+      country: {
+        type: String,
+        required: true,
+        maxlength: maxLength('Country', 100),
+      },
     },
     paymentMethod: {
       type: String,
       required: true,
+      maxlength: maxLength('Payment method', 50),
     },
     paymentResult: {
       id: { type: String },

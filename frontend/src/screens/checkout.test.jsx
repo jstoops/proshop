@@ -184,6 +184,15 @@ describe('ShippingScreen', () => {
     }
   });
 
+  test('limits each field to the length the server accepts', () => {
+    renderCheckout('/shipping');
+
+    expect(screen.getByLabelText('Address')).toHaveAttribute('maxlength', '200');
+    expect(screen.getByLabelText('City')).toHaveAttribute('maxlength', '100');
+    expect(screen.getByLabelText('Postal Code')).toHaveAttribute('maxlength', '20');
+    expect(screen.getByLabelText('Country')).toHaveAttribute('maxlength', '100');
+  });
+
   test('saves the address and continues to payment', () => {
     const store = renderCheckout('/shipping');
 

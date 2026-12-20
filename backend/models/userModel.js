@@ -1,16 +1,20 @@
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
+import maxLength from '../utils/maxLength.js';
 
 const userSchema = mongoose.Schema(
   {
     name: {
       type: String,
       required: true,
+      maxlength: maxLength('Name', 50),
     },
     email: {
       type: String,
       required: true,
       unique: true,
+      // The longest an email address can be
+      maxlength: maxLength('Email', 254),
       // Stored trimmed and lowercased, so letter case can't make two accounts
       // (see utils/normalizeEmail.js, which the controllers use for lookups)
       trim: true,
