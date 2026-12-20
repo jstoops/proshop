@@ -27,6 +27,8 @@ Most tests for tasks 1 and 2 need a database, so in a cloud session they only ru
 
 **Only the maintainer can do these,** so ask when the time comes:
 
+- **Before deploying #31:** set `PROXY_HOPS` to `3` on each Render service.
+  Without it the server won't start.
 - **After tasks 1 and 2:** run `npm run test:qa` on their PC.
 - **After task 1:** upload the images again for products added before the fix.
 - **Any time:** make one payment on the hosted site with a PayPal sandbox account.

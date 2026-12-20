@@ -9,7 +9,7 @@ next. For the practical details needed to pick the work up in a new session
 
 | | Tests | Coverage (lines / branches / functions) | CI minimum |
 |---|---|---|---|
-| Backend (`node --test`) | 172 | 99.4% / 97.6% / 100% | 99 / 97 / 100 |
+| Backend (`node --test`) | 182 | 99.4% / 97.6% / 100% | 99 / 97 / 100 |
 | Frontend (Vitest, Vite) | 227 | 97.7% / 97.8% / 96.1% | 97 / 97 / 96 (statements 97), plus ESLint |
 | Browser (Playwright) | 1 | full purchase, from browsing to paid | must pass |
 | Real database (Playwright) | 13 | accounts, orders, payments and products | not in CI: run by hand before a release |
@@ -47,6 +47,7 @@ listed.
 | #25 | Real-database tests | `npm run test:qa` runs 13 browser tests against the QA database and the PayPal sandbox, and removes what it created. Fixed the browser test's PayPal stand-in, which left a second button on the order page: the CI test passed only because it clicked before that appeared. |
 | #26 | Windows and time zones | Uploading an image on Windows returned an address with a backslash (`/uploads\image-123.png`), which was then saved on the product; none had been stored in the QA database. The frontend tests now run in UTC, so they pass whatever the computer's time zone. |
 | #28 | Server hardening | The admin user list no longer includes password hashes. After 10 wrong passwords for an email, sign-in with it is refused for 15 minutes. Security headers let pages run only the shop's and PayPal's scripts, and stop other sites from showing the shop in a frame. Checked with PayPal's real sandbox button and payment window. |
+| #31 | Sign-in per visitor | After 50 wrong emails or passwords from one address in 15 minutes, sign-in from it is refused, so one password can't be tried across many emails. The new `PROXY_HOPS` setting tells Express how many proxies are in front, so it finds the visitor's real address: 3 on Render, checked on the hosted QA site, where `trust proxy: true` would have let visitors choose their address. The server refuses to start in production without it. |
 
 ## Approach
 
