@@ -10,7 +10,7 @@ next. For the practical details needed to pick the work up in a new session
 | | Tests | Coverage (lines / branches / functions) | CI minimum |
 |---|---|---|---|
 | Backend (`node --test`) | 134 | 99.3% / 96.6% / 100% | 99 / 96 / 100 |
-| Frontend (Vitest, Vite) | 226 | 97.7% / 97.4% / 96.1% | 97 / 97 / 96 (statements 97), plus ESLint |
+| Frontend (Vitest, Vite) | 227 | 97.7% / 97.8% / 96.1% | 97 / 97 / 96 (statements 97), plus ESLint |
 | Browser (Playwright) | 1 | full purchase, from browsing to paid | must pass |
 
 - CI (`.github/workflows/ci.yml`) runs all three on every push and on pull
@@ -39,6 +39,7 @@ Each line is one merged pull request.
 | #17 | Vite | Moved the frontend from react-scripts (unmaintained) to Vite and Vitest, clearing the last `npm audit` finding and the dev-server `allowedHosts` error. Added ESLint 10 (with `@eslint-react` and the hooks rules) as a CI step, since Vite doesn't lint; order item lists now use a stable `key`. Removed an invalid Bootstrap 5.3.0-alpha1 CSS rule that browsers ignored and Vite's minifier rejects. |
 | #18 | Formatting | Shared helpers for dates (`formatDate`, e.g. "May 1, 2024"), money (`formatPrice`, always with cents: "$27.00", "$1,234.50") and API errors (`errorMessage`: the server's message, or a readable one for a network failure or a non-JSON answer instead of "TypeError: Failed to fetch"), used on every page. |
 | #19 | Page links | Page links (home, search results, admin product list) are router links, so changing page no longer reloads the app. Search keywords are encoded in the search box and page links: a search for `usb c/hdmi` used to reach no page. |
+| #20 | React cleanups | The profile, product edit and user edit forms start from the loaded record instead of copying it into state in an effect (the edit forms are keyed by the record's id), and `@eslint-react/set-state-in-effect` is back on. `defaultProps` replaced with default parameters (React 19 drops it). Testing Library 13 → 16; the unused `user-event` removed. |
 
 ## Approach
 
@@ -86,15 +87,3 @@ In rough priority order:
   be two accounts, and signing in needs the exact case used at registration.
   Consider `lowercase: true, trim: true` on `User.email` (existing data would
   need a one-off migration and a duplicate check).
-- **Effects that copy fetched data into form state.** The profile, product
-  edit and user edit pages fill their forms with `setState` inside
-  `useEffect`. Newer React lint rules flag this
-  (`@eslint-react/set-state-in-effect`, off in `eslint.config.js`); the
-  suggested fix is to key the form on the loaded record, or derive initial
-  state from it.
-- **Testing Library is on old majors** (`@testing-library/react` 13,
-  `user-event` 13), kept as they were during the Vite move. Upgrading
-  removes the `ReactDOMTestUtils.act` deprecation path.
-- **`defaultProps` on function components** (`Message`, `Rating`, `Meta`)
-  logs a deprecation warning in development; React 19 drops it. Use default
-  parameters.

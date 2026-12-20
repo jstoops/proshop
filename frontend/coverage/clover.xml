@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<coverage generated="1797722386370" clover="3.2.0">
-  <project timestamp="1797722386370" name="All files">
-    <metrics statements="531" coveredstatements="519" conditionals="267" coveredconditionals="260" methods="180" coveredmethods="173" elements="978" coveredelements="952" complexity="0" loc="531" ncloc="531" packages="6" files="45" classes="45"/>
+<coverage generated="1797722638284" clover="3.2.0">
+  <project timestamp="1797722638284" name="All files">
+    <metrics statements="519" coveredstatements="507" conditionals="267" coveredconditionals="261" methods="179" coveredmethods="172" elements="965" coveredelements="940" complexity="0" loc="519" ncloc="519" packages="6" files="45" classes="45"/>
     <package name="src">
       <metrics statements="28" coveredstatements="22" conditionals="6" coveredconditionals="6" methods="5" coveredmethods="4"/>
       <file name="App.jsx" path="/home/user/proshop/frontend/src/App.jsx">
@@ -49,7 +49,7 @@
       </file>
     </package>
     <package name="src.components">
-      <metrics statements="70" coveredstatements="70" conditionals="63" coveredconditionals="61" methods="25" coveredmethods="25"/>
+      <metrics statements="67" coveredstatements="67" conditionals="67" coveredconditionals="65" methods="25" coveredmethods="25"/>
       <file name="AdminRoute.jsx" path="/home/user/proshop/frontend/src/components/AdminRoute.jsx">
         <metrics statements="6" coveredstatements="6" conditionals="6" coveredconditionals="6" methods="2" coveredmethods="2"/>
         <line num="5" count="1" type="stmt"/>
@@ -73,7 +73,7 @@
       <file name="FormContainer.jsx" path="/home/user/proshop/frontend/src/components/FormContainer.jsx">
         <metrics statements="2" coveredstatements="2" conditionals="0" coveredconditionals="0" methods="1" coveredmethods="1"/>
         <line num="3" count="4" type="stmt"/>
-        <line num="4" count="177" type="stmt"/>
+        <line num="4" count="149" type="stmt"/>
       </file>
       <file name="Header.jsx" path="/home/user/proshop/frontend/src/components/Header.jsx">
         <metrics statements="15" coveredstatements="15" conditionals="7" coveredconditionals="7" methods="5" coveredmethods="5"/>
@@ -96,19 +96,17 @@
       <file name="Loader.jsx" path="/home/user/proshop/frontend/src/components/Loader.jsx">
         <metrics statements="2" coveredstatements="2" conditionals="0" coveredconditionals="0" methods="1" coveredmethods="1"/>
         <line num="3" count="8" type="stmt"/>
-        <line num="4" count="257" type="stmt"/>
+        <line num="4" count="244" type="stmt"/>
       </file>
       <file name="Message.jsx" path="/home/user/proshop/frontend/src/components/Message.jsx">
-        <metrics statements="3" coveredstatements="3" conditionals="0" coveredconditionals="0" methods="1" coveredmethods="1"/>
-        <line num="3" count="9" type="stmt"/>
-        <line num="4" count="94" type="stmt"/>
-        <line num="7" count="9" type="stmt"/>
+        <metrics statements="2" coveredstatements="2" conditionals="1" coveredconditionals="1" methods="1" coveredmethods="1"/>
+        <line num="3" count="9" type="cond" truecount="1" falsecount="0"/>
+        <line num="4" count="91" type="stmt"/>
       </file>
       <file name="Meta.jsx" path="/home/user/proshop/frontend/src/components/Meta.jsx">
-        <metrics statements="3" coveredstatements="3" conditionals="0" coveredconditionals="0" methods="1" coveredmethods="1"/>
+        <metrics statements="2" coveredstatements="2" conditionals="3" coveredconditionals="3" methods="1" coveredmethods="1"/>
         <line num="3" count="3" type="stmt"/>
-        <line num="4" count="51" type="stmt"/>
-        <line num="13" count="3" type="stmt"/>
+        <line num="8" count="51" type="stmt"/>
       </file>
       <file name="Paginate.jsx" path="/home/user/proshop/frontend/src/components/Paginate.jsx">
         <metrics statements="8" coveredstatements="8" conditionals="10" coveredconditionals="10" methods="3" coveredmethods="3"/>
@@ -116,7 +114,7 @@
         <line num="7" count="17" type="cond" truecount="2" falsecount="0"/>
         <line num="8" count="10" type="stmt"/>
         <line num="11" count="3" type="cond" truecount="2" falsecount="0"/>
-        <line num="12" count="52" type="stmt"/>
+        <line num="12" count="55" type="stmt"/>
         <line num="16" count="81" type="stmt"/>
         <line num="17" count="81" type="stmt"/>
         <line num="18" count="81" type="stmt"/>
@@ -125,60 +123,59 @@
         <metrics statements="4" coveredstatements="4" conditionals="2" coveredconditionals="2" methods="2" coveredmethods="2"/>
         <line num="5" count="2" type="stmt"/>
         <line num="6" count="78" type="stmt"/>
-        <line num="7" count="32" type="stmt"/>
-        <line num="10" count="32" type="cond" truecount="2" falsecount="0"/>
+        <line num="7" count="31" type="stmt"/>
+        <line num="10" count="31" type="cond" truecount="2" falsecount="0"/>
       </file>
       <file name="Product.jsx" path="/home/user/proshop/frontend/src/components/Product.jsx">
         <metrics statements="2" coveredstatements="2" conditionals="0" coveredconditionals="0" methods="1" coveredmethods="1"/>
         <line num="6" count="2" type="stmt"/>
-        <line num="7" count="43" type="stmt"/>
+        <line num="7" count="48" type="stmt"/>
       </file>
       <file name="ProductCarousel.jsx" path="/home/user/proshop/frontend/src/components/ProductCarousel.jsx">
         <metrics statements="4" coveredstatements="4" conditionals="4" coveredconditionals="4" methods="2" coveredmethods="2"/>
         <line num="8" count="2" type="stmt"/>
-        <line num="9" count="55" type="stmt"/>
-        <line num="11" count="55" type="cond" truecount="4" falsecount="0"/>
+        <line num="9" count="54" type="stmt"/>
+        <line num="11" count="54" type="cond" truecount="4" falsecount="0"/>
         <line num="16" count="28" type="stmt"/>
       </file>
       <file name="Rating.jsx" path="/home/user/proshop/frontend/src/components/Rating.jsx">
-        <metrics statements="3" coveredstatements="3" conditionals="22" coveredconditionals="20" methods="1" coveredmethods="1"/>
-        <line num="3" count="3" type="stmt"/>
-        <line num="4" count="120" type="stmt"/>
-        <line num="56" count="3" type="stmt"/>
+        <metrics statements="2" coveredstatements="2" conditionals="22" coveredconditionals="20" methods="1" coveredmethods="1"/>
+        <line num="4" count="3" type="stmt"/>
+        <line num="5" count="123" type="stmt"/>
       </file>
       <file name="SearchBox.jsx" path="/home/user/proshop/frontend/src/components/SearchBox.jsx">
         <metrics statements="13" coveredstatements="13" conditionals="4" coveredconditionals="4" methods="3" coveredmethods="3"/>
         <line num="6" count="3" type="stmt"/>
-        <line num="7" count="21" type="stmt"/>
-        <line num="8" count="21" type="stmt"/>
-        <line num="11" count="21" type="cond" truecount="2" falsecount="0"/>
-        <line num="13" count="21" type="stmt"/>
-        <line num="14" count="2" type="stmt"/>
-        <line num="15" count="2" type="stmt"/>
-        <line num="16" count="2" type="cond" truecount="2" falsecount="0"/>
-        <line num="17" count="1" type="stmt"/>
-        <line num="18" count="1" type="stmt"/>
-        <line num="20" count="1" type="stmt"/>
-        <line num="24" count="21" type="stmt"/>
-        <line num="29" count="2" type="stmt"/>
+        <line num="7" count="24" type="stmt"/>
+        <line num="8" count="24" type="stmt"/>
+        <line num="11" count="24" type="cond" truecount="2" falsecount="0"/>
+        <line num="13" count="24" type="stmt"/>
+        <line num="14" count="3" type="stmt"/>
+        <line num="15" count="3" type="stmt"/>
+        <line num="16" count="3" type="cond" truecount="2" falsecount="0"/>
+        <line num="18" count="2" type="stmt"/>
+        <line num="19" count="2" type="stmt"/>
+        <line num="21" count="1" type="stmt"/>
+        <line num="25" count="24" type="stmt"/>
+        <line num="30" count="3" type="stmt"/>
       </file>
     </package>
     <package name="src.screens">
-      <metrics statements="216" coveredstatements="215" conditionals="104" coveredconditionals="102" methods="73" coveredmethods="72"/>
+      <metrics statements="215" coveredstatements="214" conditionals="104" coveredconditionals="102" methods="72" coveredmethods="71"/>
       <file name="CartScreen.jsx" path="/home/user/proshop/frontend/src/screens/CartScreen.jsx">
         <metrics statements="18" coveredstatements="18" conditionals="2" coveredconditionals="2" methods="11" coveredmethods="11"/>
         <line num="17" count="2" type="stmt"/>
-        <line num="18" count="8" type="stmt"/>
-        <line num="19" count="8" type="stmt"/>
+        <line num="18" count="7" type="stmt"/>
+        <line num="19" count="7" type="stmt"/>
         <line num="21" count="16" type="stmt"/>
-        <line num="22" count="8" type="stmt"/>
-        <line num="26" count="8" type="stmt"/>
+        <line num="22" count="7" type="stmt"/>
+        <line num="26" count="7" type="stmt"/>
         <line num="27" count="1" type="stmt"/>
-        <line num="30" count="8" type="stmt"/>
+        <line num="30" count="7" type="stmt"/>
         <line num="31" count="1" type="stmt"/>
-        <line num="34" count="8" type="stmt"/>
+        <line num="34" count="7" type="stmt"/>
         <line num="35" count="3" type="stmt"/>
-        <line num="38" count="8" type="stmt"/>
+        <line num="38" count="7" type="stmt"/>
         <line num="49" count="5" type="stmt"/>
         <line num="63" count="1" type="stmt"/>
         <line num="67" count="19" type="stmt"/>
@@ -192,7 +189,7 @@
         <line num="14" count="66" type="stmt"/>
         <line num="16" count="66" type="stmt"/>
         <line num="21" count="66" type="stmt"/>
-        <line num="45" count="41" type="stmt"/>
+        <line num="45" count="47" type="stmt"/>
       </file>
       <file name="LoginScreen.jsx" path="/home/user/proshop/frontend/src/screens/LoginScreen.jsx">
         <metrics statements="23" coveredstatements="23" conditionals="4" coveredconditionals="4" methods="6" coveredmethods="6"/>
@@ -223,14 +220,14 @@
       <file name="OrderScreen.jsx" path="/home/user/proshop/frontend/src/screens/OrderScreen.jsx">
         <metrics statements="33" coveredstatements="33" conditionals="34" coveredconditionals="32" methods="11" coveredmethods="11"/>
         <line num="20" count="1" type="stmt"/>
-        <line num="21" count="61" type="stmt"/>
-        <line num="28" count="61" type="stmt"/>
-        <line num="30" count="61" type="stmt"/>
-        <line num="33" count="61" type="stmt"/>
-        <line num="35" count="174" type="stmt"/>
-        <line num="37" count="61" type="stmt"/>
-        <line num="43" count="61" type="stmt"/>
-        <line num="45" count="61" type="stmt"/>
+        <line num="21" count="63" type="stmt"/>
+        <line num="28" count="63" type="stmt"/>
+        <line num="30" count="63" type="stmt"/>
+        <line num="33" count="63" type="stmt"/>
+        <line num="35" count="176" type="stmt"/>
+        <line num="37" count="63" type="stmt"/>
+        <line num="43" count="63" type="stmt"/>
+        <line num="45" count="63" type="stmt"/>
         <line num="46" count="36" type="cond" truecount="5" falsecount="0"/>
         <line num="47" count="19" type="stmt"/>
         <line num="48" count="9" type="stmt"/>
@@ -247,14 +244,14 @@
         <line num="86" count="1" type="stmt"/>
         <line num="90" count="1" type="stmt"/>
         <line num="103" count="1" type="stmt"/>
-        <line num="107" count="61" type="stmt"/>
+        <line num="107" count="63" type="stmt"/>
         <line num="108" count="2" type="stmt"/>
         <line num="109" count="2" type="stmt"/>
         <line num="110" count="1" type="stmt"/>
         <line num="111" count="1" type="stmt"/>
         <line num="113" count="1" type="stmt"/>
-        <line num="117" count="61" type="cond" truecount="2" falsecount="0"/>
-        <line num="172" count="46" type="stmt"/>
+        <line num="117" count="63" type="cond" truecount="2" falsecount="0"/>
+        <line num="172" count="50" type="stmt"/>
       </file>
       <file name="PaymentScreen.jsx" path="/home/user/proshop/frontend/src/screens/PaymentScreen.jsx">
         <metrics statements="15" coveredstatements="14" conditionals="2" coveredconditionals="2" methods="5" coveredmethods="4"/>
@@ -277,40 +274,40 @@
       <file name="PlaceOrderScreen.jsx" path="/home/user/proshop/frontend/src/screens/PlaceOrderScreen.jsx">
         <metrics statements="18" coveredstatements="18" conditionals="10" coveredconditionals="10" methods="5" coveredmethods="5"/>
         <line num="14" count="1" type="stmt"/>
-        <line num="15" count="20" type="stmt"/>
+        <line num="15" count="19" type="stmt"/>
         <line num="17" count="41" type="stmt"/>
-        <line num="19" count="20" type="stmt"/>
-        <line num="21" count="20" type="stmt"/>
+        <line num="19" count="19" type="stmt"/>
+        <line num="21" count="19" type="stmt"/>
         <line num="22" count="9" type="cond" truecount="2" falsecount="0"/>
         <line num="23" count="1" type="stmt"/>
         <line num="24" count="8" type="cond" truecount="2" falsecount="0"/>
         <line num="25" count="1" type="stmt"/>
-        <line num="29" count="20" type="stmt"/>
-        <line num="30" count="20" type="stmt"/>
+        <line num="29" count="19" type="stmt"/>
+        <line num="30" count="19" type="stmt"/>
         <line num="31" count="4" type="stmt"/>
         <line num="32" count="4" type="stmt"/>
         <line num="41" count="2" type="stmt"/>
         <line num="42" count="2" type="stmt"/>
         <line num="44" count="2" type="stmt"/>
-        <line num="48" count="20" type="stmt"/>
+        <line num="48" count="19" type="stmt"/>
         <line num="77" count="27" type="stmt"/>
       </file>
       <file name="ProductScreen.jsx" path="/home/user/proshop/frontend/src/screens/ProductScreen.jsx">
         <metrics statements="28" coveredstatements="28" conditionals="14" coveredconditionals="14" methods="9" coveredmethods="9"/>
         <line num="29" count="1" type="stmt"/>
-        <line num="30" count="52" type="stmt"/>
-        <line num="32" count="52" type="stmt"/>
-        <line num="33" count="52" type="stmt"/>
-        <line num="35" count="52" type="stmt"/>
-        <line num="36" count="52" type="stmt"/>
-        <line num="37" count="52" type="stmt"/>
-        <line num="39" count="52" type="stmt"/>
+        <line num="30" count="51" type="stmt"/>
+        <line num="32" count="51" type="stmt"/>
+        <line num="33" count="51" type="stmt"/>
+        <line num="35" count="51" type="stmt"/>
+        <line num="36" count="51" type="stmt"/>
+        <line num="37" count="51" type="stmt"/>
+        <line num="39" count="51" type="stmt"/>
         <line num="40" count="2" type="stmt"/>
         <line num="41" count="2" type="stmt"/>
-        <line num="49" count="52" type="stmt"/>
+        <line num="49" count="51" type="stmt"/>
         <line num="51" count="111" type="stmt"/>
-        <line num="54" count="52" type="stmt"/>
-        <line num="56" count="52" type="stmt"/>
+        <line num="54" count="51" type="stmt"/>
+        <line num="56" count="51" type="stmt"/>
         <line num="57" count="2" type="stmt"/>
         <line num="59" count="2" type="stmt"/>
         <line num="60" count="2" type="stmt"/>
@@ -319,7 +316,7 @@
         <line num="68" count="1" type="stmt"/>
         <line num="69" count="1" type="stmt"/>
         <line num="71" count="1" type="stmt"/>
-        <line num="75" count="52" type="stmt"/>
+        <line num="75" count="51" type="stmt"/>
         <line num="139" count="2" type="stmt"/>
         <line num="143" count="66" type="stmt"/>
         <line num="174" count="45" type="stmt"/>
@@ -327,36 +324,35 @@
         <line num="211" count="2" type="stmt"/>
       </file>
       <file name="ProfileScreen.jsx" path="/home/user/proshop/frontend/src/screens/ProfileScreen.jsx">
-        <metrics statements="29" coveredstatements="29" conditionals="14" coveredconditionals="14" methods="9" coveredmethods="9"/>
+        <metrics statements="28" coveredstatements="28" conditionals="14" coveredconditionals="14" methods="8" coveredmethods="8"/>
         <line num="17" count="1" type="stmt"/>
-        <line num="18" count="80" type="stmt"/>
-        <line num="19" count="80" type="stmt"/>
-        <line num="20" count="80" type="stmt"/>
-        <line num="21" count="80" type="stmt"/>
-        <line num="23" count="162" type="stmt"/>
-        <line num="25" count="80" type="stmt"/>
-        <line num="28" count="80" type="stmt"/>
-        <line num="30" count="80" type="stmt"/>
-        <line num="31" count="15" type="stmt"/>
-        <line num="32" count="15" type="stmt"/>
-        <line num="35" count="80" type="stmt"/>
-        <line num="36" count="80" type="stmt"/>
+        <line num="19" count="163" type="stmt"/>
+        <line num="21" count="72" type="stmt"/>
+        <line num="22" count="72" type="stmt"/>
+        <line num="23" count="72" type="stmt"/>
+        <line num="24" count="72" type="stmt"/>
+        <line num="26" count="72" type="stmt"/>
+        <line num="29" count="72" type="stmt"/>
+        <line num="31" count="72" type="stmt"/>
+        <line num="32" count="72" type="stmt"/>
+        <line num="33" count="7" type="stmt"/>
+        <line num="34" count="7" type="cond" truecount="2" falsecount="0"/>
+        <line num="35" count="1" type="stmt"/>
         <line num="37" count="6" type="stmt"/>
-        <line num="38" count="6" type="cond" truecount="2" falsecount="0"/>
-        <line num="39" count="1" type="stmt"/>
-        <line num="41" count="5" type="stmt"/>
-        <line num="42" count="5" type="stmt"/>
-        <line num="50" count="3" type="stmt"/>
-        <line num="51" count="3" type="stmt"/>
-        <line num="52" count="3" type="stmt"/>
-        <line num="53" count="3" type="stmt"/>
-        <line num="55" count="2" type="stmt"/>
-        <line num="60" count="80" type="stmt"/>
-        <line num="74" count="1" type="stmt"/>
-        <line num="86" count="2" type="stmt"/>
-        <line num="97" count="3" type="stmt"/>
-        <line num="108" count="3" type="stmt"/>
-        <line num="146" count="42" type="stmt"/>
+        <line num="38" count="6" type="stmt"/>
+        <line num="46" count="4" type="stmt"/>
+        <line num="48" count="4" type="stmt"/>
+        <line num="49" count="4" type="stmt"/>
+        <line num="50" count="4" type="stmt"/>
+        <line num="51" count="4" type="stmt"/>
+        <line num="52" count="4" type="stmt"/>
+        <line num="54" count="2" type="stmt"/>
+        <line num="59" count="72" type="stmt"/>
+        <line num="73" count="2" type="stmt"/>
+        <line num="85" count="3" type="stmt"/>
+        <line num="96" count="3" type="stmt"/>
+        <line num="107" count="3" type="stmt"/>
+        <line num="143" count="52" type="stmt"/>
       </file>
       <file name="RegisterScreen.jsx" path="/home/user/proshop/frontend/src/screens/RegisterScreen.jsx">
         <metrics statements="29" coveredstatements="29" conditionals="6" coveredconditionals="6" methods="8" coveredmethods="8"/>
@@ -413,131 +409,123 @@
       </file>
     </package>
     <package name="src.screens.admin">
-      <metrics statements="112" coveredstatements="107" conditionals="52" coveredconditionals="50" methods="28" coveredmethods="23"/>
+      <metrics statements="104" coveredstatements="99" conditionals="48" coveredconditionals="47" methods="28" coveredmethods="23"/>
       <file name="OrderListScreen.jsx" path="/home/user/proshop/frontend/src/screens/admin/OrderListScreen.jsx">
         <metrics statements="4" coveredstatements="4" conditionals="10" coveredconditionals="9" methods="2" coveredmethods="2"/>
         <line num="11" count="1" type="stmt"/>
-        <line num="12" count="10" type="stmt"/>
-        <line num="14" count="10" type="stmt"/>
+        <line num="12" count="9" type="stmt"/>
+        <line num="14" count="9" type="stmt"/>
         <line num="38" count="4" type="stmt"/>
       </file>
       <file name="ProductEditScreen.jsx" path="/home/user/proshop/frontend/src/screens/admin/ProductEditScreen.jsx">
-        <metrics statements="48" coveredstatements="44" conditionals="12" coveredconditionals="12" methods="11" coveredmethods="7"/>
-        <line num="15" count="1" type="stmt"/>
-        <line num="16" count="44" type="stmt"/>
-        <line num="18" count="44" type="stmt"/>
-        <line num="19" count="44" type="stmt"/>
-        <line num="20" count="44" type="stmt"/>
-        <line num="21" count="44" type="stmt"/>
-        <line num="22" count="44" type="stmt"/>
-        <line num="23" count="44" type="stmt"/>
-        <line num="24" count="44" type="stmt"/>
-        <line num="31" count="44" type="stmt"/>
-        <line num="34" count="44" type="stmt"/>
-        <line num="37" count="44" type="stmt"/>
-        <line num="39" count="44" type="stmt"/>
-        <line num="41" count="44" type="stmt"/>
-        <line num="42" count="2" type="stmt"/>
-        <line num="43" count="2" type="stmt"/>
-        <line num="44" count="2" type="stmt"/>
-        <line num="54" count="1" type="stmt"/>
-        <line num="55" count="1" type="stmt"/>
-        <line num="56" count="1" type="stmt"/>
-        <line num="58" count="1" type="stmt"/>
-        <line num="62" count="44" type="stmt"/>
-        <line num="63" count="14" type="cond" truecount="2" falsecount="0"/>
-        <line num="64" count="6" type="stmt"/>
-        <line num="65" count="6" type="stmt"/>
-        <line num="66" count="6" type="stmt"/>
-        <line num="67" count="6" type="stmt"/>
-        <line num="68" count="6" type="stmt"/>
-        <line num="69" count="6" type="stmt"/>
-        <line num="70" count="6" type="stmt"/>
-        <line num="74" count="44" type="stmt"/>
-        <line num="75" count="3" type="stmt"/>
-        <line num="77" count="3" type="cond" truecount="2" falsecount="0"/>
-        <line num="78" count="2" type="stmt"/>
-        <line num="79" count="2" type="stmt"/>
-        <line num="80" count="2" type="stmt"/>
-        <line num="81" count="2" type="stmt"/>
+        <metrics statements="42" coveredstatements="38" conditionals="10" coveredconditionals="10" methods="11" coveredmethods="7"/>
+        <line num="18" count="1" type="stmt"/>
+        <line num="19" count="21" type="stmt"/>
+        <line num="20" count="21" type="stmt"/>
+        <line num="21" count="21" type="stmt"/>
+        <line num="22" count="21" type="stmt"/>
+        <line num="23" count="21" type="stmt"/>
+        <line num="24" count="21" type="stmt"/>
+        <line num="25" count="21" type="stmt"/>
+        <line num="26" count="21" type="stmt"/>
+        <line num="29" count="21" type="stmt"/>
+        <line num="32" count="21" type="stmt"/>
+        <line num="34" count="21" type="stmt"/>
+        <line num="36" count="21" type="stmt"/>
+        <line num="37" count="2" type="stmt"/>
+        <line num="38" count="2" type="stmt"/>
+        <line num="39" count="2" type="stmt"/>
+        <line num="49" count="1" type="stmt"/>
+        <line num="50" count="1" type="stmt"/>
+        <line num="51" count="1" type="stmt"/>
+        <line num="53" count="1" type="stmt"/>
+        <line num="57" count="21" type="stmt"/>
+        <line num="58" count="3" type="stmt"/>
+        <line num="60" count="3" type="cond" truecount="2" falsecount="0"/>
+        <line num="61" count="2" type="stmt"/>
+        <line num="62" count="2" type="stmt"/>
+        <line num="63" count="2" type="stmt"/>
+        <line num="64" count="2" type="stmt"/>
+        <line num="65" count="1" type="stmt"/>
+        <line num="66" count="1" type="stmt"/>
+        <line num="68" count="1" type="stmt"/>
+        <line num="72" count="21" type="stmt"/>
         <line num="82" count="1" type="stmt"/>
-        <line num="83" count="1" type="stmt"/>
-        <line num="85" count="1" type="stmt"/>
-        <line num="89" count="44" type="stmt"/>
-        <line num="109" count="1" type="stmt"/>
-        <line num="119" count="2" type="stmt"/>
-        <line num="129" count="0" type="stmt"/>
-        <line num="147" count="0" type="stmt"/>
-        <line num="157" count="1" type="stmt"/>
-        <line num="167" count="0" type="stmt"/>
-        <line num="177" count="0" type="stmt"/>
+        <line num="92" count="2" type="stmt"/>
+        <line num="102" count="0" type="stmt"/>
+        <line num="120" count="0" type="stmt"/>
+        <line num="130" count="1" type="stmt"/>
+        <line num="140" count="0" type="stmt"/>
+        <line num="150" count="0" type="stmt"/>
+        <line num="162" count="1" type="stmt"/>
+        <line num="163" count="25" type="stmt"/>
+        <line num="169" count="25" type="stmt"/>
+        <line num="171" count="25" type="stmt"/>
       </file>
       <file name="ProductListScreen.jsx" path="/home/user/proshop/frontend/src/screens/admin/ProductListScreen.jsx">
         <metrics statements="22" coveredstatements="22" conditionals="12" coveredconditionals="12" methods="5" coveredmethods="5"/>
         <line num="16" count="1" type="stmt"/>
-        <line num="17" count="47" type="stmt"/>
-        <line num="19" count="47" type="stmt"/>
-        <line num="24" count="47" type="stmt"/>
-        <line num="26" count="47" type="stmt"/>
+        <line num="17" count="48" type="stmt"/>
+        <line num="19" count="48" type="stmt"/>
+        <line num="24" count="48" type="stmt"/>
+        <line num="26" count="48" type="stmt"/>
         <line num="27" count="3" type="cond" truecount="2" falsecount="0"/>
         <line num="28" count="2" type="stmt"/>
         <line num="29" count="2" type="stmt"/>
         <line num="30" count="1" type="stmt"/>
         <line num="31" count="1" type="stmt"/>
         <line num="33" count="1" type="stmt"/>
-        <line num="39" count="47" type="stmt"/>
-        <line num="41" count="47" type="stmt"/>
+        <line num="39" count="48" type="stmt"/>
+        <line num="41" count="48" type="stmt"/>
         <line num="42" count="3" type="cond" truecount="2" falsecount="0"/>
         <line num="43" count="2" type="stmt"/>
         <line num="44" count="2" type="stmt"/>
         <line num="45" count="1" type="stmt"/>
         <line num="46" count="1" type="stmt"/>
         <line num="48" count="1" type="stmt"/>
-        <line num="53" count="47" type="stmt"/>
+        <line num="53" count="48" type="stmt"/>
         <line num="87" count="24" type="stmt"/>
         <line num="106" count="3" type="stmt"/>
       </file>
       <file name="UserEditScreen.jsx" path="/home/user/proshop/frontend/src/screens/admin/UserEditScreen.jsx">
-        <metrics statements="25" coveredstatements="24" conditionals="8" coveredconditionals="8" methods="6" coveredmethods="5"/>
-        <line num="15" count="1" type="stmt"/>
-        <line num="16" count="23" type="stmt"/>
-        <line num="17" count="23" type="stmt"/>
-        <line num="18" count="23" type="stmt"/>
-        <line num="19" count="23" type="stmt"/>
-        <line num="26" count="23" type="stmt"/>
-        <line num="28" count="23" type="stmt"/>
-        <line num="30" count="23" type="stmt"/>
-        <line num="32" count="23" type="stmt"/>
-        <line num="33" count="2" type="stmt"/>
-        <line num="34" count="2" type="stmt"/>
-        <line num="35" count="2" type="stmt"/>
+        <metrics statements="23" coveredstatements="22" conditionals="6" coveredconditionals="6" methods="6" coveredmethods="5"/>
+        <line num="18" count="1" type="stmt"/>
+        <line num="19" count="11" type="stmt"/>
+        <line num="20" count="11" type="stmt"/>
+        <line num="21" count="11" type="stmt"/>
+        <line num="22" count="11" type="stmt"/>
+        <line num="24" count="11" type="stmt"/>
+        <line num="26" count="11" type="stmt"/>
+        <line num="28" count="11" type="stmt"/>
+        <line num="29" count="2" type="stmt"/>
+        <line num="30" count="2" type="stmt"/>
+        <line num="31" count="2" type="stmt"/>
+        <line num="32" count="1" type="stmt"/>
+        <line num="33" count="1" type="stmt"/>
+        <line num="34" count="1" type="stmt"/>
         <line num="36" count="1" type="stmt"/>
-        <line num="37" count="1" type="stmt"/>
-        <line num="38" count="1" type="stmt"/>
-        <line num="40" count="1" type="stmt"/>
-        <line num="44" count="23" type="stmt"/>
-        <line num="45" count="7" type="cond" truecount="2" falsecount="0"/>
-        <line num="46" count="3" type="stmt"/>
-        <line num="47" count="3" type="stmt"/>
-        <line num="48" count="3" type="stmt"/>
-        <line num="52" count="23" type="stmt"/>
-        <line num="74" count="1" type="stmt"/>
-        <line num="84" count="0" type="stmt"/>
-        <line num="93" count="1" type="stmt"/>
+        <line num="40" count="11" type="stmt"/>
+        <line num="50" count="1" type="stmt"/>
+        <line num="60" count="0" type="stmt"/>
+        <line num="69" count="1" type="stmt"/>
+        <line num="81" count="1" type="stmt"/>
+        <line num="82" count="14" type="stmt"/>
+        <line num="88" count="14" type="stmt"/>
+        <line num="90" count="14" type="stmt"/>
       </file>
       <file name="UserListScreen.jsx" path="/home/user/proshop/frontend/src/screens/admin/UserListScreen.jsx">
-        <metrics statements="13" coveredstatements="13" conditionals="10" coveredconditionals="9" methods="4" coveredmethods="4"/>
+        <metrics statements="13" coveredstatements="13" conditionals="10" coveredconditionals="10" methods="4" coveredmethods="4"/>
         <line num="13" count="1" type="stmt"/>
-        <line num="14" count="20" type="stmt"/>
-        <line num="16" count="20" type="stmt"/>
-        <line num="18" count="20" type="stmt"/>
+        <line num="14" count="21" type="stmt"/>
+        <line num="16" count="21" type="stmt"/>
+        <line num="18" count="21" type="stmt"/>
         <line num="19" count="3" type="cond" truecount="2" falsecount="0"/>
         <line num="20" count="2" type="stmt"/>
         <line num="21" count="2" type="stmt"/>
         <line num="22" count="1" type="stmt"/>
         <line num="23" count="1" type="stmt"/>
         <line num="25" count="1" type="stmt"/>
-        <line num="30" count="20" type="stmt"/>
+        <line num="30" count="21" type="stmt"/>
         <line num="52" count="20" type="stmt"/>
         <line num="81" count="3" type="stmt"/>
       </file>
@@ -547,10 +535,10 @@
       <file name="apiSlice.js" path="/home/user/proshop/frontend/src/slices/apiSlice.js">
         <metrics statements="7" coveredstatements="7" conditionals="4" coveredconditionals="4" methods="2" coveredmethods="2"/>
         <line num="11" count="12" type="stmt"/>
-        <line num="16" count="202" type="stmt"/>
-        <line num="18" count="202" type="cond" truecount="4" falsecount="0"/>
+        <line num="16" count="204" type="stmt"/>
+        <line num="18" count="204" type="cond" truecount="4" falsecount="0"/>
         <line num="19" count="3" type="stmt"/>
-        <line num="21" count="202" type="stmt"/>
+        <line num="21" count="204" type="stmt"/>
         <line num="24" count="12" type="stmt"/>
         <line num="27" count="12" type="stmt"/>
       </file>
@@ -558,8 +546,8 @@
         <metrics statements="7" coveredstatements="7" conditionals="2" coveredconditionals="2" methods="2" coveredmethods="2"/>
         <line num="3" count="14" type="stmt"/>
         <line num="9" count="14" type="stmt"/>
-        <line num="14" count="14" type="stmt"/>
-        <line num="15" count="14" type="stmt"/>
+        <line num="14" count="15" type="stmt"/>
+        <line num="15" count="15" type="stmt"/>
         <line num="18" count="6" type="stmt"/>
         <line num="21" count="6" type="stmt"/>
         <line num="26" count="14" type="stmt"/>
@@ -596,7 +584,7 @@
         <line num="14" count="20" type="stmt"/>
         <line num="20" count="3" type="stmt"/>
         <line num="27" count="18" type="stmt"/>
-        <line num="33" count="15" type="stmt"/>
+        <line num="33" count="16" type="stmt"/>
         <line num="39" count="4" type="stmt"/>
         <line num="45" count="3" type="stmt"/>
         <line num="61" count="5" type="stmt"/>
@@ -622,7 +610,7 @@
         <line num="7" count="11" type="stmt"/>
         <line num="14" count="4" type="stmt"/>
         <line num="21" count="3" type="stmt"/>
-        <line num="27" count="6" type="stmt"/>
+        <line num="27" count="7" type="stmt"/>
         <line num="34" count="8" type="stmt"/>
         <line num="41" count="3" type="stmt"/>
         <line num="47" count="6" type="stmt"/>
@@ -654,9 +642,9 @@
         <line num="2" count="9" type="stmt"/>
         <line num="4" count="9" type="stmt"/>
         <line num="5" count="9" type="stmt"/>
-        <line num="17" count="44" type="stmt"/>
-        <line num="18" count="44" type="cond" truecount="4" falsecount="0"/>
-        <line num="19" count="23" type="stmt"/>
+        <line num="17" count="45" type="stmt"/>
+        <line num="18" count="45" type="cond" truecount="4" falsecount="0"/>
+        <line num="19" count="24" type="stmt"/>
         <line num="21" count="21" type="cond" truecount="4" falsecount="0"/>
         <line num="25" count="14" type="stmt"/>
         <line num="28" count="1" type="stmt"/>
@@ -664,19 +652,19 @@
       </file>
       <file name="formatDate.js" path="/home/user/proshop/frontend/src/utils/formatDate.js">
         <metrics statements="6" coveredstatements="6" conditionals="8" coveredconditionals="8" methods="3" coveredmethods="3"/>
-        <line num="2" count="167" type="cond" truecount="4" falsecount="0"/>
-        <line num="3" count="161" type="stmt"/>
-        <line num="4" count="161" type="cond" truecount="2" falsecount="0"/>
-        <line num="5" count="159" type="stmt"/>
-        <line num="19" count="26" type="stmt"/>
-        <line num="31" count="141" type="stmt"/>
+        <line num="2" count="188" type="cond" truecount="4" falsecount="0"/>
+        <line num="3" count="182" type="stmt"/>
+        <line num="4" count="182" type="cond" truecount="2" falsecount="0"/>
+        <line num="5" count="180" type="stmt"/>
+        <line num="19" count="27" type="stmt"/>
+        <line num="31" count="161" type="stmt"/>
       </file>
       <file name="formatPrice.js" path="/home/user/proshop/frontend/src/utils/formatPrice.js">
         <metrics statements="4" coveredstatements="4" conditionals="6" coveredconditionals="6" methods="1" coveredmethods="1"/>
         <line num="1" count="10" type="stmt"/>
-        <line num="14" count="525" type="cond" truecount="4" falsecount="0"/>
-        <line num="15" count="502" type="stmt"/>
-        <line num="16" count="502" type="cond" truecount="2" falsecount="0"/>
+        <line num="14" count="557" type="cond" truecount="4" falsecount="0"/>
+        <line num="15" count="534" type="stmt"/>
+        <line num="16" count="534" type="cond" truecount="2" falsecount="0"/>
       </file>
       <file name="safeRedirect.js" path="/home/user/proshop/frontend/src/utils/safeRedirect.js">
         <metrics statements="4" coveredstatements="4" conditionals="6" coveredconditionals="6" methods="2" coveredmethods="2"/>

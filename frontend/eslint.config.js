@@ -25,9 +25,6 @@ export default [
       // recommendations are for the React Compiler
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'warn',
-      // Advice for the React Compiler; the forms that copy fetched data into
-      // state this way are listed as a follow-up in docs/maintenence-plan.md
-      '@eslint-react/set-state-in-effect': 'off',
       // Flags "$" before {expression}, which this shop uses for prices
       '@eslint-react/jsx-no-leaked-dollar': 'off',
       // As react-scripts: unused arguments and the rest of a destructure are fine
