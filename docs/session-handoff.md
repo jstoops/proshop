@@ -27,6 +27,8 @@ Most tests for tasks 1 and 2 need a database, so in a cloud session they only ru
 
 **Only the maintainer can do these,** so ask when the time comes:
 
+- **Before deploying #31:** set `PROXY_HOPS` to `3` on each Render service.
+  Without it the server won't start.
 - **After tasks 1 and 2:** run `npm run test:qa` on their PC.
 - **After task 1:** upload the images again for products added before the fix.
 - **Any time:** make one payment on the hosted site with a PayPal sandbox account.
@@ -283,10 +285,23 @@ Use these rather than formatting inline, so every page reads the same:
   from anywhere else; images may come from any HTTPS site. If a page needs
   another service, add it there. The frontend dev server doesn't send these
   headers, so check in production mode (the browser tests do).
-- **10 wrong passwords block an email for 15 minutes**
-  (`backend/middleware/loginLimiter.js`). The count is kept in memory and isn't
-  cleared with the test database, so tests that get passwords wrong on purpose
-  need an email of their own.
+- **10 wrong passwords block an email for 15 minutes, and 50 block a visitor's
+  address** (`backend/middleware/loginLimiter.js`). The counts are kept in
+  memory and aren't cleared with the test database, so tests that get
+  passwords wrong on purpose need an email of their own. All the tests in a file
+  share one address (localhost), so keep the wrong passwords in
+  `backend/tests/api.test.js` well under 50.
+- **`PROXY_HOPS` must match the proxies in front of the app.** It's how Express
+  finds the visitor's address, which the sign-in limit counts by, and the
+  server refuses to start in production without it. On Render it's 3, checked
+  on the hosted QA site on 2026-12-20. Render keeps whatever the visitor sends
+  in `X-Forwarded-For` and adds the visitor's address (twice), Cloudflare's and
+  its own, and the app is reached from a local proxy. So `trust proxy: true`
+  would let visitors choose their address. If Render changes this, the test
+  "counts by the visitor's own address behind Render's 3 proxies" in
+  `backend/tests/loginLimiter.test.js` shows the header to check against: log
+  `req.get('x-forwarded-for')` on the sign-in route for one request, as was
+  done then.
 - **`helmet` is on version 8**, since 9 needs Node 22. Check which version Render
   runs before upgrading.
 - **pnpm lockfile:** `pnpm-lock.yaml` is v6 format. Regenerate it with

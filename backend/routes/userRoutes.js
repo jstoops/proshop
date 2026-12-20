@@ -12,12 +12,15 @@ import {
 } from '../controllers/userController.js';
 import { protect, admin } from '../middleware/authMiddleware.js';
 import checkObjectId from '../middleware/checkObjectId.js';
-import loginLimiter from '../middleware/loginLimiter.js';
+import {
+  emailLoginLimiter,
+  visitorLoginLimiter,
+} from '../middleware/loginLimiter.js';
 
 const router = express.Router();
 
 router.route('/').post(registerUser).get(protect, admin, getUsers);
-router.post('/auth', loginLimiter, authUser);
+router.post('/auth', visitorLoginLimiter, emailLoginLimiter, authUser);
 router.post('/logout', logoutUser);
 router
   .route('/profile')

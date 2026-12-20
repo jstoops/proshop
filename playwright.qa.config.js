@@ -36,6 +36,8 @@ export default defineConfig({
     command: 'node backend/server.js',
     env: {
       NODE_ENV: 'production',
+      // Visitors connect directly
+      PROXY_HOPS: '0',
       PORT: String(port),
       MONGO_URI: mongoUri,
       JWT_SECRET: randomUUID(),

@@ -7,8 +7,12 @@ import orderRoutes from './routes/orderRoutes.js';
 import uploadRoutes from './routes/uploadRoutes.js';
 import { notFound, errorHandler } from './middleware/errorMiddleware.js';
 import securityHeaders from './middleware/securityHeaders.js';
+import proxyHops from './utils/proxyHops.js';
 
 const app = express();
+
+// So that req.ip is the visitor's address, not the last proxy's
+app.set('trust proxy', proxyHops());
 
 app.use(securityHeaders);
 app.use(express.json());
