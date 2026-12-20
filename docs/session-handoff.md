@@ -129,6 +129,11 @@ npm run build                                       # to frontend/build
 npm run build --prefix frontend && npm run test:e2e
 npx playwright test --list                          # checks the config loads
 
+# Real-database tests: by hand before a release, never in CI. Need
+# QA_MONGO_URI in .env (see "Real-database tests" below)
+npm run test:qa
+npm run test:qa -- orders                           # one file
+
 # Check new tests catch the bug: swap the original back in, run, restore
 cp src/screens/X.jsx /tmp/X.new.jsx && git show HEAD:frontend/src/screens/X.jsx > src/screens/X.jsx
 npx vitest run src/screens/X.test.jsx
@@ -184,6 +189,27 @@ Coverage minimums are in two places: `frontend/vite.config.js`
   session, `/opt/pw-browsers/chromium`).
 - **Lint runs as its own CI step** (`npm run lint` in `frontend/`). Vite
   doesn't lint while building, as react-scripts did.
+
+## Real-database tests (`e2e-qa/`)
+
+When to run them, and the rules, are in "Testing against a real database" in
+the plan. How they work:
+
+- **They run the real server** (`backend/server.js`, in production mode on port
+  5065) with `QA_MONGO_URI` as its database. `playwright.qa.config.js` starts it.
+- **Everything belongs to a test account.** Those have an email on
+  `qa-e2e.example`, a domain no real account can have. Cleaning up removes the
+  run's test accounts, with the orders and products that are theirs. So a test
+  must only order, review and change products made with `createProduct`.
+- **A run that was killed leaves its data behind.** The next run removes it once
+  it's an hour old (sooner could disturb a run someone else has in progress).
+- **Payments are real PayPal sandbox orders**, paid with PayPal's test card
+  through its API, because the popup needs a person to sign in. The page's
+  PayPal button is the same stand-in that the CI browser test uses.
+- **The safety checks have their own tests**, on an in-memory database, in
+  `backend/tests/qaTestData.test.js`. Those do run in CI.
+- **To try changes to the suite without touching the QA database**, point
+  `QA_MONGO_URI` at a local or in-memory MongoDB.
 
 ## Display helpers (`frontend/src/utils`)
 

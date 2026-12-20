@@ -24,6 +24,7 @@
   window.paypal = {
     version: 'e2e-stub',
     Buttons: function (props) {
+      var button;
       return {
         isEligible: function () {
           return true;
@@ -31,7 +32,7 @@
         render: function (container) {
           var target =
             typeof container === 'string' ? document.querySelector(container) : container;
-          var button = document.createElement('button');
+          button = document.createElement('button');
           button.type = 'button';
           button.textContent = 'Pay with PayPal';
           button.addEventListener('click', function () {
@@ -62,7 +63,10 @@
           target.appendChild(button);
           return Promise.resolve();
         },
+        // The page closes its button before drawing it again, so one that stayed
+        // would leave two
         close: function () {
+          if (button) button.remove();
           return Promise.resolve();
         },
       };

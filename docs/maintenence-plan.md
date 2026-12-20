@@ -9,11 +9,12 @@ next. For the practical details needed to pick the work up in a new session
 
 | | Tests | Coverage (lines / branches / functions) | CI minimum |
 |---|---|---|---|
-| Backend (`node --test`) | 156 | 99.3% / 97.3% / 100% | 99 / 97 / 100 |
+| Backend (`node --test`) | 166 | 99.4% / 97.5% / 100% | 99 / 97 / 100 |
 | Frontend (Vitest, Vite) | 227 | 97.7% / 97.8% / 96.1% | 97 / 97 / 96 (statements 97), plus ESLint |
 | Browser (Playwright) | 1 | full purchase, from browsing to paid | must pass |
+| Real database (Playwright) | 13 | accounts, orders, payments and products | not in CI: run by hand before a release |
 
-- CI (`.github/workflows/ci.yml`) runs all three on every push and on pull
+- CI (`.github/workflows/ci.yml`) runs the first three on every push and on pull
   requests to `main`, and fails if coverage drops below the minimums.
 - `npm audit` is clean for both the backend and the frontend.
 
@@ -42,6 +43,7 @@ Each line is one merged pull request.
 | #20 | React cleanups | The profile, product edit and user edit forms start from the loaded record instead of copying it into state in an effect (the edit forms are keyed by the record's id), and `@eslint-react/set-state-in-effect` is back on. `defaultProps` replaced with default parameters (React 19 drops it). Testing Library 13 → 16; the unused `user-event` removed. |
 | #21 | Stock and emails | Placing an order now takes the stock (each line is reserved with a conditional update, so two shoppers can't both buy the last item, and anything already taken is put back if a later line sells out or the save fails); paying doesn't take it again. Emails are trimmed and lowercased on register, login, profile and admin edits, so a different case is the same account; a login or registration whose email isn't a string is refused instead of reaching the query. `npm run data:lowercase-emails` lowercases stored emails and lists accounts that would clash. |
 | #22 | Coverage report | Stopped tracking the generated `frontend/coverage` report (the root `.gitignore`'s `/coverage` only matched a root folder). Every frontend PR rewrote its ~60 files, and they caused most of the conflicts between stacked PRs. |
+| #25 | Real-database tests | `npm run test:qa` runs 13 browser tests against the QA database and the PayPal sandbox, and removes what it created. Fixed the browser test's PayPal stand-in, which left a second button on the order page: the CI test passed only because it clicked before that appeared. |
 
 ## Approach
 
@@ -91,36 +93,50 @@ checks use.
 | PR checks (CI) | every push and pull request | in-memory | fake |
 | Real-database tests | before a change is approved for release to a production database | QA | sandbox |
 
+**Running them:** set `QA_MONGO_URI` in `.env` to the QA database, then:
+
+```bash
+npx playwright install chromium   # once, and after Playwright is upgraded
+npm run test:qa                   # builds the frontend first; takes about 20 seconds
+```
+
 - **Never add real-database tests to the PR checks.** Keep them out of
-  `.github/workflows/ci.yml`, and don't give CI the QA database's `MONGO_URI`.
-  Someone starts them by hand.
+  `.github/workflows/ci.yml`, and don't give CI the QA database's address.
+  Someone starts them by hand. They refuse to start when `CI` is set.
 - **They must pass before a release to a production database is approved**, on
   the commit being released.
 - **Never run them against a production database.** They create accounts and
-  orders, and change stock.
+  orders, and change stock. They read the address only from `QA_MONGO_URI`,
+  never `MONGO_URI`, and print which database they are using.
 - **Leave the demo data as it was.** Tests create their own accounts and
-  products, and remove only what they created. Don't run `npm run data:import`
+  products, and everything is removed at the end, also when tests fail. Their
+  products show up in the shop while the tests run. Don't run `npm run data:import`
   or `npm run data:destroy` to reset it: both delete every order, product and
   user, without asking.
 
-**What to check:**
+**What they check** (`e2e-qa/`):
 
-- **Sign in** with the email typed in a different case. It should work.
-- **Register** with an existing email in a different case. Expect "User already
-  exists".
-- **Change a profile email** to another account's email in a different case.
-  Expect "Email already in use".
-- **Place an order** for 2 of a product. Its `countInStock` should go down by 2
-  when the order is placed, and not again when it's paid.
-- **Two shoppers, last item:** set a product's stock to 1 and order it from two
-  browsers. One succeeds; the other gets "Not enough stock for ...".
-- **Whatever the release changes**, from browsing to paid.
+- **Emails in a different case:** signing in works; registering, or changing a
+  profile to, another account's email is refused. Two registrations at the same
+  moment make one account.
+- **A full purchase:** search, register, order 2 and pay, then an admin marks it
+  delivered. Stock goes down by 2 when the order is placed, and not again when
+  it's paid.
+- **The last item:** two shoppers order it at once and only one gets it. Eight
+  orders at once for 3 items sell exactly 3.
+- **Payments:** the server checks each one with the PayPal sandbox, and refuses
+  one that is unpaid, too small, or already used.
+- **Privacy:** other shoppers can't see or pay someone's order.
+- **Products:** an admin creates, edits and deletes one; a shopper reviews it
+  once; search takes special characters literally, and runs over two pages.
+
+When a release changes something that depends on the database, add a test here.
 
 **Before releasing to a production database** (there are none yet, and there may
 be several later, all running this codebase):
 
 1. The PR checks pass on the commit being released.
-2. The real-database tests pass against the QA database on the same commit.
+2. `npm run test:qa` passes on the same commit.
 3. If the release changes the database schema or existing data, its migration
    has had a dry run against **each** production database, then been run there
    for real. A clean result on one database says nothing about the others. Write
@@ -135,20 +151,7 @@ and any new database stores emails lowercased from the start.
 
 In rough priority order:
 
-### 1. Write the real-database tests
-Nothing automated runs against the QA database yet: the Playwright suite always
-starts its own in-memory MongoDB and fake PayPal (`e2e/server.js`). Until these
-tests exist, go through the list in "Testing against a real database" by hand.
-
-- Give them their own npm script and Playwright config, so `npm run test:e2e`
-  and CI stay as they are.
-- Read the database address from a separate variable (such as `QA_MONGO_URI`) and
-  refuse to start without it, so they can't run against whatever `MONGO_URI`
-  happens to be.
-- Clean up in the database, even when a test fails: the shop has no way to
-  cancel or delete an order.
-
-### 2. Smaller follow-ups
+### 1. Smaller follow-ups
 - **Unpaid orders hold their stock for ever.** Stock is taken when an order is
   placed (#21), and there is no way to cancel an order, so an abandoned unpaid
   order keeps its items out of stock. Add a cancel (by the shopper or an admin)
