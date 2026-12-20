@@ -152,8 +152,53 @@ and any new database stores emails lowercased from the start.
 
 In rough priority order:
 
-### 1. Smaller follow-ups
+### 1. Uploaded images don't show in production
+In production mode the app saves uploads to the project's `uploads/` folder
+(`backend/routes/uploadRoutes.js`) but serves them from `/var/data/uploads`
+(`backend/app.js`), so an uploaded product image is broken. Nothing in the code or
+in the Render setup steps (`docs/implementation-plan.md`) links the two. Render
+also [deletes files saved outside a persistent disk](https://render.com/docs/disks)
+whenever the service redeploys or restarts.
+
+- **Check the Render dashboard first** for a disk that the steps don't mention,
+  and where it's mounted.
+- **Use one setting for the folder** (such as `UPLOADS_DIR`, by default
+  `uploads`), both to save and to serve images, and create the folder if it's
+  missing. Test in production mode that an uploaded image can be fetched again.
+- **Decide where the images are kept.** A Render disk mounted at `/var/data` is
+  the least work, but needs a paid service, allows only one instance, and makes
+  each deploy stop the site briefly. Image storage outside Render (such as S3 or
+  Cloudinary) has none of those limits, but is more work.
+- **Add the chosen setup** to the Render steps in the implementation plan.
+
+### 2. Smaller follow-ups
 - **Unpaid orders hold their stock for ever.** Stock is taken when an order is
   placed (#21), and there is no way to cancel an order, so an abandoned unpaid
   order keeps its items out of stock. Add a cancel (by the shopper or an admin)
   that puts the stock back, or release orders left unpaid for a set time.
+
+### 3. Clean up `docs/implementation-plan.md`
+The maintainer's notes on building the site from scratch: about 960 lines, hard
+to follow, and out of date in places.
+
+- **Fix the Markdown.** Headings have no space after the `#`, so they show as
+  plain text. No code is in a code block, so GitHub hides JSX such as `<Form>`.
+  Use one title, `##` sections, a table of contents and real lists; some
+  numbering skips steps.
+- **Make it concise.** Put the steps in the order they're done, with the general
+  JavaScript and React tips in a section at the end or removed. Link to the code
+  instead of repeating long examples. The tools list is already in the README:
+  keep it in one place. Give every troubleshooting entry the same layout
+  (problem, cause, fix).
+- **Match the code as it is now**, or say what changed since:
+  - Vite, not Create React App; its proxy is in `vite.config.js`
+  - React Router 7 without `react-router-bootstrap` (`LinkContainer`)
+  - no `defaultProps`; `dotenv` is a normal dependency, not a dev one
+  - the addresses are `POST /api/users` and `/api/upload`, not
+    `/api/users/register` and `/api/uploads`
+  - sign-in lasts 30 days, not 30 minutes
+  - the payment, search and upload examples are from before the fixes in #5 and
+    #6
+- **Fix the README too** where it lists `react-router-bootstrap`.
+- **Check there are no passwords, keys or database addresses in it.** The
+  repository is public.
