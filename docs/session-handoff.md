@@ -70,7 +70,7 @@ data:import` now gives them new random passwords, which it prints once.
   number is only known once it's open, so add them in a commit after opening it.
 - **The repository is public.** Never commit passwords, keys or database
   addresses, or describe a security weakness that isn't fixed yet: tell the
-  maintainer instead.
+  maintainer, who tracks it in a private repository.
 
 ## Pull requests: squash-merge, then delete the branch
 

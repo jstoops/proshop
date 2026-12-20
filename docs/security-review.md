@@ -5,9 +5,9 @@ whom, and what was found, so that the next review can repeat it. A review is
 needed before each release to production. What it covers is in "Security review
 before any release to production" in the [maintenance plan](maintenance-plan.md).
 
-**The repository is public.** A weakness that isn't fixed yet goes in a private
-GitHub security advisory (Security, Advisories, New draft security advisory),
-never here, in a commit or in a pull request. List it here once it's fixed.
+**The repository is public.** A weakness that isn't fixed yet goes in the
+maintainer's private security repository, never here, in a commit or in a pull
+request. List it here once it's fixed.
 
 ## Reviews
 

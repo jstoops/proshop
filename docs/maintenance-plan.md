@@ -166,7 +166,7 @@ the API returns, prices, stock and payments, image uploads, and search.
 - Add `docs/security-review.md`: the checklist, date, version (commit) and
   reviewer, so that the next review can repeat it.
 - **Keep weaknesses that aren't fixed yet out of the repository, which is
-  public.** Put them in a private GitHub security advisory until they are.
+  public.** The maintainer tracks them in a private repository until they are.
 - Critical and high findings block the release. Give each of the others a
   decision: fix it by a date, or accept it and say why.
 - Fix each finding with a test that fails without the fix.
