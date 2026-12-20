@@ -40,7 +40,8 @@ Most tests for tasks 1 and 2 need a database, so in a cloud session they only ru
   added or changed real-database tests: payments for the right order, the current
   password, signing out, a common password, and length limits.
 - **After deploying the package run:** check that the Render deploy log shows the
-  newest Node.js 22 release, not the "(default)" one.
+  newest Node.js 24 release, not the "(default)" one. On their PC, use Node 24
+  too: npm warns about any other version.
 - **Any time:** make one payment on the hosted site with a PayPal sandbox account.
   It's the one part of the security headers (#28) the tests couldn't check.
 - **For task 5:** go through the checklist of settings outside the code.
@@ -326,9 +327,9 @@ Use these rather than formatting inline, so every page reads the same:
   with the same transaction, stops the server with MongoDB's E11000 error.
   A new unique index needs a check of each database's data before release.
 - **The Node.js version is set in one place:** `engines` in `package.json`
-  (`22.x`). Render installs the newest matching release on each deploy, and CI
+  (`24.x`). Render installs the newest matching release on each deploy, and CI
   reads it with `node-version-file`. Keep a range with an upper bound: Render
-  warns that one such as `>=22` always takes the newest Node.js, whatever its
+  warns that one such as `>=24` always takes the newest Node.js, whatever its
   major version.
 - **pnpm lockfile:** `pnpm-lock.yaml` is v6 format. Regenerate it with
   `npx -y pnpm@8 install --lockfile-only` (pnpm 10 would rewrite it as v9).

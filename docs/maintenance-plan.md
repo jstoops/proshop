@@ -264,17 +264,17 @@ Last run 2026-12-20, the first one:
   | `bcryptjs` | 2 → 3 | No 2.x release since 2017 | Upgrade; existing password hashes stay valid |
   | `dotenv` | 16 → 18 | No 16.x release since June 2025 | Upgrade |
   | `concurrently` | 7 → 10 | Development only (`npm run dev`) | Upgrade |
-  | `helmet` | 8 → 9 | Yes, 8.3.1 came out 2026-12-08 | Upgrade: 9 needs Node 22, which Render and CI now use |
+  | `helmet` | 8 → 9 | Yes, 8.3.1 came out 2026-12-08 | Upgrade: 9 needs Node 22 or later, and Render and CI now use 24 |
   | `jsdom` | 30 → 31 | Tests only | Stay on 30.1 until Vitest is upgraded (see the handoff) |
 
 - **Languages and platforms:**
-  - **Node.js:** 22, which gets security fixes only until 30 April 2027; 24 is
-    supported until 30 April 2028. Nothing used to pin the version, so Render ran
-    its default for the date the service was created, a 22 release that doesn't
-    move on. Now `engines` in `package.json` (`22.x`) sets it for both: Render
-    installs the newest 22 release on each deploy, and CI reads it with
-    `node-version-file`. Check the version in the Render deploy log after
-    deploying. Move to 24 before April 2027.
+  - **Node.js:** moved from 22, which gets security fixes only until 30 April
+    2027, to 24, supported until 30 April 2028. Nothing used to pin the version,
+    so Render ran its default for the date the service was created, a release
+    that doesn't move on. Now `engines` in `package.json` (`24.x`) sets it for
+    both: Render installs the newest 24 release on each deploy, and CI reads it
+    with `node-version-file`. Check the version in the Render deploy log after
+    deploying. Plan the move to the next LTS line before April 2028.
   - **MongoDB:** Atlas runs 8.0 (8.0.40), a supported version. Mongoose 9.13.6 and
     its driver 7.9.1 are the latest.
   - **Vite 8, Vitest 5 and ESLint 10** are the latest major versions.
