@@ -55,9 +55,9 @@ The same loop was used for every area:
    for example asserting a 500 or a `null` user. Those were rewritten.
 2. **Prove each test catches its bug.** Swap the original file back in with
    `git show HEAD:<path> > <path>`, run the tests, confirm the new ones fail,
-   then restore the fix. Backend tests that need MongoDB only run in CI: push
-   the tests in a commit without the fix, confirm CI fails on exactly the new
-   tests, then push the fix (done in #15).
+   then restore the fix. In a cloud session, backend tests that need MongoDB only
+   run in CI: push the tests in a commit without the fix, confirm CI fails on
+   exactly the new tests, then push the fix (done in #15).
 3. **Fix the smallest thing that makes the test pass.** Keep each fix in the
    area being tested, and list anything else found as a follow-up.
 4. **Check the frontend still talks to the backend correctly.** For example,
@@ -143,6 +143,8 @@ be several later, all running this codebase):
    for real. A clean result on one database says nothing about the others. Write
    migrations like `backend/scripts/lowercaseEmails.js`: a `--dry-run` option, a
    report of what would change, safe to run again, and with tests.
+4. The security review has been done for the release (see "Security review before
+   any release to production" below), and nothing critical or high is open.
 
 No migration is waiting. The email one (#21) is finished: the QA database, the
 only one with data from before #21, had nothing to change (checked 2026-12-19),
@@ -202,3 +204,84 @@ to follow, and out of date in places.
 - **Fix the README too** where it lists `react-router-bootstrap`.
 - **Check there are no passwords, keys or database addresses in it.** The
   repository is public.
+
+### 4. Write a UAT script for a QA tester
+Add `docs/uat-script.md`: the steps a person follows on the hosted QA site before
+a release to production is approved. It's a smoke test, short enough to finish in
+one sitting, and doesn't repeat every case the automated tests cover.
+
+**What it covers:**
+
+- **Major features and anything that would be a priority 1 incident if it
+  broke:** the site loads; browse, search and open a product; register, sign in
+  and sign out; cart and checkout; pay, and the order shows as paid; an admin
+  edits a product and its stock, sees the order and marks it delivered.
+- **What the automated tests can't check:**
+  - PayPal's own window: sign in with a sandbox buyer account and pay, pay by
+    card, and cancel part-way. The tests use a stand-in button and pay through
+    PayPal's API
+  - an uploaded product image shows on the hosted site, and is still there after
+    a redeploy (needs task 1)
+  - the hosted site itself: HTTPS, its settings, and that it runs the version
+    being released
+  - how it looks and works on a phone, and in Safari, Firefox and Edge. The
+    tests only use Chromium
+
+**How it's written:**
+
+- Numbered steps for someone who doesn't know the code, each with what to do,
+  what should happen, and a pass/fail box. Mark which steps are priority 1.
+- At the top, space for the date, tester, site address, version (commit) and
+  browser. At the end, the result and who approved it.
+- If a priority 1 step fails, the release isn't approved. Say how to report it.
+- Say which accounts to use and who to ask for the passwords, never the passwords
+  themselves: the repository is public. Use only the PayPal sandbox.
+- Finish by putting the demo data back, such as a product's stock. The shop has
+  no way to delete an order, so test orders stay.
+
+**When it's done,** add it to "Before releasing to a production database", after
+`npm run test:qa`.
+
+### 5. Security review before any release to production
+Review all the code before the first release to production. For later releases,
+review what changed since the last review, and repeat the package and version
+checks in full.
+
+**Check the code against** the latest edition of each:
+
+- [OWASP Top 10](https://owasp.org/www-project-top-ten/) (2025): the most
+  critical web application security risks
+- [OWASP API Security Top 10](https://owasp.org/www-project-api-security/)
+  (2023): risks in insecure APIs
+- [OWASP Data Security Top 10](https://owasp.org/www-project-data-security-top-10/):
+  the most common data security risks. It's an early-stage (incubator) project,
+  so expect it to change
+- [Database Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Database_Security_Cheat_Sheet.html),
+  and the [NoSQL Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/NoSQL_Security_Cheat_Sheet.html)
+  it points to for MongoDB
+
+Look hardest at sign-in and sessions, who can see or change which records, what
+the API returns, prices, stock and payments, image uploads, and search.
+
+**Check the packages and technology:**
+
+- **Security patches:** `npm audit` in the root and in `frontend/`, and GitHub's
+  Dependabot alerts. Include the versions pinned in `overrides`.
+- **Versions:** `npm outdated` in both. `npm audit` only reports known problems, so
+  for each package that is a major version behind (such as Express 4 and React
+  18), check that it still gets security fixes, or upgrade it.
+- **Languages and platforms:** known vulnerabilities and end-of-support dates for
+  Node.js (the version in CI and on Render), MongoDB, Express, React and Vite.
+- **Settings outside the code:** MongoDB Atlas (who can connect, what the app's
+  database user may do, backups), Render, PayPal and GitHub Actions. Turn on
+  GitHub's secret scanning, and check the Git history for secrets.
+
+**Record the result:**
+
+- Add `docs/security-review.md`: the checklist, date, version (commit) and
+  reviewer, so that the next review can repeat it.
+- **Keep weaknesses that aren't fixed yet out of the repository, which is
+  public.** Put them in a private GitHub security advisory until they are.
+- Critical and high findings block the release. Give each of the others a
+  decision: fix it by a date, or accept it and say why.
+- Fix each finding with a test that fails without the fix.
