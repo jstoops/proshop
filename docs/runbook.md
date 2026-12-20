@@ -295,6 +295,7 @@ or account email.
 
 | Date | What | Where | Commit | Who | Result |
 |---|---|---|---|---|---|
+| 2026-12-20 | Turned on malware alerts | GitHub | | maintainer | on |
 | 2026-12-20 | Checked secret scanning, push protection and their alerts; searched the Git history for secrets | GitHub | `0bec425` | maintainer; the search by a Claude Code session | on; no alerts; no secrets in the history |
 | 2026-12-20 | A payment with a PayPal sandbox buyer account | QA site | | maintainer | done |
 | 2026-12-20 | `npm run test:qa` | QA | | maintainer | passed |

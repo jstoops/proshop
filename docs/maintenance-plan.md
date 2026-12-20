@@ -17,6 +17,8 @@ work up in a new session (environment quirks, commands, test helpers), see
 
 - CI (`.github/workflows/ci.yml`) runs the first three on every push and on pull
   requests to `main`, and fails if coverage drops below the minimums.
+- CodeQL (`.github/workflows/codeql.yml`) looks for security problems in the code
+  and the workflows on pull requests to `main`, on pushes to it, and weekly.
 - `npm audit` is clean for both the backend and the frontend (checked 2026-12-20).
 
 ## What was done
