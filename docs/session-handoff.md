@@ -302,6 +302,12 @@ Use these rather than formatting inline, so every page reads the same:
   `backend/tests/loginLimiter.test.js` shows the header to check against: log
   `req.get('x-forwarded-for')` on the sign-in route for one request, as was
   done then.
+- **The server builds its indexes before it starts, and stops if one fails**
+  (`backend/config/db.js`). Each PayPal transaction id may be on one order
+  only (a unique index in `orderModel.js`); the pay route relies on it when
+  two payments arrive at once. Data that breaks an index, such as two orders
+  with the same transaction, stops the server with MongoDB's E11000 error.
+  A new unique index needs a check of each database's data before release.
 - **`helmet` is on version 8**, since 9 needs Node 22. Check which version Render
   runs before upgrading.
 - **pnpm lockfile:** `pnpm-lock.yaml` is v6 format. Regenerate it with
