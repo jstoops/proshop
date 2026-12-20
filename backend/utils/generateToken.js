@@ -1,12 +1,9 @@
 import jwt from 'jsonwebtoken';
 
-// `user` is the signed-in user: the token records their id and sessionVersion
-const generateToken = (res, user) => {
-  const token = jwt.sign(
-    { userId: user._id, session: user.sessionVersion ?? 0 },
-    process.env.JWT_SECRET,
-    { expiresIn: '30d' }
-  );
+const generateToken = (res, userId) => {
+  const token = jwt.sign({ userId }, process.env.JWT_SECRET, {
+    expiresIn: '30d',
+  });
 
   // Set JWT as an HTTP-Only cookie
   res.cookie('jwt', token, {

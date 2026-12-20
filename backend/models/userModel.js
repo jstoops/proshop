@@ -25,13 +25,6 @@ const userSchema = mongoose.Schema(
       required: true,
       default: false,
     },
-    // Each sign-in token records this number. Signing out or changing the
-    // password raises it, which ends every session that has an older one
-    // (see middleware/authMiddleware.js)
-    sessionVersion: {
-      type: Number,
-      default: 0,
-    },
   },
   {
     timestamps: true,
