@@ -4,6 +4,116 @@ Practical notes for picking up the work in [maintenence-plan.md](maintenence-pla
 in a new session. Read the plan first: it has the history, the approach and
 the next steps.
 
+## Open item: email migration on the real database (start here)
+
+#21 made emails case-insensitive: they are stored trimmed and lowercased, and
+sign-in lowercases what is typed. Existing accounts keep whatever case they were
+registered with until the one-off migration runs, and **until then an account
+stored with capitals (`Jane@Example.com`) can't sign in**. The maintainer runs
+the migration and the checks below on their own PC against the real database.
+This cloud session can't reach that database (see "Environment quirks"), so the
+next session's job is to collect the results, check them against "Done when",
+and help with anything left over.
+
+**What the maintainer runs** (from the repo root on the latest `main`, with
+`MONGO_URI` in `.env` pointing at the real database):
+
+1. **Dry run:** `npm run data:lowercase-emails -- --dry-run`. Changes nothing.
+   The report reads:
+
+   ```text
+   Checked 120 users.
+   Would update 3:
+     <id>: "Jane@Example.com" -> "jane@example.com"
+   1 email(s) used by more than one account, left unchanged:
+     sam@example.com: <id> ("Sam@Example.com"), <id> ("sam@example.com")
+   1 account(s) with no usable email, left unchanged:
+     <id>: null
+   ```
+
+   The exit code is 1 if any email is used by more than one account, and 0
+   otherwise (`echo $?` in bash, `$LASTEXITCODE` in PowerShell).
+2. **Real run:** `npm run data:lowercase-emails`. Same report, with
+   `Updated` instead of `Would update`. Accounts in a clash or with no usable
+   email are left unchanged.
+3. **Clashes, if any:** two accounts that differ only by case can't both keep
+   the email, so someone decides which one to keep. Look at which has the
+   orders (`orders.user`) and reviews (`products.reviews.user`). Move those to
+   the account being kept, then delete the other account or give it a
+   different email. The script doesn't do this, so that nothing is merged
+   without a decision. If the maintainer asks, write a one-off script for it
+   in `backend/scripts/` the same way as `lowercaseEmails.js`: a dry run first,
+   with tests.
+4. **Dry run again** until it prints `Would update 0:` with no clash or
+   unusable-email lines, and exits 0.
+5. **Database checks** in `mongosh` (or Compass) against the same database:
+
+   ```js
+   // Emails not stored trimmed and lowercased: expect 0
+   db.users.countDocuments({ $expr: { $ne: ['$email',
+     { $toLower: { $trim: { input: { $ifNull: ['$email', ''] } } } }] } })
+   // Emails shared by more than one account in any case: expect no results
+   db.users.aggregate([
+     { $group: { _id: { $toLower: { $trim: { input: { $ifNull: ['$email', ''] } } } },
+                 n: { $sum: 1 } } },
+     { $match: { n: { $gt: 1 } } }])
+   // The unique index on email is still there: expect email_1 with unique: true
+   db.users.getIndexes()
+   ```
+
+6. **The shop against the real database**, after deploying `main` (or with
+   `npm run dev` pointed at it). The Playwright suite (`npm run test:e2e`)
+   always uses its own in-memory database and fake PayPal: it's safe to run on
+   the PC, but it doesn't touch the real data. These checks do:
+   - **Sign in** to an account whose email was stored with capitals (one from
+     the report), typing it in a different case. It should work.
+   - **Register** with an existing email in a different case. Expect "User
+     already exists".
+   - **Change a profile email** to another account's email in a different
+     case. Expect "Email already in use".
+   - **Place an order** for 2 of a product and note its `countInStock` before
+     and after. It should go down by 2 when the order is placed, and not again
+     when it's paid (PayPal sandbox). Orders placed before #21 were never
+     deducted, and the migration doesn't change stock.
+   - **Two shoppers, last item:** set a product's stock to 1 and place an
+     order for it from two browsers. One succeeds; the other gets "Not enough
+     stock for ...".
+
+**How the next session checks afterwards:**
+
+- `git fetch origin main` and read this section and the plan's "Next steps".
+  Nothing in the code needs to change for the migration.
+- **Ask the maintainer for:**
+  - the dry-run and real-run reports, with exit codes
+  - the final dry run
+  - the three `mongosh` results
+  - how each check in step 6 went
+
+  The reports list customer emails and ids: say that counts, exit codes and
+  redacted lines are enough, and never ask for `MONGO_URI` or other
+  credentials.
+- **If the session is attached to the maintainer's computer** (Remote
+  Control), it can run the dry run and the `mongosh` checks there itself,
+  with their approval. Run the real migration only if they ask for it.
+- **Done when:**
+  - the final dry run says `Would update 0:`, lists no clashes or unusable
+    emails, and exits 0
+  - the first `mongosh` query returns 0 and the second returns nothing
+  - `email_1` is still unique
+  - the sign-in, register and stock checks behaved as described
+
+  Then remove "0. Open" from the plan's next steps and this section, in a
+  docs PR.
+- **If something is off:**
+  - **A user still can't sign in:** run `db.users.find({ email: /^jane/i })`
+    and look for stray spaces or a second account.
+  - **The real run reports an error mid-way:** it is safe to re-run, because
+    updated accounts are already lowercase and are skipped.
+  - **Stock didn't go down:** check the server is running a build from after
+    #21 (`git log -1` on the deployed code).
+  - **Anything else:** write a failing test for it first, as in the plan's
+    "Approach".
+
 ## Workflow the maintainer expects
 
 - **One area per pull request**, on the `claude/...` branch the session is
@@ -11,13 +121,59 @@ the next steps.
   below). The maintainer is the only person managing the repo. They review and
   merge the PRs themselves, and do not want the PRs watched.
 - **Open a PR only when asked.** After finishing an area, push, check CI, report
-  back and ask whether to open the PR.
-- **Two areas finished at once:** the maintainer wants separate PRs. Put the
-  first on its own branch and open the second with that branch as its base
-  (stacked), since both change the coverage minimums. Done with #13 and #14.
-- **After a PR is squash-merged**, restart the branch from `main`. The remote
-  branch is sometimes deleted after merging, and sometimes left holding the old
-  pre-squash commits. Replace it only after checking its content matches `main`:
+  back and ask whether to open the PR. See "Pull requests" below for branches
+  and merging.
+- **Commit messages:** write them to a file and use `git commit -F <file>`.
+  Messages with double quotes break when passed inline.
+- **PR descriptions** cover what changed, the bugs found, how the tests were
+  checked against the old code, behaviour changes and coverage. Each area so
+  far raised the coverage minimums.
+
+## Pull requests: squash-merge, then delete the branch
+
+The maintainer merges with **Squash and merge** and deletes the branch, so
+`main` gets one commit per PR and no leftover branches. Turning on
+"Automatically delete head branches" (repository Settings → General → Pull
+Requests) does the deleting. Work so that this never causes conflicts:
+
+- **One branch per PR, cut from the latest `main`:** `claude/<topic>-<unique
+  suffix>`. The session's own branch can carry the first one. Push the
+  branch, check CI, report, and open the PR only when asked.
+- **Prefer one open PR at a time.** If the next area doesn't depend on the
+  open PR, base it on `main` as well, and the PRs can merge in any order.
+- **Stack only when the next area builds on the unmerged one** (for example,
+  both change the coverage minimums or the same files). Base the second PR on
+  the first PR's branch. When the first is squash-merged and its branch
+  deleted, GitHub moves the second PR to `main`. That PR then shows
+  conflicts, because it still carries the first PR's original commits, which
+  `main` has as one squashed commit with the same content. Fix it by merging
+  `main` in, never by rebasing or force-pushing an open PR:
+
+  ```bash
+  B=claude/<second PR's branch>
+  git fetch -q origin main $B
+  git diff --quiet origin/main <first PR's last commit> && echo "main == first PR"
+  git checkout -q -B fix origin/$B
+  git merge --no-edit origin/main     # conflicts are expected here
+  # main holds exactly what this branch was built on, so every conflict
+  # resolves to this branch's version
+  git checkout --ours -- . && git add -A
+  git diff --cached --quiet origin/$B && echo "same content as before: safe"
+  git commit -F <message file> && git push origin fix:$B
+  ```
+
+  Only take `--ours` everywhere when the first check printed `main == first
+  PR`. If `main` has other changes too, resolve those files by hand. Once
+  merged, the merge commit disappears into the squash, so `main` stays one
+  commit per PR. Do this after each merge in a stack (#19–#21 were updated
+  this way).
+- **A PR that deletes files** (such as #22) conflicts with any open PR that
+  changed them. Resolve those conflicts by keeping the deletion
+  (`git rm -r --cached <path>`).
+- **After the last PR is merged**, restart the session branch from `main`.
+  The remote branch is sometimes deleted after merging, and sometimes left
+  holding the old pre-squash commits. Replace it only after checking that its
+  content matches `main`:
 
   ```bash
   B=claude/<session branch>
@@ -31,14 +187,12 @@ the next steps.
   fi
   ```
 
-- **Commit messages:** write them to a file and use `git commit -F <file>`.
-  Messages with double quotes break when passed inline.
-- **PR descriptions** cover what changed, the bugs found, how the tests were
-  checked against the old code, behaviour changes and coverage. Each area so
-  far raised the coverage minimums.
-
 ## Environment quirks (cloud session)
 
+- **The maintainer's database can't be reached from here** (the network
+  allows only listed hosts, and its credentials must never be pasted into the
+  chat). Anything against real data is run by the maintainer, or on their
+  computer if the session is attached to it.
 - **MongoDB can't run here.** `mongodb-memory-server` downloads its binary from
   `fastdl.mongodb.org`, which the network blocks, and running a downloaded
   mongod binary is not allowed. The 49+ backend tests that need a database are
@@ -47,9 +201,10 @@ the next steps.
 - **Use CI to run database tests.** Push, wait for the run, then read the log:
 
   ```bash
-  sha=$(git rev-parse --short=7 HEAD)
-  rid=$(gh api "repos/jstoops/proshop/actions/runs?branch=$B&per_page=5" \
-    --jq "[.workflow_runs[] | select(.head_sha|startswith(\"$sha\"))][0].id")
+  # Look the run up by commit: filtering by branch misses runs on other
+  # branches (a PR's own branch) and waits for ever
+  rid=$(gh api "repos/jstoops/proshop/actions/runs?head_sha=$(git rev-parse HEAD)" \
+    --jq '.workflow_runs[0].id')
   gh api repos/jstoops/proshop/actions/runs/$rid --jq '.status+" "+(.conclusion//"")'
   gh api repos/jstoops/proshop/actions/runs/$rid/jobs --jq '.jobs[] | .name+": "+.conclusion+" "+(.id|tostring)'
   gh api repos/jstoops/proshop/actions/jobs/<job id>/logs | grep -E "# (tests|pass|fail)|all files|not ok"
