@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { HelmetProvider } from 'react-helmet-async';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { Provider } from 'react-redux';
 import AdminRoute from './AdminRoute';
 import CheckoutSteps from './CheckoutSteps';
@@ -212,6 +212,14 @@ describe('Paginate', () => {
     );
   });
 
+  test('encodes the search keyword in the link', () => {
+    renderPaginate({ pages: 2, page: 1, keyword: 'usb c/hdmi #2' });
+    expect(screen.getByRole('link', { name: '2' })).toHaveAttribute(
+      'href',
+      '/search/usb%20c%2Fhdmi%20%232/page/2'
+    );
+  });
+
   test('links admins to the product list pages', () => {
     renderPaginate({ pages: 2, page: 1, isAdmin: true, keyword: 'ignored' });
     expect(screen.getByRole('link', { name: '2' })).toHaveAttribute(
@@ -298,6 +306,29 @@ describe('SearchBox', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Search' }));
 
     expect(screen.getByTestId('loc')).toHaveTextContent('/search/phone');
+  });
+
+  test('searches for words with spaces or slashes as typed', () => {
+    function Keyword() {
+      const { keyword } = useParams();
+      return <div data-testid="keyword">{keyword}</div>;
+    }
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <Routes>
+          <Route path="/" element={<SearchBox />} />
+          <Route path="/search/:keyword" element={<Keyword />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    fireEvent.change(screen.getByPlaceholderText('Search Products...'), {
+      target: { value: 'usb c/hdmi' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }));
+
+    // Reaches the search page with the whole keyword
+    expect(screen.getByTestId('keyword')).toHaveTextContent('usb c/hdmi');
   });
 
   test('returns home when the search is blank', () => {

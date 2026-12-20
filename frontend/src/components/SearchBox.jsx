@@ -14,7 +14,8 @@ const SearchBox = () => {
     e.preventDefault();
     const trimmed = keyword.trim();
     if (trimmed) {
-      navigate(`/search/${trimmed}`);
+      // One path segment, however the keyword is written
+      navigate(`/search/${encodeURIComponent(trimmed)}`);
       setKeyword('');
     } else {
       navigate('/');

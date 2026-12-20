@@ -10,7 +10,7 @@ next. For the practical details needed to pick the work up in a new session
 | | Tests | Coverage (lines / branches / functions) | CI minimum |
 |---|---|---|---|
 | Backend (`node --test`) | 134 | 99.3% / 96.6% / 100% | 99 / 96 / 100 |
-| Frontend (Vitest, Vite) | 221 | 97.7% / 97.4% / 96.1% | 97 / 97 / 96 (statements 97), plus ESLint |
+| Frontend (Vitest, Vite) | 226 | 97.7% / 97.4% / 96.1% | 97 / 97 / 96 (statements 97), plus ESLint |
 | Browser (Playwright) | 1 | full purchase, from browsing to paid | must pass |
 
 - CI (`.github/workflows/ci.yml`) runs all three on every push and on pull
@@ -38,6 +38,7 @@ Each line is one merged pull request.
 | #16 | Browser test | A Playwright test of a full purchase (register at checkout → shipping → place order → pay), against the built app, an in-memory MongoDB and a fake PayPal. Fixed the frontend build failing with `CI=true` (unused import) and the MongoDB binary cache in CI, which had never been saved. |
 | #17 | Vite | Moved the frontend from react-scripts (unmaintained) to Vite and Vitest, clearing the last `npm audit` finding and the dev-server `allowedHosts` error. Added ESLint 10 (with `@eslint-react` and the hooks rules) as a CI step, since Vite doesn't lint; order item lists now use a stable `key`. Removed an invalid Bootstrap 5.3.0-alpha1 CSS rule that browsers ignored and Vite's minifier rejects. |
 | #18 | Formatting | Shared helpers for dates (`formatDate`, e.g. "May 1, 2024"), money (`formatPrice`, always with cents: "$27.00", "$1,234.50") and API errors (`errorMessage`: the server's message, or a readable one for a network failure or a non-JSON answer instead of "TypeError: Failed to fetch"), used on every page. |
+| #19 | Page links | Page links (home, search results, admin product list) are router links, so changing page no longer reloads the app. Search keywords are encoded in the search box and page links: a search for `usb c/hdmi` used to reach no page. |
 
 ## Approach
 
@@ -81,9 +82,6 @@ In rough priority order:
 - **Stock is never decremented** when an order is placed or paid, so the stock
   check added in #6 compares against the figure set by hand. Decide whether
   stock should go down on payment.
-- **Page links reload the app.** `Paginate` uses plain `href`s rather than
-  router links, so changing page (home and admin product list) reloads
-  everything. Use `Link` (`as={Link}` on `Pagination.Item`).
 - **Emails are case-sensitive.** `Jane@example.com` and `jane@example.com` can
   be two accounts, and signing in needs the exact case used at registration.
   Consider `lowercase: true, trim: true` on `User.email` (existing data would
