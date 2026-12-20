@@ -1688,6 +1688,22 @@ describe('HTTP API', () => {
         assert.equal(res.body.paymentResult.email_address, undefined);
       });
 
+      it('refuses a transaction that another order recorded while this one was checked', async (t) => {
+        const { agent, orderId } = await unpaidOrder();
+        mockPayPal(t, { orderId });
+        // The unique index on paymentResult.id refuses the save
+        t.mock.method(Order, 'findOneAndUpdate', async () => {
+          throw Object.assign(new Error('E11000 duplicate key error'), {
+            code: 11000,
+          });
+        });
+
+        const res = await agent.put(`/api/orders/${orderId}/pay`).send(paypalBody());
+
+        assert.equal(res.status, 400);
+        assert.equal(res.body.message, 'Transaction has been used before');
+      });
+
       it('reports a database failure while saving the payment', async (t) => {
         const { agent, orderId } = await unpaidOrder();
         mockPayPal(t, { orderId });

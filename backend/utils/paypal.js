@@ -64,7 +64,7 @@ export async function checkIfNewTransaction(orderModel, paypalTransactionId) {
  * @see {@link https://developer.paypal.com/docs/api/orders/v2/#orders_get}
  *
  * @param {string} paypalTransactionId - The PayPal transaction ID to be verified.
- * @returns {Promise<Object>} An object with properties 'verified' indicating if the payment is completed, 'value' indicating the payment amount, and 'currency' its currency code.
+ * @returns {Promise<Object>} An object with properties 'verified' indicating if the payment is completed, 'value' indicating the payment amount, 'currency' its currency code, and 'orderId' the shop's order it was made for (the purchase unit's custom_id, set by the order page).
  * @throws {Error} If the request is not successful.
  *
  */
@@ -82,10 +82,12 @@ export async function verifyPayPalPayment(paypalTransactionId) {
   if (!paypalResponse.ok) throw new Error('Failed to verify payment');
 
   const paypalData = await paypalResponse.json();
-  const amount = paypalData.purchase_units?.[0]?.amount ?? {};
+  const unit = paypalData.purchase_units?.[0] ?? {};
+  const amount = unit.amount ?? {};
   return {
     verified: paypalData.status === 'COMPLETED',
     value: amount.value,
     currency: amount.currency_code,
+    orderId: unit.custom_id,
   };
 }
