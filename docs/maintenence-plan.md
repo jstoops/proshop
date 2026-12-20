@@ -10,7 +10,7 @@ next. For the practical details needed to pick the work up in a new session
 | | Tests | Coverage (lines / branches / functions) | CI minimum |
 |---|---|---|---|
 | Backend (`node --test`) | 134 | 99.3% / 96.6% / 100% | 99 / 96 / 100 |
-| Frontend (Vitest, Vite) | 209 | 97.6% / 93.0% / 96.0% | 97 / 92 / 96 (statements 97), plus ESLint |
+| Frontend (Vitest, Vite) | 221 | 97.7% / 97.4% / 96.1% | 97 / 97 / 96 (statements 97), plus ESLint |
 | Browser (Playwright) | 1 | full purchase, from browsing to paid | must pass |
 
 - CI (`.github/workflows/ci.yml`) runs all three on every push and on pull
@@ -37,6 +37,7 @@ Each line is one merged pull request.
 | #15 | Duplicate emails | Changing an email to one already in use (profile or admin user edit) returned a 500 with the raw database message. The error handler now maps MongoDB's duplicate key error (code 11000) to 400 "Email already in use". |
 | #16 | Browser test | A Playwright test of a full purchase (register at checkout → shipping → place order → pay), against the built app, an in-memory MongoDB and a fake PayPal. Fixed the frontend build failing with `CI=true` (unused import) and the MongoDB binary cache in CI, which had never been saved. |
 | #17 | Vite | Moved the frontend from react-scripts (unmaintained) to Vite and Vitest, clearing the last `npm audit` finding and the dev-server `allowedHosts` error. Added ESLint 10 (with `@eslint-react` and the hooks rules) as a CI step, since Vite doesn't lint; order item lists now use a stable `key`. Removed an invalid Bootstrap 5.3.0-alpha1 CSS rule that browsers ignored and Vite's minifier rejects. |
+| #18 | Formatting | Shared helpers for dates (`formatDate`, e.g. "May 1, 2024"), money (`formatPrice`, always with cents: "$27.00", "$1,234.50") and API errors (`errorMessage`: the server's message, or a readable one for a network failure or a non-JSON answer instead of "TypeError: Failed to fetch"), used on every page. |
 
 ## Approach
 
@@ -69,7 +70,7 @@ Principles behind the fixes:
 - **Return 4xx for the client's mistakes** and 5xx only for the server's.
   Model validation errors map to 400.
 - **Pages must not crash on a network failure.** Read errors as
-  `err?.data?.message || err.error`, and `.unwrap()` every mutation whose
+  `errorMessage(err)` (`utils/errorMessage.js`), and `.unwrap()` every mutation whose
   failure must be reported.
 
 ## Next steps
@@ -80,11 +81,6 @@ In rough priority order:
 - **Stock is never decremented** when an order is placed or paid, so the stock
   check added in #6 compares against the figure set by hand. Decide whether
   stock should go down on payment.
-- **Date formats differ between pages.** The profile, admin order list and
-  reviews show `2024-05-01` (a UTC date cut from the timestamp), while the order
-  page uses `formatDateTime`. Consider using `utils/formatDate.js` everywhere.
-- **Network errors show a technical message.** A network failure shows
-  `TypeError: Failed to fetch`; a friendlier message could be shared across pages.
 - **Page links reload the app.** `Paginate` uses plain `href`s rather than
   router links, so changing page (home and admin product list) reloads
   everything. Use `Link` (`as={Link}` on `Pagination.Item`).
@@ -92,9 +88,6 @@ In rough priority order:
   be two accounts, and signing in needs the exact case used at registration.
   Consider `lowercase: true, trim: true` on `User.email` (existing data would
   need a one-off migration and a duplicate check).
-- **Order page amounts aren't formatted.** The order summary shows `$0` and
-  `$27` for shipping and tax (raw numbers), while the place order page shows
-  `$0.00` and `$27.00`. Format them as the profile page does since #14.
 - **Effects that copy fetched data into form state.** The profile, product
   edit and user edit pages fill their forms with `setState` inside
   `useEffect`. Newer React lint rules flag this

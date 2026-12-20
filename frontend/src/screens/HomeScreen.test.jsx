@@ -4,6 +4,7 @@ import { Provider } from 'react-redux';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { LocationDisplay, makeStore, mockApi } from '../testUtils';
 import HomeScreen from './HomeScreen';
+import { NETWORK_ERROR_MESSAGE } from '../utils/errorMessage';
 
 function makeProduct(n, overrides = {}) {
   return {
@@ -255,7 +256,7 @@ describe('HomeScreen errors', () => {
     });
     renderHome('/search/phone');
 
-    expect(await screen.findByText(/Failed to fetch/)).toBeInTheDocument();
+    expect(await screen.findByText(NETWORK_ERROR_MESSAGE)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Go Back' })).toBeInTheDocument();
   });
 });

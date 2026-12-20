@@ -137,6 +137,17 @@ Coverage minimums are in two places: `frontend/vite.config.js`
 - **Lint runs as its own CI step** (`npm run lint` in `frontend/`). Vite
   doesn't lint while building, as react-scripts did.
 
+## Display helpers (`frontend/src/utils`)
+
+Use these rather than formatting inline, so every page reads the same:
+- `formatDate` ("May 1, 2024") and `formatDateTime` ("May 1, 2024, 10:00 AM"),
+  in the viewer's time zone.
+- `formatPrice` ("$27.00", "$1,234.50"), for numbers and the cart's numeric
+  strings.
+- `errorMessage(err)` for any failed API request: the server's message, or a
+  readable one for a network failure (`NETWORK_ERROR_MESSAGE`, which tests
+  assert on) or a non-JSON answer.
+
 ## Gotchas found along the way
 
 - **`findByText` can match an input's own text.** After typing into a

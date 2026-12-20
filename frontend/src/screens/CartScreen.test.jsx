@@ -60,8 +60,8 @@ describe('CartScreen', () => {
       'href',
       '/product/p1'
     );
-    expect(screen.getByText('$100')).toBeInTheDocument();
-    expect(screen.getByText('$100.00')).toBeInTheDocument();
+    // The unit price and the subtotal
+    expect(screen.getAllByText('$100.00')).toHaveLength(2);
 
     fireEvent.change(screen.getByRole('combobox'), { target: { value: '2' } });
 

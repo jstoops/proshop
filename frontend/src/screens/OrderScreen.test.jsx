@@ -5,6 +5,7 @@ import { toast } from 'react-toastify';
 import { makeStore, mockApi } from '../testUtils';
 import { formatDateTime } from '../utils/formatDate';
 import OrderScreen from './OrderScreen';
+import { NETWORK_ERROR_MESSAGE } from '../utils/errorMessage';
 
 vi.mock('react-toastify', () => ({
   toast: { error: vi.fn(), success: vi.fn() },
@@ -149,12 +150,13 @@ describe('OrderScreen details', () => {
     expect(screen.getByText('PayPal')).toBeInTheDocument();
 
     expect(screen.getByRole('link', { name: 'Phone' })).toHaveAttribute('href', '/product/p1');
-    expect(screen.getByText('2 x $40 = $80.00')).toBeInTheDocument();
+    expect(screen.getByText('2 x $40.00 = $80.00')).toBeInTheDocument();
     // 7 x 1.15 is 8.049999999999999 in floating point
     expect(screen.getByText('7 x $1.15 = $8.05')).toBeInTheDocument();
 
     expect(screen.getByText('$88.05')).toBeInTheDocument();
-    expect(screen.getByText('$10')).toBeInTheDocument();
+    // Whole amounts show cents too, as on the place order page
+    expect(screen.getByText('$10.00')).toBeInTheDocument();
     expect(screen.getByText('$13.21')).toBeInTheDocument();
     expect(screen.getByText('$111.26')).toBeInTheDocument();
   });
@@ -215,7 +217,7 @@ describe('OrderScreen details', () => {
     }));
     renderOrder();
 
-    expect(await screen.findByText(/Failed to fetch/)).toBeInTheDocument();
+    expect(await screen.findByText(NETWORK_ERROR_MESSAGE)).toBeInTheDocument();
   });
 });
 

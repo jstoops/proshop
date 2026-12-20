@@ -27,7 +27,7 @@ export default defineConfig({
       exclude: ['src/**/*.test.{js,jsx}', 'src/setupTests.js', 'src/testUtils.jsx'],
       thresholds: {
         statements: 97,
-        branches: 92,
+        branches: 97,
         functions: 96,
         lines: 97,
       },

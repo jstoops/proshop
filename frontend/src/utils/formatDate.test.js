@@ -1,4 +1,4 @@
-import { formatDateTime } from './formatDate';
+import { formatDate, formatDateTime } from './formatDate';
 
 describe('formatDateTime', () => {
   test('shows the date and time in a readable form', () => {
@@ -25,6 +25,25 @@ describe('formatDateTime', () => {
   test('returns an empty string instead of "Invalid Date"', () => {
     for (const value of [undefined, null, '', 'not a date']) {
       expect(formatDateTime(value)).toBe('');
+    }
+  });
+});
+
+describe('formatDate', () => {
+  test('shows the date without the time', () => {
+    expect(formatDate('2024-05-01T10:00:00.000Z', { timeZone: 'UTC' })).toBe('May 1, 2024');
+  });
+
+  test("uses the viewer's time zone, which can change the day", () => {
+    // 01:00 UTC on May 1 is still April 30 in New York
+    expect(formatDate('2024-05-01T01:00:00.000Z', { timeZone: 'America/New_York' })).toBe(
+      'Apr 30, 2024'
+    );
+  });
+
+  test('returns an empty string instead of "Invalid Date"', () => {
+    for (const value of [undefined, null, '', 'not a date']) {
+      expect(formatDate(value)).toBe('');
     }
   });
 });

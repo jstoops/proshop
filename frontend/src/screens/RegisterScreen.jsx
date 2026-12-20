@@ -9,6 +9,7 @@ import { useRegisterMutation } from '../slices/usersApiSlice';
 import { setCredentials } from '../slices/authSlice';
 import { toast } from 'react-toastify';
 import { safeRedirect } from '../utils/safeRedirect';
+import { errorMessage } from '../utils/errorMessage';
 
 const RegisterScreen = () => {
   const [name, setName] = useState('');
@@ -44,7 +45,7 @@ const RegisterScreen = () => {
         dispatch(setCredentials({ ...res }));
         navigate(redirect);
       } catch (err) {
-        toast.error(err?.data?.message || err.error);
+        toast.error(errorMessage(err));
       }
     }
   };

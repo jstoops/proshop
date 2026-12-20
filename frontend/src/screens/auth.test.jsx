@@ -5,6 +5,7 @@ import { toast } from 'react-toastify';
 import { LocationDisplay, makeStore, mockApi } from '../testUtils';
 import LoginScreen from './LoginScreen';
 import RegisterScreen from './RegisterScreen';
+import { NETWORK_ERROR_MESSAGE } from '../utils/errorMessage';
 
 vi.mock('react-toastify', () => ({
   toast: { error: vi.fn(), success: vi.fn() },
@@ -126,7 +127,7 @@ describe('LoginScreen', () => {
     signIn();
 
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
-    expect(toast.error.mock.calls[0][0]).toMatch(/Failed to fetch/);
+    expect(toast.error.mock.calls[0][0]).toBe(NETWORK_ERROR_MESSAGE);
     expect(location()).toBe('/login');
   });
 

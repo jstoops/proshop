@@ -44,7 +44,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>14/14</span>
+                <span class='fraction'>10/10</span>
             </div>
         
             
@@ -235,7 +235,9 @@
 <a name='L157'></a><a href='#L157'>157</a>
 <a name='L158'></a><a href='#L158'>158</a>
 <a name='L159'></a><a href='#L159'>159</a>
-<a name='L160'></a><a href='#L160'>160</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L160'></a><a href='#L160'>160</a>
+<a name='L161'></a><a href='#L161'>161</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -394,7 +396,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import React, { useEffect } from 'react';
+<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { Button, Row, Col, ListGroup, Image, Card } from 'react-bootstrap';
@@ -404,7 +406,8 @@ import CheckoutSteps from '../components/CheckoutSteps';
 import Loader from '../components/Loader';
 import { useCreateOrderMutation } from '../slices/ordersApiSlice';
 import { clearCartItems } from '../slices/cartSlice';
-import { addDecimals } from '../utils/cartUtils';
+import { errorMessage } from '../utils/errorMessage';
+import { formatPrice } from '../utils/formatPrice';
 &nbsp;
 const PlaceOrderScreen = () =&gt; {
   const navigate = useNavigate();
@@ -436,7 +439,7 @@ const PlaceOrderScreen = () =&gt; {
       dispatch(clearCartItems());
       navigate(`/order/${res._id}`);
     } catch (err) {
-      toast.error(err?.data?.message || err.error);
+      toast.error(errorMessage(err));
     }
   };
 &nbsp;
@@ -468,8 +471,8 @@ const PlaceOrderScreen = () =&gt; {
                 &lt;Message&gt;Your cart is empty&lt;/Message&gt;
               ) : (
                 &lt;ListGroup variant='flush'&gt;
-                  {cart.cartItems.map((item, index) =&gt; (
-                    &lt;ListGroup.Item key={index}&gt;
+                  {cart.cartItems.map((item) =&gt; (
+                    &lt;ListGroup.Item key={item._id}&gt;
                       &lt;Row&gt;
                         &lt;Col md={1}&gt;
                           &lt;Image
@@ -485,8 +488,8 @@ const PlaceOrderScreen = () =&gt; {
                           &lt;/Link&gt;
                         &lt;/Col&gt;
                         &lt;Col md={4}&gt;
-                          {item.qty} x ${item.price} = $
-                          {addDecimals(item.qty * item.price)}
+                          {item.qty} x {formatPrice(item.price)} ={' '}
+                          {formatPrice(item.qty * item.price)}
                         &lt;/Col&gt;
                       &lt;/Row&gt;
                     &lt;/ListGroup.Item&gt;
@@ -505,31 +508,31 @@ const PlaceOrderScreen = () =&gt; {
               &lt;ListGroup.Item&gt;
                 &lt;Row&gt;
                   &lt;Col&gt;Items&lt;/Col&gt;
-                  &lt;Col&gt;${cart.itemsPrice}&lt;/Col&gt;
+                  &lt;Col&gt;{formatPrice(cart.itemsPrice)}&lt;/Col&gt;
                 &lt;/Row&gt;
               &lt;/ListGroup.Item&gt;
               &lt;ListGroup.Item&gt;
                 &lt;Row&gt;
                   &lt;Col&gt;Shipping&lt;/Col&gt;
-                  &lt;Col&gt;${cart.shippingPrice}&lt;/Col&gt;
+                  &lt;Col&gt;{formatPrice(cart.shippingPrice)}&lt;/Col&gt;
                 &lt;/Row&gt;
               &lt;/ListGroup.Item&gt;
               &lt;ListGroup.Item&gt;
                 &lt;Row&gt;
                   &lt;Col&gt;Tax&lt;/Col&gt;
-                  &lt;Col&gt;${cart.taxPrice}&lt;/Col&gt;
+                  &lt;Col&gt;{formatPrice(cart.taxPrice)}&lt;/Col&gt;
                 &lt;/Row&gt;
               &lt;/ListGroup.Item&gt;
               &lt;ListGroup.Item&gt;
                 &lt;Row&gt;
                   &lt;Col&gt;Total&lt;/Col&gt;
-                  &lt;Col&gt;${cart.totalPrice}&lt;/Col&gt;
+                  &lt;Col&gt;{formatPrice(cart.totalPrice)}&lt;/Col&gt;
                 &lt;/Row&gt;
               &lt;/ListGroup.Item&gt;
               &lt;ListGroup.Item&gt;
                 {error &amp;&amp; (
                   &lt;Message variant='danger'&gt;
-                    {error?.data?.message || error.error}
+                    {errorMessage(error)}
                   &lt;/Message&gt;
                 )}
               &lt;/ListGroup.Item&gt;
@@ -560,7 +563,7 @@ export default PlaceOrderScreen;
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-19T22:17:42.511Z
+                at 2026-12-19T23:17:26.525Z
             </div>
         <script src="../../prettify.js"></script>
         <script src="../../sorter.js"></script>

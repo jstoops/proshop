@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import ProductCarousel from './ProductCarousel';
+import { NETWORK_ERROR_MESSAGE } from '../utils/errorMessage';
 import { useGetTopProductsQuery } from '../slices/productsApiSlice';
 
 vi.mock('../slices/productsApiSlice', () => ({
@@ -33,10 +34,10 @@ describe('ProductCarousel', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Could not load products');
   });
 
-  test('falls back to the error string when the server sent no message', () => {
+  test('shows a readable message, not the technical one, when the server cannot be reached', () => {
     useGetTopProductsQuery.mockReturnValue({
       isLoading: false,
-      error: { error: 'Network down' },
+      error: { status: 'FETCH_ERROR', error: 'TypeError: Failed to fetch' },
     });
 
     render(
@@ -45,7 +46,7 @@ describe('ProductCarousel', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Network down');
+    expect(screen.getByRole('alert')).toHaveTextContent(NETWORK_ERROR_MESSAGE);
   });
 
   test('links each top product to its page', () => {

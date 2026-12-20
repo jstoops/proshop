@@ -8,6 +8,7 @@ import {
 } from '../../slices/usersApiSlice';
 import { toast } from 'react-toastify';
 import { Link } from 'react-router-dom';
+import { errorMessage } from '../../utils/errorMessage';
 
 const UserListScreen = () => {
   const { data: users, refetch, isLoading, error } = useGetUsersQuery();
@@ -21,7 +22,7 @@ const UserListScreen = () => {
         toast.success('User deleted');
         refetch();
       } catch (err) {
-        toast.error(err?.data?.message || err.error);
+        toast.error(errorMessage(err));
       }
     }
   };
@@ -33,7 +34,7 @@ const UserListScreen = () => {
         <Loader />
       ) : error ? (
         <Message variant='danger'>
-          {error?.data?.message || error.error}
+          {errorMessage(error)}
         </Message>
       ) : (
         <Table striped bordered hover responsive className='table-sm'>

@@ -22,6 +22,9 @@ import Message from '../components/Message';
 import Meta from '../components/Meta';
 import { addToCart } from '../slices/cartSlice';
 import { loginUrl } from '../utils/safeRedirect';
+import { errorMessage } from '../utils/errorMessage';
+import { formatPrice } from '../utils/formatPrice';
+import { formatDate } from '../utils/formatDate';
 
 const ProductScreen = () => {
   const { id: productId } = useParams();
@@ -65,7 +68,7 @@ const ProductScreen = () => {
       setComment('');
       toast.success('Review created successfully');
     } catch (err) {
-      toast.error(err?.data?.message || err.error);
+      toast.error(errorMessage(err));
     }
   };
 
@@ -78,7 +81,7 @@ const ProductScreen = () => {
         <Loader />
       ) : error ? (
         <Message variant='danger'>
-          {error?.data?.message || error.error}
+          {errorMessage(error)}
         </Message>
       ) : (
         <>
@@ -98,7 +101,7 @@ const ProductScreen = () => {
                     text={`${product.numReviews} reviews`}
                   />
                 </ListGroup.Item>
-                <ListGroup.Item>Price: ${product.price}</ListGroup.Item>
+                <ListGroup.Item>Price: {formatPrice(product.price)}</ListGroup.Item>
                 <ListGroup.Item>
                   Description: {product.description}
                 </ListGroup.Item>
@@ -111,7 +114,7 @@ const ProductScreen = () => {
                     <Row>
                       <Col>Price:</Col>
                       <Col>
-                        <strong>${product.price}</strong>
+                        <strong>{formatPrice(product.price)}</strong>
                       </Col>
                     </Row>
                   </ListGroup.Item>
@@ -171,7 +174,7 @@ const ProductScreen = () => {
                   <ListGroup.Item key={review._id}>
                     <strong>{review.name}</strong>
                     <Rating value={review.rating} />
-                    <p>{review.createdAt.substring(0, 10)}</p>
+                    <p>{formatDate(review.createdAt)}</p>
                     <p>{review.comment}</p>
                   </ListGroup.Item>
                 ))}

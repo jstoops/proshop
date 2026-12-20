@@ -263,8 +263,8 @@ describe('PlaceOrderScreen', () => {
       'href',
       '/product/p1'
     );
-    expect(screen.getByText('2 x $40 = $80.00')).toBeInTheDocument();
-    expect(screen.getByText('1 x $15.5 = $15.50')).toBeInTheDocument();
+    expect(screen.getByText('2 x $40.00 = $80.00')).toBeInTheDocument();
+    expect(screen.getByText('1 x $15.50 = $15.50')).toBeInTheDocument();
     expect(screen.getByText('$95.50')).toBeInTheDocument();
     expect(screen.getByText('$10.00')).toBeInTheDocument();
     expect(screen.getByText('$14.33')).toBeInTheDocument();

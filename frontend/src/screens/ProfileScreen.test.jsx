@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { LocationDisplay, makeStore, mockApi } from '../testUtils';
 import ProfileScreen from './ProfileScreen';
+import { NETWORK_ERROR_MESSAGE } from '../utils/errorMessage';
 
 vi.mock('react-toastify', () => ({
   toast: { error: vi.fn(), success: vi.fn() },
@@ -226,7 +227,7 @@ describe('ProfileScreen update', () => {
     update();
 
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/Failed to fetch/))
+      expect(toast.error).toHaveBeenCalledWith(NETWORK_ERROR_MESSAGE)
     );
     expect(toast.success).not.toHaveBeenCalled();
   });
@@ -238,15 +239,15 @@ describe('ProfileScreen orders', () => {
     renderProfile();
 
     const unpaidRow = (await screen.findByText('o1')).closest('tr');
-    expect(within(unpaidRow).getByText('2024-05-01')).toBeInTheDocument();
+    expect(within(unpaidRow).getByText('May 1, 2024')).toBeInTheDocument();
     expect(within(unpaidRow).getByText('$109.90')).toBeInTheDocument();
     expect(within(unpaidRow).getByTitle('Not paid')).toBeInTheDocument();
     expect(within(unpaidRow).getByTitle('Not delivered')).toBeInTheDocument();
 
     const deliveredRow = screen.getByText('o2').closest('tr');
     expect(within(deliveredRow).getByText('$25.00')).toBeInTheDocument();
-    expect(within(deliveredRow).getByText('2024-04-02')).toBeInTheDocument();
-    expect(within(deliveredRow).getByText('2024-04-05')).toBeInTheDocument();
+    expect(within(deliveredRow).getByText('Apr 2, 2024')).toBeInTheDocument();
+    expect(within(deliveredRow).getByText('Apr 5, 2024')).toBeInTheDocument();
     expect(within(deliveredRow).queryByTitle('Not paid')).not.toBeInTheDocument();
   });
 
@@ -285,6 +286,6 @@ describe('ProfileScreen orders', () => {
     });
     renderProfile();
 
-    expect(await screen.findByText(/Failed to fetch/)).toBeInTheDocument();
+    expect(await screen.findByText(NETWORK_ERROR_MESSAGE)).toBeInTheDocument();
   });
 });
