@@ -143,6 +143,8 @@ be several later, all running this codebase):
    for real. A clean result on one database says nothing about the others. Write
    migrations like `backend/scripts/lowercaseEmails.js`: a `--dry-run` option, a
    report of what would change, safe to run again, and with tests.
+4. The security review has been done for the release (see "Security review before
+   any release to production" below), and nothing critical or high is open.
 
 No migration is waiting. The email one (#21) is finished: the QA database, the
 only one with data from before #21, had nothing to change (checked 2026-12-19),
@@ -239,3 +241,47 @@ one sitting, and doesn't repeat every case the automated tests cover.
 
 **When it's done,** add it to "Before releasing to a production database", after
 `npm run test:qa`.
+
+### 5. Security review before any release to production
+Review all the code before the first release to production. For later releases,
+review what changed since the last review, and repeat the package and version
+checks in full.
+
+**Check the code against** the latest edition of each:
+
+- [OWASP Top 10](https://owasp.org/www-project-top-ten/) (2025): the most
+  critical web application security risks
+- [OWASP API Security Top 10](https://owasp.org/www-project-api-security/)
+  (2023): risks in insecure APIs
+- [OWASP Data Security Top 10](https://owasp.org/www-project-data-security-top-10/):
+  the most common data security risks. It's an early-stage (incubator) project,
+  so expect it to change
+- [Database Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Database_Security_Cheat_Sheet.html),
+  and the [NoSQL Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/NoSQL_Security_Cheat_Sheet.html)
+  it points to for MongoDB
+
+Look hardest at sign-in and sessions, who can see or change which records, what
+the API returns, prices, stock and payments, image uploads, and search.
+
+**Check the packages and technology:**
+
+- **Security patches:** `npm audit` in the root and in `frontend/`, and GitHub's
+  Dependabot alerts. Include the versions pinned in `overrides`.
+- **Versions:** `npm outdated` in both. `npm audit` only reports known problems, so
+  for each package that is a major version behind (such as Express 4 and React
+  18), check that it still gets security fixes, or upgrade it.
+- **Languages and platforms:** known vulnerabilities and end-of-support dates for
+  Node.js (the version in CI and on Render), MongoDB, Express, React and Vite.
+- **Settings outside the code:** MongoDB Atlas (who can connect, what the app's
+  database user may do, backups), Render, PayPal and GitHub Actions. Turn on
+  GitHub's secret scanning, and check the Git history for secrets.
+
+**Record the result:**
+
+- Add `docs/security-review.md`: the checklist, date, version (commit) and
+  reviewer, so that the next review can repeat it.
+- **Keep weaknesses that aren't fixed yet out of the repository, which is
+  public.** Put them in a private GitHub security advisory until they are.
+- Critical and high findings block the release. Give each of the others a
+  decision: fix it by a date, or accept it and say why.
+- Fix each finding with a test that fails without the fix.
