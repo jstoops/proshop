@@ -375,8 +375,11 @@ one sitting, and doesn't repeat every case the automated tests cover.
 
 ### 5. Finish the first security review
 Follow "Security review before any release to production" above, for all the
-code, and record it in `docs/security-review.md`. Findings fixed so far: sign-in
-limited per visitor (#31), and payments that could pay for more than one order
-(#32) or the wrong order (#33), and email or password changes without the
-current password (#34), sessions that sign-out didn't end (#35), 
-passwords with no rules (#36), and text with no length limits (#37).
+code, and record it in `docs/security-review.md`. Findings fixed so far:
+
+- sign-in limited per visitor (#31)
+- payments that could pay for more than one order (#32) or the wrong order (#33)
+- email or password changes without the current password (#34)
+- sessions that sign-out didn't end (#35)
+- passwords with no rules (#36)
+- text with no length limits (#37)
