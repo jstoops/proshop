@@ -66,6 +66,9 @@ data:import` now gives them new random passwords, which it prints once.
 - **PR descriptions** cover what changed, the bugs found, how the tests were
   checked against the old code, behaviour changes and coverage. When
   coverage goes up, raise the minimums.
+- **Release notes:** each PR that changes more than documentation adds its
+  entries under "Unreleased" in [release-notes.md](release-notes.md). The PR
+  number is only known once it's open, so add them in a commit after opening it.
 - **The repository is public.** Never commit passwords, keys or database
   addresses, or describe a security weakness that isn't fixed yet: tell the
   maintainer instead.
