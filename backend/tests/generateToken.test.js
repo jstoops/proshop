@@ -22,11 +22,12 @@ describe('generateToken', () => {
       },
     };
 
-    generateToken(res, 'user-1');
+    generateToken(res, { _id: 'user-1', sessionVersion: 3 });
 
     const decoded = jwt.verify(res.token, process.env.JWT_SECRET);
     assert.equal(res.name, 'jwt');
     assert.equal(decoded.userId, 'user-1');
+    assert.equal(decoded.session, 3);
     assert.equal(decoded.exp - decoded.iat, 30 * 24 * 60 * 60);
     assert.equal(res.options.httpOnly, true);
     assert.equal(res.options.secure, false);
@@ -44,7 +45,19 @@ describe('generateToken', () => {
       },
     };
 
-    generateToken(res, 'user-1');
+    generateToken(res, { _id: 'user-1' });
     assert.equal(res.options.secure, true);
+  });
+
+  it('records session 0 for a user without a sessionVersion', () => {
+    process.env.JWT_SECRET = 'test-secret';
+    const res = {
+      cookie(name, token) {
+        this.token = token;
+      },
+    };
+
+    generateToken(res, { _id: 'user-1' });
+    assert.equal(jwt.verify(res.token, process.env.JWT_SECRET).session, 0);
   });
 });

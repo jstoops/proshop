@@ -73,6 +73,20 @@ test('asks for the current password to change the email or password', async ({ o
   expect(await storedEmails(changed)).toEqual([changed]);
 });
 
+test("signing out ends the account's sessions in other browsers", async ({ openShop }) => {
+  const laptop = await openShop('Lee');
+  const phone = await openShop(laptop.account);
+  expect((await phone.api.get('/api/users/profile')).status()).toBe(200);
+
+  await laptop.page.getByRole('button', { name: laptop.account.name }).click();
+  await laptop.page.getByText('Logout').click();
+  await expect(laptop.page).toHaveURL(/\/login/);
+
+  const ended = await phone.api.get('/api/users/profile');
+  expect(ended.status()).toBe(401);
+  expect((await ended.json()).message).toBe('Not authorized, session ended');
+});
+
 // Both pass the "already exists" check, so this relies on the database's
 // unique index on email
 test('makes one account when the same email registers twice at once', async ({ request }) => {
