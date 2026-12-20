@@ -12,10 +12,11 @@ fixed ten security problems (#31 to #40), and the plan gained "Regular
 maintenance": keeping the packages up to date, and checking the database's
 indexes.
 
-**Next: finish task 5,** the first security review. What's left is listed under
-the task in the plan: the first run of "Keep the packages up to date", the secret
-checks, a checklist of the settings outside the code for the maintainer, and
-`docs/security-review.md`. Then go on with tasks 1 to 4, in order. None of them
+**Next: finish task 5,** the first security review. The first run of "Keep the
+packages up to date" is done (on `claude/busy-gauss-r6bb6i`). What's left is listed
+under the task in the plan: the secret checks, a checklist of the settings outside
+the code for the maintainer, and `docs/security-review.md`. The package upgrades
+that run listed come after the review, each in its own PR. Then go on with tasks 1 to 4, in order. None of them
 is waiting for an answer:
 
 - **Uploaded images (task 1):** decided. QA, demos and development keep them in
@@ -38,6 +39,9 @@ Most tests for tasks 1 and 2 need a database, so in a cloud session they only ru
 - **Now, if it hasn't run since #32:** `npm run test:qa` on their PC. #33 to #39
   added or changed real-database tests: payments for the right order, the current
   password, signing out, a common password, and length limits.
+- **After deploying the package run:** check that the Render deploy log shows the
+  newest Node.js 24 release, not the "(default)" one. On their PC, use Node 24
+  too: npm warns about any other version.
 - **Any time:** make one payment on the hosted site with a PayPal sandbox account.
   It's the one part of the security headers (#28) the tests couldn't check.
 - **For task 5:** go through the checklist of settings outside the code.
@@ -322,8 +326,11 @@ Use these rather than formatting inline, so every page reads the same:
   two payments arrive at once. Data that breaks an index, such as two orders
   with the same transaction, stops the server with MongoDB's E11000 error.
   A new unique index needs a check of each database's data before release.
-- **`helmet` is on version 8**, since 9 needs Node 22. Check which version Render
-  runs before upgrading.
+- **The Node.js version is set in one place:** `engines` in `package.json`
+  (`24.x`). Render installs the newest matching release on each deploy, and CI
+  reads it with `node-version-file`. Keep a range with an upper bound: Render
+  warns that one such as `>=24` always takes the newest Node.js, whatever its
+  major version.
 - **pnpm lockfile:** `pnpm-lock.yaml` is v6 format. Regenerate it with
   `npx -y pnpm@8 install --lockfile-only` (pnpm 10 would rewrite it as v9).
 - **`findByText` can match an input's own text.** After typing into a
