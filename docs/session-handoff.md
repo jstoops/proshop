@@ -14,11 +14,11 @@ fixed ten security problems (#31 to #40), and the plan gained "Regular
 maintenance": keeping the packages up to date, and checking the database's
 indexes.
 
-**Next: finish task 5,** the first security review. The first run of "Keep the
-packages up to date" is done (on `claude/busy-gauss-r6bb6i`). What's left is listed
-under the task in the plan: the secret checks, a checklist of the settings outside
-the code for the maintainer, and `docs/security-review.md`. The package upgrades
-that run listed come after the review, each in its own PR. Then go on with tasks 1 to 4, in order. None of them
+**Next: finish task 5,** the first security review, recorded in
+[security-review.md](security-review.md). The code, the packages (#41) and the
+secrets are done. What's left is for the maintainer: going through the checklist
+of settings outside the code there, and a decision for each item left open. The
+package upgrades that #41 listed come after the review, each in its own PR. Then go on with tasks 1 to 4, in order. None of them
 is waiting for an answer:
 
 - **Uploaded images (task 1):** decided. QA, demos and development keep them in
@@ -35,20 +35,17 @@ Most tests for tasks 1 and 2 need a database, so in a cloud session they only ru
 
 **Only the maintainer can do these,** so ask when the time comes:
 
-- **Before deploying #31 and #39 to a Render service:** set `PROXY_HOPS` to `3`,
-  and make sure `JWT_SECRET` is at least 32 bytes. Without either, the server
-  won't start. Changing `JWT_SECRET` signs everyone out.
-- **Now, if it hasn't run since #32:** `npm run test:qa` on their PC. #33 to #39
-  added or changed real-database tests: payments for the right order, the current
-  password, signing out, a common password, and length limits.
-- **After deploying the package run:** check that the Render deploy log shows the
-  newest Node.js 24 release, not the "(default)" one. On their PC, use Node 24
-  too: npm warns about any other version.
-- **Any time:** make one payment on the hosted site with a PayPal sandbox account.
-  It's the one part of the security headers (#28) the tests couldn't check.
-- **For task 5:** go through the checklist of settings outside the code.
+- **For task 5:** go through "Settings outside the code" in
+  [security-review.md](security-review.md), and decide each item left open.
+- **Before deploying to a new Render service, such as production:** set
+  `PROXY_HOPS` to `3`, and make sure `JWT_SECRET` is at least 32 bytes. Without
+  either, the server won't start. Changing `JWT_SECRET` signs everyone out.
 - **After tasks 1 and 2:** run `npm run test:qa` again.
 - **After task 1:** upload the images again for products added before the fix.
+
+Done by the maintainer on 2026-12-20, and logged in the runbook: `PROXY_HOPS` and
+`JWT_SECRET` on the QA site, `npm run test:qa`, the newest Node.js 24 on Render
+and on their PC, a sandbox payment on the QA site, and checking secret scanning.
 
 The maintainer changed or removed the QA site's demo accounts, which had the
 password that used to be in `backend/data/users.js` (2026-12-20). `npm run
@@ -73,7 +70,7 @@ data:import` now gives them new random passwords, which it prints once.
   number is only known once it's open, so add them in a commit after opening it.
 - **The repository is public.** Never commit passwords, keys or database
   addresses, or describe a security weakness that isn't fixed yet: tell the
-  maintainer instead.
+  maintainer, who tracks it in a private repository.
 
 ## Pull requests: squash-merge, then delete the branch
 

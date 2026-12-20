@@ -157,7 +157,8 @@ the API returns, prices, stock and payments, image uploads, and search.
   ```
 
   They only recognise known kinds of keys, so also check the Git history for
-  others, such as `JWT_SECRET` and passwords. Change any secret that was ever
+  others, such as `JWT_SECRET` and passwords (the commands are in
+  [security-review.md](security-review.md)). Change any secret that was ever
   committed: deleting it from the code isn't enough.
 
 **Record the result:**
@@ -165,7 +166,7 @@ the API returns, prices, stock and payments, image uploads, and search.
 - Add `docs/security-review.md`: the checklist, date, version (commit) and
   reviewer, so that the next review can repeat it.
 - **Keep weaknesses that aren't fixed yet out of the repository, which is
-  public.** Put them in a private GitHub security advisory until they are.
+  public.** The maintainer tracks them in a private repository until they are.
 - Critical and high findings block the release. Give each of the others a
   decision: fix it by a date, or accept it and say why.
 - Fix each finding with a test that fails without the fix.
@@ -443,15 +444,14 @@ in `docs/security-review.md`.
 
 **Still to do:**
 
-1. **Packages and versions:** done 2026-12-20, see "Keep the packages up to date"
-   under "Regular maintenance". The upgrades it lists are their own pull
-   requests, after this review.
-2. **Secrets:** check secret scanning, push protection and their alerts, and
-   search the Git history for other secrets (the commands are in the review's
-   checklist).
+1. **Packages and versions:** done 2026-12-20, and verified by the maintainer,
+   see "Keep the packages up to date" under "Regular maintenance". The upgrades
+   it lists are their own pull requests, after this review.
+2. **Secrets:** done 2026-12-20. Scanning and push protection are on with no
+   alerts, and the Git history holds no secrets.
 3. **Settings outside the code,** which only the maintainer can see: MongoDB
-   Atlas (who can connect, what the app's database user may do, backups),
-   Render, PayPal and GitHub Actions. A session can write the checklist for
-   them to go through.
-4. **Write `docs/security-review.md`:** the checklist, the date, the commit and
-   the reviewer, with the findings above and a decision for anything left open.
+   Atlas, Render, PayPal and GitHub. The checklist is in
+   [security-review.md](security-review.md), for them to go through.
+4. **`docs/security-review.md`:** started 2026-12-20, with the findings and the
+   results so far. Finish it after step 3, with a decision for anything left
+   open.

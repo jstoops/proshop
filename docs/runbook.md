@@ -11,8 +11,8 @@ The [maintenance plan](maintenance-plan.md) has the work still to do, the
 
 **The repository is public.** Never write passwords, keys, database addresses or
 account emails here, in the log included. Name a database (such as "QA") rather
-than giving its address. A weakness that isn't fixed yet goes in a private GitHub
-security advisory, not here.
+than giving its address. A weakness that isn't fixed yet goes in the maintainer's
+private security repository, not here.
 
 ## Contents
 
@@ -295,6 +295,11 @@ or account email.
 
 | Date | What | Where | Commit | Who | Result |
 |---|---|---|---|---|---|
+| 2026-12-20 | Checked secret scanning, push protection and their alerts; searched the Git history for secrets | GitHub | `0bec425` | maintainer; the search by a Claude Code session | on; no alerts; no secrets in the history |
+| 2026-12-20 | A payment with a PayPal sandbox buyer account | QA site | | maintainer | done |
+| 2026-12-20 | `npm run test:qa` | QA | | maintainer | passed |
+| 2026-12-20 | Checked the Node.js version in the deploy log | QA site (Render) | | maintainer | the newest Node.js 24 |
+| 2026-12-20 | Set `PROXY_HOPS` to `3` and a new `JWT_SECRET` of at least 32 bytes, and deployed | QA site (Render) | | maintainer | done; the admin was signed out at the next admin page |
 | 2026-12-20 | Reset the demo data (`data:destroy`, `data:import`) | QA | #44 | maintainer | done; the demo accounts have new passwords |
 | 2026-12-20 | Changed or removed the demo accounts that had the password published in the repository | QA | | maintainer | done; `data:import` now gives random ones |
 | 2026-12-20 | Checked how many proxies are in front of the app | QA site (Render) | | not recorded | 3; `PROXY_HOPS=3` |
