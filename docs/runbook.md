@@ -295,6 +295,7 @@ or account email.
 
 | Date | What | Where | Commit | Who | Result |
 |---|---|---|---|---|---|
+| 2026-12-20 | Reset the demo data (`data:destroy`, `data:import`) | QA | #44 | maintainer | done; the demo accounts have new passwords |
 | 2026-12-20 | Changed or removed the demo accounts that had the password published in the repository | QA | | maintainer | done; `data:import` now gives random ones |
 | 2026-12-20 | Checked how many proxies are in front of the app | QA site (Render) | | not recorded | 3; `PROXY_HOPS=3` |
 | 2026-12-19 | Email migration (`data:lowercase-emails --dry-run`) | QA | | not recorded | nothing to change |
