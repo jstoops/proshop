@@ -10,7 +10,7 @@ const buildExisted = fs.existsSync(buildDir);
 
 process.env.NODE_ENV = 'production';
 process.env.PROXY_HOPS = '0';
-process.env.JWT_SECRET = 'production-secret';
+process.env.JWT_SECRET = 'production-secret-of-at-least-32-bytes';
 process.env.PAYPAL_CLIENT_ID = 'live-client';
 process.env.PAYPAL_APP_SECRET = 'live-secret';
 process.env.PAYPAL_API_URL = 'https://paypal.test';

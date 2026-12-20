@@ -8,6 +8,10 @@ import uploadRoutes from './routes/uploadRoutes.js';
 import { notFound, errorHandler } from './middleware/errorMiddleware.js';
 import securityHeaders from './middleware/securityHeaders.js';
 import proxyHops from './utils/proxyHops.js';
+import checkJwtSecret from './utils/checkJwtSecret.js';
+
+// Refuse to start without a strong enough key for the session tokens
+checkJwtSecret();
 
 const app = express();
 

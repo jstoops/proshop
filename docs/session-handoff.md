@@ -29,6 +29,9 @@ Most tests for tasks 1 and 2 need a database, so in a cloud session they only ru
 
 - **Before deploying #31:** set `PROXY_HOPS` to `3` on each Render service.
   Without it the server won't start.
+- **Before deploying #39:** make sure each Render service's
+  `JWT_SECRET` is at least 32 bytes, or the server won't start. Changing it
+  signs everyone out.
 - **After tasks 1 and 2:** run `npm run test:qa` on their PC.
 - **After task 1:** upload the images again for products added before the fix.
 - **Any time:** make one payment on the hosted site with a PayPal sandbox account.
