@@ -252,6 +252,8 @@ describe('ProductScreen reviews', () => {
     const comment = screen.getByLabelText('Comment');
     expect(comment).toBeRequired();
     expect(comment).toHaveAttribute('rows', '3');
+    // As long as the server accepts
+    expect(comment).toHaveAttribute('maxlength', '1000');
   });
 
   test('posts a review, shows it, and clears the form', async () => {

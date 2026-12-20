@@ -12,6 +12,11 @@ const errorHandler = (err, req, res, next) => {
   // problem with the request, not the server
   if (statusCode === 500 && err.name === 'ValidationError') {
     statusCode = 400;
+    // Each field's own message, without the "X validation failed:" prefix
+    const fieldMessages = Object.values(err.errors ?? {}).map((e) => e.message);
+    if (fieldMessages.length > 0) {
+      message = fieldMessages.join('. ');
+    }
   }
 
   // A unique index refused the data (MongoDB's E11000 duplicate key error),

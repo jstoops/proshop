@@ -204,6 +204,7 @@ const ProductScreen = () => {
                       <Form.Group className='my-2' controlId='comment'>
                         <Form.Label>Comment</Form.Label>
                         <Form.Control
+                          maxLength={1000}
                           as='textarea'
                           rows={3}
                           required

@@ -285,6 +285,22 @@ describe('ProductEditScreen', () => {
     expect(screen.getByLabelText('Description')).toHaveValue('Bluetooth');
   });
 
+  test('limits each text field to the length the server accepts', async () => {
+    api = serveProduct();
+    renderAdmin('/admin/product/p1/edit');
+    await screen.findByDisplayValue('Airpods');
+
+    for (const [label, max] of [
+      ['Name', 200],
+      ['Image', 500],
+      ['Brand', 100],
+      ['Category', 100],
+      ['Description', 5000],
+    ]) {
+      expect(screen.getByLabelText(label)).toHaveAttribute('maxlength', String(max));
+    }
+  });
+
   test('saves the changes and returns to the product list', async () => {
     api = serveProduct({ 'PUT /api/products/p1': ({ body }) => ({ body: { ...product, ...body } }) });
     renderAdmin('/admin/product/p1/edit');
@@ -466,6 +482,15 @@ describe('UserEditScreen', () => {
     expect(screen.getByLabelText('Name')).toHaveAttribute('type', 'text');
     expect(screen.getByLabelText('Email Address')).toHaveValue('jane@example.com');
     expect(screen.getByLabelText('Is Admin')).not.toBeChecked();
+  });
+
+  test('limits the name and email to the length the server accepts', async () => {
+    api = serveUser();
+    renderAdmin('/admin/user/u1/edit');
+    await screen.findByDisplayValue('Jane Doe');
+
+    expect(screen.getByLabelText('Name')).toHaveAttribute('maxlength', '50');
+    expect(screen.getByLabelText('Email Address')).toHaveAttribute('maxlength', '254');
   });
 
   test('saves the changes and returns to the user list', async () => {

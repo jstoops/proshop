@@ -154,6 +154,114 @@ describe('mongoose models', () => {
     });
   });
 
+  describe('length limits', () => {
+    const userId = () => new mongoose.Types.ObjectId();
+    const longer = (max) => 'x'.repeat(max + 1);
+    async function refused(doc, message) {
+      await assert.rejects(doc.validate(), (err) => {
+        assert.equal(err.name, 'ValidationError');
+        assert.ok(
+          Object.values(err.errors).some((e) => e.message === message),
+          Object.values(err.errors).map((e) => e.message).join('; ')
+        );
+        return true;
+      });
+    }
+
+    const user = (changes) =>
+      new User({
+        name: 'Jane',
+        email: 'jane@example.com',
+        password: 'password123',
+        ...changes,
+      });
+    const product = (changes) =>
+      new Product({
+        user: userId(),
+        name: 'Phone',
+        image: '/images/phone.jpg',
+        brand: 'Acme',
+        category: 'Electronics',
+        description: 'A phone',
+        ...changes,
+      });
+    const order = (changes) =>
+      new Order({
+        user: userId(),
+        orderItems: [
+          {
+            name: 'Phone',
+            qty: 1,
+            image: '/images/phone.jpg',
+            price: 100,
+            product: userId(),
+          },
+        ],
+        shippingAddress,
+        paymentMethod: 'PayPal',
+        ...changes,
+      });
+
+    it('accepts text up to each limit', async () => {
+      await user({ name: 'x'.repeat(50) }).validate();
+      await user({ email: `${'x'.repeat(242)}@example.com` }).validate();
+      await product({ description: 'x'.repeat(5000) }).validate();
+      await product({
+        reviews: [{ name: 'Jane', rating: 5, comment: 'x'.repeat(1000), user: userId() }],
+      }).validate();
+      await order({
+        shippingAddress: { ...shippingAddress, postalCode: 'x'.repeat(20) },
+      }).validate();
+    });
+
+    it("refuses a user's name or email that is too long", async () => {
+      await refused(user({ name: longer(50) }), 'Name must be at most 50 characters');
+      await refused(
+        user({ email: `${'x'.repeat(243)}@example.com` }),
+        'Email must be at most 254 characters'
+      );
+    });
+
+    it("refuses a product's text, or a review, that is too long", async () => {
+      for (const [field, label, max] of [
+        ['name', 'Name', 200],
+        ['image', 'Image', 500],
+        ['brand', 'Brand', 100],
+        ['category', 'Category', 100],
+        ['description', 'Description', 5000],
+      ]) {
+        await refused(
+          product({ [field]: longer(max) }),
+          `${label} must be at most ${max} characters`
+        );
+      }
+      await refused(
+        product({
+          reviews: [{ name: 'Jane', rating: 5, comment: longer(1000), user: userId() }],
+        }),
+        'Comment must be at most 1000 characters'
+      );
+    });
+
+    it("refuses an order's address or payment method that is too long", async () => {
+      for (const [field, label, max] of [
+        ['address', 'Address', 200],
+        ['city', 'City', 100],
+        ['postalCode', 'Postal code', 20],
+        ['country', 'Country', 100],
+      ]) {
+        await refused(
+          order({ shippingAddress: { ...shippingAddress, [field]: longer(max) } }),
+          `${label} must be at most ${max} characters`
+        );
+      }
+      await refused(
+        order({ paymentMethod: longer(50) }),
+        'Payment method must be at most 50 characters'
+      );
+    });
+  });
+
   describe('Order', () => {
     it('defaults payment and delivery flags to false', async () => {
       const order = await Order.create({
