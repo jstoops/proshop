@@ -216,6 +216,28 @@ describe('HTTP API', () => {
       assert.equal(objectPassword.body.message, 'Invalid email or password');
     });
 
+    it('stops checking passwords for an email after 10 wrong ones', async () => {
+      await createUser({ email: 'target@example.com' });
+      await createUser({ email: 'other@example.com' });
+      const signIn = (email, password) =>
+        request(app).post('/api/users/auth').send({ email, password });
+
+      // Signing in correctly in between neither counts nor starts again
+      const first = await Promise.all(
+        Array.from({ length: 9 }, () => signIn('target@example.com', 'wrong'))
+      );
+      assert.ok(first.every((res) => res.status === 401));
+      assert.equal((await signIn('target@example.com', 'password123')).status, 200);
+      assert.equal((await signIn(' TARGET@example.com', 'wrong')).status, 401);
+
+      const blocked = await signIn('target@example.com', 'password123');
+      assert.equal(blocked.status, 429);
+      assert.match(blocked.body.message, /Too many failed sign-ins.*15 minutes/);
+      assert.equal(blocked.headers['set-cookie'], undefined);
+
+      assert.equal((await signIn('other@example.com', 'password123')).status, 200);
+    });
+
     it('refuses a registration whose email is not a string', async () => {
       await createUser();
 
@@ -403,6 +425,7 @@ describe('HTTP API', () => {
       assert.equal(list.status, 200);
       assert.equal(list.body.length, 2);
       assert.ok(list.body.some((user) => user.email === shopper.email));
+      assert.ok(list.body.every((user) => !('password' in user)));
 
       const details = await agent.get(`/api/users/${shopper._id}`);
       assert.equal(details.status, 200);

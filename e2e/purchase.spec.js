@@ -2,8 +2,11 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
 const fakePayPalUrl = `http://127.0.0.1:${process.env.E2E_PAYPAL_PORT || 5056}`;
+// The page calls the fake PayPal API through the shop's own address, since its
+// security headers only let it call itself and PayPal
+const PAYPAL_PATH = '/__fake-paypal';
 const paypalSdkStub = readFileSync(new URL('./paypalSdkStub.js', import.meta.url), 'utf8')
-  .replaceAll('__FAKE_PAYPAL_URL__', fakePayPalUrl);
+  .replaceAll('__FAKE_PAYPAL_URL__', PAYPAL_PATH);
 
 // What the browser saw, printed if the test fails (CI keeps only the log)
 let browserLog;
@@ -41,6 +44,10 @@ test.beforeEach(async ({ context }) => {
   await context.route('https://www.paypal.com/sdk/js**', (route) =>
     route.fulfill({ contentType: 'text/javascript', body: paypalSdkStub })
   );
+  await context.route(`**${PAYPAL_PATH}/**`, async (route) => {
+    const path = new URL(route.request().url()).pathname.slice(PAYPAL_PATH.length);
+    await route.fulfill({ response: await route.fetch({ url: fakePayPalUrl + path }) });
+  });
 });
 
 test('a new shopper registers, checks out and pays with PayPal', async ({ page }) => {
