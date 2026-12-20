@@ -17,6 +17,22 @@ test('signs in with the email typed in a different case', async ({ page }) => {
   await signIn(page, { ...jane, email: jane.email.toUpperCase() });
 });
 
+test('refuses to register with a common password', async ({ page }) => {
+  const email = testEmail('Common');
+
+  await page.goto('/register');
+  await page.getByLabel('Name').fill('QA Common');
+  await page.getByLabel('Email Address').fill(email);
+  await page.getByLabel('Password', { exact: true }).fill('password1');
+  await page.getByLabel('Confirm Password').fill('password1');
+  await page.getByRole('button', { name: 'Register' }).click();
+
+  await expect(
+    page.getByText('This password is too common. Please choose another')
+  ).toBeVisible();
+  expect(await storedEmails(email)).toEqual([]);
+});
+
 test('refuses to register an existing email in a different case', async ({ page }) => {
   const jane = await createAccount('Jane');
 
