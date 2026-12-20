@@ -14,6 +14,8 @@ const paypal = await startFakePayPal(Number(process.env.E2E_PAYPAL_PORT || 5056)
 // Set before the app is imported: backend/utils/paypal.js reads these on load
 Object.assign(process.env, {
   NODE_ENV: 'production',
+  // Visitors connect directly
+  PROXY_HOPS: '0',
   MONGO_URI: mongo.getUri(),
   JWT_SECRET: 'e2e-secret',
   PAYPAL_CLIENT_ID: 'e2e-client-id',

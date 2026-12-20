@@ -9,6 +9,7 @@ const indexPath = path.join(buildDir, 'index.html');
 const buildExisted = fs.existsSync(buildDir);
 
 process.env.NODE_ENV = 'production';
+process.env.PROXY_HOPS = '0';
 process.env.JWT_SECRET = 'production-secret';
 process.env.PAYPAL_CLIENT_ID = 'live-client';
 process.env.PAYPAL_APP_SECRET = 'live-secret';
