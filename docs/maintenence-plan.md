@@ -158,6 +158,63 @@ No migration is waiting. The email one (#21) is finished: the QA database, the
 only one with data from before #21, had nothing to change (checked 2026-12-19),
 and any new database stores emails lowercased from the start.
 
+## Security review before any release to production
+
+Review all the code before the first release to production. For later releases,
+review what changed since the last review, and repeat the package and version
+checks in full.
+
+**Check the code against** the latest edition of each:
+
+- [OWASP Top 10](https://owasp.org/www-project-top-ten/) (2025): the most
+  critical web application security risks
+- [OWASP API Security Top 10](https://owasp.org/www-project-api-security/)
+  (2023): risks in insecure APIs
+- [OWASP Data Security Top 10](https://owasp.org/www-project-data-security-top-10/):
+  the most common data security risks. It's an early-stage (incubator) project,
+  so expect it to change
+- [Database Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Database_Security_Cheat_Sheet.html),
+  and the [NoSQL Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/NoSQL_Security_Cheat_Sheet.html)
+  it points to for MongoDB
+
+Look hardest at sign-in and sessions, who can see or change which records, what
+the API returns, prices, stock and payments, image uploads, and search.
+
+**Check the packages and technology:**
+
+- **Security patches:** `npm audit` in the root and in `frontend/`, and GitHub's
+  Dependabot alerts. Include the versions pinned in `overrides`.
+- **Versions:** `npm outdated` in both. `npm audit` only reports known problems, so
+  for each package that is a major version behind (such as Express 4 and React
+  18), check that it still gets security fixes, or upgrade it. Remove packages
+  that aren't used, such as `axios`.
+- **Languages and platforms:** known vulnerabilities and end-of-support dates for
+  Node.js (the version in CI and on Render), MongoDB, Express, React and Vite.
+- **Settings outside the code:** MongoDB Atlas (who can connect, what the app's
+  database user may do, backups), Render, PayPal and GitHub Actions.
+- **Secrets:** check that GitHub's secret scanning and push protection are still on
+  (they were enabled on 2026-12-19), and that there are no open alerts:
+
+  ```bash
+  gh api repos/jstoops/proshop --jq '.security_and_analysis'
+  gh api repos/jstoops/proshop/secret-scanning/alerts \
+    --jq '.[] | "\(.number) \(.secret_type_display_name) \(.state)"'
+  ```
+
+  They only recognise known kinds of keys, so also check the Git history for
+  others, such as `JWT_SECRET` and passwords. Change any secret that was ever
+  committed: deleting it from the code isn't enough.
+
+**Record the result:**
+
+- Add `docs/security-review.md`: the checklist, date, version (commit) and
+  reviewer, so that the next review can repeat it.
+- **Keep weaknesses that aren't fixed yet out of the repository, which is
+  public.** Put them in a private GitHub security advisory until they are.
+- Critical and high findings block the release. Give each of the others a
+  decision: fix it by a date, or accept it and say why.
+- Fix each finding with a test that fails without the fix.
+
 ## Next steps
 
 In rough priority order:
@@ -312,58 +369,8 @@ one sitting, and doesn't repeat every case the automated tests cover.
 **When it's done,** add it to "Before releasing to a production database", after
 `npm run test:qa`.
 
-### 5. Security review before any release to production
-Review all the code before the first release to production. For later releases,
-review what changed since the last review, and repeat the package and version
-checks in full.
-
-**Check the code against** the latest edition of each:
-
-- [OWASP Top 10](https://owasp.org/www-project-top-ten/) (2025): the most
-  critical web application security risks
-- [OWASP API Security Top 10](https://owasp.org/www-project-api-security/)
-  (2023): risks in insecure APIs
-- [OWASP Data Security Top 10](https://owasp.org/www-project-data-security-top-10/):
-  the most common data security risks. It's an early-stage (incubator) project,
-  so expect it to change
-- [Database Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Database_Security_Cheat_Sheet.html),
-  and the [NoSQL Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/NoSQL_Security_Cheat_Sheet.html)
-  it points to for MongoDB
-
-Look hardest at sign-in and sessions, who can see or change which records, what
-the API returns, prices, stock and payments, image uploads, and search.
-
-**Check the packages and technology:**
-
-- **Security patches:** `npm audit` in the root and in `frontend/`, and GitHub's
-  Dependabot alerts. Include the versions pinned in `overrides`.
-- **Versions:** `npm outdated` in both. `npm audit` only reports known problems, so
-  for each package that is a major version behind (such as Express 4 and React
-  18), check that it still gets security fixes, or upgrade it. Remove packages
-  that aren't used, such as `axios`.
-- **Languages and platforms:** known vulnerabilities and end-of-support dates for
-  Node.js (the version in CI and on Render), MongoDB, Express, React and Vite.
-- **Settings outside the code:** MongoDB Atlas (who can connect, what the app's
-  database user may do, backups), Render, PayPal and GitHub Actions.
-- **Secrets:** check that GitHub's secret scanning and push protection are still on
-  (they were enabled on 2026-12-19), and that there are no open alerts:
-
-  ```bash
-  gh api repos/jstoops/proshop --jq '.security_and_analysis'
-  gh api repos/jstoops/proshop/secret-scanning/alerts \
-    --jq '.[] | "\(.number) \(.secret_type_display_name) \(.state)"'
-  ```
-
-  They only recognise known kinds of keys, so also check the Git history for
-  others, such as `JWT_SECRET` and passwords. Change any secret that was ever
-  committed: deleting it from the code isn't enough.
-
-**Record the result:**
-
-- Add `docs/security-review.md`: the checklist, date, version (commit) and
-  reviewer, so that the next review can repeat it.
-- **Keep weaknesses that aren't fixed yet out of the repository, which is
-  public.** Put them in a private GitHub security advisory until they are.
-- Critical and high findings block the release. Give each of the others a
-  decision: fix it by a date, or accept it and say why.
-- Fix each finding with a test that fails without the fix.
+### 5. Finish the first security review
+Follow "Security review before any release to production" above, for all the
+code, and record it in `docs/security-review.md`. Findings fixed so far: sign-in
+limited per visitor (#31), and payments that could pay for more than one order
+(#32) or the wrong order (#33).

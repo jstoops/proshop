@@ -101,6 +101,7 @@ describe('ProfileScreen form', () => {
     expect(screen.getByLabelText('Email Address')).toHaveValue('jane@example.com');
     expect(screen.getByLabelText('Password')).toHaveValue('');
     expect(screen.getByLabelText('Confirm Password')).toHaveValue('');
+    expect(screen.getByLabelText('Current Password')).toHaveValue('');
   });
 
   test('requires a name and email, but not a new password', async () => {
@@ -111,9 +112,14 @@ describe('ProfileScreen form', () => {
     expect(screen.getByLabelText('Email Address')).toBeRequired();
     expect(screen.getByLabelText('Password')).not.toBeRequired();
     expect(screen.getByLabelText('Confirm Password')).not.toBeRequired();
+    // Only needed to change the email or password, which the server checks
+    expect(screen.getByLabelText('Current Password')).not.toBeRequired();
+    expect(screen.getByLabelText('Current Password')).toHaveAccessibleDescription(
+      'Needed to change your email or password'
+    );
   });
 
-  test('has autofill hints so password managers do not fill the current password', async () => {
+  test('has autofill hints so password managers fill the current password in its own field only', async () => {
     api = serveProfile();
     await renderProfileAndOrders();
 
@@ -123,6 +129,10 @@ describe('ProfileScreen form', () => {
     expect(screen.getByLabelText('Confirm Password')).toHaveAttribute(
       'autocomplete',
       'new-password'
+    );
+    expect(screen.getByLabelText('Current Password')).toHaveAttribute(
+      'autocomplete',
+      'current-password'
     );
   });
 });
@@ -134,6 +144,7 @@ describe('ProfileScreen update', () => {
 
     type('Name', 'Jane Smith');
     type('Email Address', 'jane.smith@example.com');
+    type('Current Password', 'oldSecret1');
     update();
 
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Profile updated successfully'));
@@ -142,6 +153,7 @@ describe('ProfileScreen update', () => {
       name: 'Jane Smith',
       email: 'jane.smith@example.com',
       password: '',
+      currentPassword: 'oldSecret1',
     });
     const updated = { _id: 'u1', name: 'Jane Smith', email: 'jane.smith@example.com', isAdmin: false };
     expect(store.getState().auth.userInfo).toEqual(updated);
@@ -172,12 +184,32 @@ describe('ProfileScreen update', () => {
 
     type('Password', 'newSecret1');
     type('Confirm Password', 'newSecret1');
+    type('Current Password', 'oldSecret1');
     update();
 
     await waitFor(() => expect(toast.success).toHaveBeenCalled());
     expect(profileRequests()[0].body.password).toBe('newSecret1');
+    expect(profileRequests()[0].body.currentPassword).toBe('oldSecret1');
     await waitFor(() => expect(screen.getByLabelText('Password')).toHaveValue(''));
     expect(screen.getByLabelText('Confirm Password')).toHaveValue('');
+    expect(screen.getByLabelText('Current Password')).toHaveValue('');
+  });
+
+  test('shows a wrong current password and keeps what was typed', async () => {
+    api = serveProfile({
+      'PUT /api/users/profile': { status: 400, body: { message: 'Current password is incorrect' } },
+    });
+    const store = renderProfile();
+
+    type('Password', 'newSecret1');
+    type('Confirm Password', 'newSecret1');
+    type('Current Password', 'wrong');
+    update();
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Current password is incorrect'));
+    expect(store.getState().auth.userInfo).toEqual(jane);
+    expect(screen.getByLabelText('Current Password')).toHaveValue('wrong');
+    expect(screen.getByLabelText('Password')).toHaveValue('newSecret1');
   });
 
   test('rejects mismatched passwords without sending anything', async () => {
