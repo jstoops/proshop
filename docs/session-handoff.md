@@ -14,9 +14,6 @@ Windows PC. There is no production database yet. The tasks are in the plan's
   have a disk, and should images be kept on one or outside Render?
 - **Unpaid orders (task 2):** who can cancel an order, or when does an unpaid one
   expire?
-- **`docs/implementation-plan.md` (task 3):** it's only on the maintainer's PC, not
-  in the repository, so a cloud session can't do this task until it's committed.
-  May it be? The repository is public.
 
 ## Workflow the maintainer expects
 
