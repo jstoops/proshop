@@ -58,6 +58,87 @@ describe('error middleware', () => {
     assert.equal(res.body.message, 'bad input');
   });
 
+  describe('in production', () => {
+    function handle(err, status) {
+      process.env.NODE_ENV = 'production';
+      const res = mockRes();
+      if (status) res.status(status);
+      errorHandler(err, {}, res, () => {});
+      return res;
+    }
+
+    it("logs an unplanned error and doesn't send its message", (t) => {
+      const logged = t.mock.method(console, 'error', () => {});
+      const err = new Error(
+        "Cast to ObjectId failed for value \"x\" (type string) at path \"_id\" for model \"Order\""
+      );
+
+      const res = handle(err);
+
+      assert.equal(res.statusCode, 500);
+      assert.equal(
+        res.body.message,
+        'Something went wrong on our side. Please try again'
+      );
+      assert.equal(res.body.stack, null);
+      assert.equal(logged.mock.callCount(), 1);
+      assert.equal(logged.mock.calls[0].arguments[0], err);
+    });
+
+    it('keeps the message of an error a handler answered on purpose', (t) => {
+      const logged = t.mock.method(console, 'error', () => {});
+
+      const payment = handle(new Error('Could not verify payment with PayPal'), 502);
+      assert.equal(payment.statusCode, 502);
+      assert.equal(payment.body.message, 'Could not verify payment with PayPal');
+
+      const missing = handle(new Error('Order not found'), 404);
+      assert.equal(missing.body.message, 'Order not found');
+      assert.equal(logged.mock.callCount(), 0);
+    });
+
+    it('still explains data the models rejected', (t) => {
+      t.mock.method(console, 'error', () => {});
+      const err = new Error('User validation failed');
+      err.name = 'ValidationError';
+      err.errors = { name: { message: 'Name must be at most 50 characters' } };
+
+      const res = handle(err);
+
+      assert.equal(res.statusCode, 400);
+      assert.equal(res.body.message, 'Name must be at most 50 characters');
+    });
+  });
+
+  it("answers with the status Express's own middleware gave an error", () => {
+    for (const env of ['development', 'production']) {
+      process.env.NODE_ENV = env;
+      for (const [status, message] of [
+        [400, 'Unexpected token } in JSON at position 9'],
+        [413, 'request entity too large'],
+      ]) {
+        const res = mockRes();
+        const err = Object.assign(new Error(message), { status, expose: true });
+
+        errorHandler(err, {}, res, () => {});
+
+        assert.equal(res.statusCode, status);
+        assert.equal(res.body.message, message);
+      }
+    }
+  });
+
+  it('ignores a status that is not a client error', (t) => {
+    process.env.NODE_ENV = 'production';
+    t.mock.method(console, 'error', () => {});
+    const res = mockRes();
+
+    errorHandler(Object.assign(new Error('upstream'), { status: 503 }), {}, res, () => {});
+
+    assert.equal(res.statusCode, 500);
+    assert.equal(res.body.message, 'Something went wrong on our side. Please try again');
+  });
+
   it('hides the stack trace in production', () => {
     process.env.NODE_ENV = 'production';
     const res = mockRes();

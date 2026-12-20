@@ -1,6 +1,7 @@
 import { after, before, describe, it, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'fs';
+import { Writable } from 'node:stream';
 import path from 'path';
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
@@ -112,6 +113,39 @@ describe('POST /api/upload', () => {
     const after = await upload().attach('image', png, 'pixel.png');
     assert.equal(after.status, 200);
     createdFiles.push(path.resolve(after.body.image.slice(1)));
+  });
+
+  it("answers a disk error with 500, without its message in production", async (t) => {
+    t.mock.method(console, 'error', () => {});
+    t.mock.method(fs, 'createWriteStream', () =>
+      new Writable({
+        write(chunk, encoding, callback) {
+          callback(
+            Object.assign(
+              new Error("ENOSPC: no space left on device, write '/srv/shop/uploads/image.png'"),
+              { code: 'ENOSPC' }
+            )
+          );
+        },
+      })
+    );
+
+    process.env.NODE_ENV = 'production';
+    try {
+      const res = await upload().attach('image', png, 'pixel.png');
+      assert.equal(res.status, 500);
+      assert.equal(res.body.message, 'Something went wrong on our side. Please try again');
+      assert.doesNotMatch(JSON.stringify(res.body), /ENOSPC|uploads/);
+    } finally {
+      process.env.NODE_ENV = 'development';
+    }
+  });
+
+  it('rejects an unexpected file field as the client\'s mistake', async () => {
+    const res = await upload().attach('photo', png, 'pixel.png');
+
+    assert.equal(res.status, 400);
+    assert.equal(res.body.message, 'Unexpected file field');
   });
 
   it('rejects files that are not images', async () => {

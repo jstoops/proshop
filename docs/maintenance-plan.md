@@ -9,7 +9,7 @@ next. For the practical details needed to pick the work up in a new session
 
 | | Tests | Coverage (lines / branches / functions) | CI minimum |
 |---|---|---|---|
-| Backend (`node --test`) | 223 | 99.4% / 97.6% / 100% | 99 / 97 / 100 |
+| Backend (`node --test`) | 231 | 99.4% / 97.6% / 100% | 99 / 97 / 100 |
 | Frontend (Vitest, Vite) | 227 | 97.7% / 97.8% / 96.1% | 97 / 97 / 96 (statements 97), plus ESLint |
 | Browser (Playwright) | 1 | full purchase, from browsing to paid | must pass |
 | Real database (Playwright) | 13 | accounts, orders, payments and products | not in CI: run by hand before a release |
@@ -54,6 +54,7 @@ listed.
 | #35 | Sessions | Signing out only cleared that browser's cookie, so a copy stayed valid for 30 days. Each sign-in token now records the user's session count: signing out raises it, ending all their sessions, and changing the password ends all but the current one. |
 | #36 | Password rules | New passwords must be 8 to 64 characters (and at most 72 bytes, the most bcrypt reads), and not a common password or the account's email, following NIST SP 800-63B. Any characters, with no rules about mixing kinds. Signing in doesn't check the rules, so existing accounts keep working. |
 | #37 | Length limits | Names, emails, reviews, shipping addresses and product text have maximum lengths in the models and the pages' inputs, so one request can't store up to 100 kB of text for every visitor to download. Validation errors now give each field's own message, such as "Name must be at most 50 characters". |
+| #38 | Error messages | In production, an unplanned server error answers a generic message and is logged, instead of sending its raw message (which can name files, queries or data). Errors answered on purpose keep their message. A body that isn't valid JSON answers 400, not 500. |
 
 ## Approach
 
@@ -383,3 +384,4 @@ code, and record it in `docs/security-review.md`. Findings fixed so far:
 - sessions that sign-out didn't end (#35)
 - passwords with no rules (#36)
 - text with no length limits (#37)
+- raw server error messages sent to the browser (#38)
