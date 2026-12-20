@@ -20,6 +20,9 @@ export default defineConfig({
     // describe/test/expect/vi without imports, as the tests had with Jest
     globals: true,
     setupFiles: './src/setupTests.js',
+    // Pages show dates in the viewer's time zone, so fix it: the tests then
+    // expect the same dates on every computer
+    env: { TZ: 'UTC' },
     // Fails the run if coverage drops below today's levels
     coverage: {
       provider: 'v8',

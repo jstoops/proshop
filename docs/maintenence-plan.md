@@ -44,6 +44,7 @@ Each line is one merged pull request.
 | #21 | Stock and emails | Placing an order now takes the stock (each line is reserved with a conditional update, so two shoppers can't both buy the last item, and anything already taken is put back if a later line sells out or the save fails); paying doesn't take it again. Emails are trimmed and lowercased on register, login, profile and admin edits, so a different case is the same account; a login or registration whose email isn't a string is refused instead of reaching the query. `npm run data:lowercase-emails` lowercases stored emails and lists accounts that would clash. |
 | #22 | Coverage report | Stopped tracking the generated `frontend/coverage` report (the root `.gitignore`'s `/coverage` only matched a root folder). Every frontend PR rewrote its ~60 files, and they caused most of the conflicts between stacked PRs. |
 | #25 | Real-database tests | `npm run test:qa` runs 13 browser tests against the QA database and the PayPal sandbox, and removes what it created. Fixed the browser test's PayPal stand-in, which left a second button on the order page: the CI test passed only because it clicked before that appeared. |
+| #26 | Windows and time zones | Uploading an image on Windows returned an address with a backslash (`/uploads\image-123.png`), which was then saved on the product; none had been stored in the QA database. The frontend tests now run in UTC, so they pass whatever the computer's time zone. |
 
 ## Approach
 
@@ -156,18 +157,3 @@ In rough priority order:
   placed (#21), and there is no way to cancel an order, so an abandoned unpaid
   order keeps its items out of stock. Add a cancel (by the shopper or an admin)
   that puts the stock back, or release orders left unpaid for a set time.
-- **Image uploads return a broken path on Windows.**
-  `backend/routes/uploadRoutes.js` builds the image's address from multer's
-  `req.file.path`, which uses backslashes on Windows, so the API returns
-  `/uploads\image-123.png` and the product is saved with it. CI runs on Linux
-  and doesn't see it; on Windows, "stores a png and returns its public path" in
-  `backend/tests/upload.test.js` fails. Build the address from
-  `req.file.filename` instead (`/uploads/<filename>`), and check the database
-  for products already saved with a backslash in `image`.
-- **The order list test depends on the time zone.** In
-  `frontend/src/screens/admin/admin.test.jsx`, "lists every order with its
-  customer, date, total, and status" expects an order placed at 09:00 UTC and
-  paid at 10:00 UTC to show the same day. In Honolulu (UTC-10) those are either
-  side of midnight, so it fails there. The page is right and the test is wrong:
-  run the frontend tests in a fixed time zone (all of them pass with
-  `TZ=UTC`).
