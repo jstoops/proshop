@@ -13,7 +13,6 @@ import {
 import { protect, admin } from '../middleware/authMiddleware.js';
 import checkObjectId from '../middleware/checkObjectId.js';
 import {
-  currentPasswordLimiter,
   emailLoginLimiter,
   visitorLoginLimiter,
 } from '../middleware/loginLimiter.js';
@@ -26,7 +25,7 @@ router.post('/logout', logoutUser);
 router
   .route('/profile')
   .get(protect, getUserProfile)
-  .put(protect, currentPasswordLimiter, updateUserProfile);
+  .put(protect, updateUserProfile);
 router
   .route('/:id')
   .delete(protect, admin, checkObjectId, deleteUser)

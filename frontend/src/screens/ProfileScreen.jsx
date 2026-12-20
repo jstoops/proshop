@@ -22,7 +22,6 @@ const ProfileScreen = () => {
   const [email, setEmail] = useState(userInfo.email);
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [currentPassword, setCurrentPassword] = useState('');
 
   const { data: orders, isLoading, error } = useGetMyOrdersQuery();
 
@@ -43,7 +42,6 @@ const ProfileScreen = () => {
           name,
           email,
           password,
-          currentPassword,
         }).unwrap();
         dispatch(setCredentials({ ...res }));
         // Show what was saved, which the server may have tidied (e.g. spaces)
@@ -51,7 +49,6 @@ const ProfileScreen = () => {
         setEmail(res.email);
         setPassword('');
         setConfirmPassword('');
-        setCurrentPassword('');
         toast.success('Profile updated successfully');
       } catch (err) {
         toast.error(errorMessage(err));
@@ -109,21 +106,6 @@ const ProfileScreen = () => {
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
             ></Form.Control>
-          </Form.Group>
-
-          <Form.Group className='my-2' controlId='currentPassword'>
-            <Form.Label>Current Password</Form.Label>
-            <Form.Control
-              type='password'
-              placeholder='Enter current password'
-              autoComplete='current-password'
-              aria-describedby='currentPasswordHelp'
-              value={currentPassword}
-              onChange={(e) => setCurrentPassword(e.target.value)}
-            ></Form.Control>
-            <Form.Text id='currentPasswordHelp' muted>
-              Needed to change your email or password
-            </Form.Text>
           </Form.Group>
 
           <Button
