@@ -1,5 +1,5 @@
 > The original notes on building the shop, out of date in places. Cleaning them up is
-> task 3 in the [maintenance plan](maintenence-plan.md).
+> task 3 in the [maintenance plan](maintenance-plan.md).
 
 #Workflow
 1. Backend

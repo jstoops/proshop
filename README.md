@@ -50,7 +50,7 @@ npm run build --prefix frontend && npm run test:e2e
 
 More documentation:
 
-- [Maintenance plan](docs/maintenence-plan.md): what has been done, how the shop is
+- [Maintenance plan](docs/maintenance-plan.md): what has been done, how the shop is
   tested, what to do before a release, and what's next
 - [Session handoff](docs/session-handoff.md): practical notes for working on the code
 - [Implementation plan](docs/implementation-plan.md): the original notes on building

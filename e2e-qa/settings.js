@@ -4,7 +4,7 @@ const PAYPAL_SANDBOX_URL = 'https://api-m.sandbox.paypal.com';
  * Reads the real-database tests' settings, and refuses to go on unless they
  * are safe to use. The tests create accounts and orders and change stock, so
  * they must never run against a production database, nor in the PR checks (see
- * "Testing against a real database" in docs/maintenence-plan.md).
+ * "Testing against a real database" in docs/maintenance-plan.md).
  *
  * The database address has its own variable, so that the tests can't run
  * against whatever MONGO_URI happens to be.
