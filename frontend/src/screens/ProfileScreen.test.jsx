@@ -150,6 +150,22 @@ describe('ProfileScreen update', () => {
     expect(toast.error).not.toHaveBeenCalled();
   });
 
+  test('shows the name and email as the server saved them', async () => {
+    api = serveProfile({
+      'PUT /api/users/profile': ({ body }) => ({
+        body: { _id: 'u1', name: body.name.trim(), email: body.email.trim().toLowerCase(), isAdmin: false },
+      }),
+    });
+    await renderProfileAndOrders();
+
+    type('Name', '  Jane Smith ');
+    type('Email Address', 'Jane.Smith@Example.com');
+    update();
+
+    await waitFor(() => expect(screen.getByLabelText('Email Address')).toHaveValue('jane.smith@example.com'));
+    expect(screen.getByLabelText('Name')).toHaveValue('Jane Smith');
+  });
+
   test('sends a new password and clears the password fields afterwards', async () => {
     api = serveProfile();
     renderProfile();
