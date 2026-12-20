@@ -12,7 +12,7 @@ and start a new "Unreleased" above it.
 ## Unreleased
 
 Merged 2026-12-19 to 2026-12-20 ([#3](https://github.com/jstoops/proshop/pull/3)
-to [#44](https://github.com/jstoops/proshop/pull/44)). Nothing has been released
+to [#45](https://github.com/jstoops/proshop/pull/45)). Nothing has been released
 to production yet: there is no production database.
 
 ### Before deploying
