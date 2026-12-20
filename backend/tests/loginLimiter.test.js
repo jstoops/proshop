@@ -4,6 +4,7 @@ import { setTimeout as wait } from 'node:timers/promises';
 import express from 'express';
 import request from 'supertest';
 import {
+  createCurrentPasswordLimiter,
   createLoginLimiter,
   createVisitorLoginLimiter,
 } from '../middleware/loginLimiter.js';
@@ -167,5 +168,55 @@ describe('visitor login limiter', () => {
       (await signIn('a@example.com', 200, '2001:db8:0:100::1')).status,
       200
     );
+  });
+});
+
+// A profile update for the user named in the request, which marks a wrong
+// current password as updateUserProfile does
+function profileApp(options) {
+  const app = express();
+  app.use(express.json());
+  app.put(
+    '/profile',
+    (req, res, next) => {
+      req.user = { _id: req.body.user };
+      next();
+    },
+    createCurrentPasswordLimiter(options),
+    (req, res) => {
+      if (req.body.wrong) res.locals.wrongPassword = true;
+      res.status(req.body.answer).json({});
+    }
+  );
+  app.use(errorHandler);
+  return async (user, { wrong = false, answer = 200 } = {}) => {
+    const res = await request(app)
+      .put('/profile')
+      .send({ user, wrong, answer });
+    return { status: res.status, message: res.body.message };
+  };
+}
+
+describe('current password limiter', () => {
+  it("stops checking an account's current password after too many wrong ones", async () => {
+    const update = profileApp({ limit: 2 });
+    for (let i = 0; i < 2; i++) {
+      assert.equal((await update('u1', { wrong: true, answer: 400 })).status, 400);
+    }
+
+    const blocked = await update('u1');
+    assert.equal(blocked.status, 429);
+    assert.match(blocked.message, /Too many wrong passwords.*15 minutes/);
+    // Each account has its own count
+    assert.equal((await update('u2')).status, 200);
+  });
+
+  it('only counts a wrong current password', async () => {
+    const update = profileApp({ limit: 1 });
+    for (const answer of [200, 400, 401, 500]) {
+      assert.equal((await update('u1', { answer })).status, answer);
+    }
+    assert.equal((await update('u1', { wrong: true, answer: 400 })).status, 400);
+    assert.equal((await update('u1')).status, 429);
   });
 });

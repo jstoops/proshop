@@ -74,5 +74,36 @@ export function createVisitorLoginLimiter({
   });
 }
 
+/**
+ * Limits guessing at a signed-in user's password through the profile page,
+ * which asks for it to change the email or password. Counts wrong current
+ * passwords per account. Needs `protect` first.
+ */
+export function createCurrentPasswordLimiter({
+  limit = 10,
+  windowMs = 15 * MINUTE,
+} = {}) {
+  return rateLimit({
+    limit,
+    windowMs,
+    // Only a wrong current password counts (updateUserProfile marks it)
+    skipSuccessfulRequests: true,
+    requestWasSuccessful: (req, res) => !res.locals.wrongPassword,
+    keyGenerator: (req) => req.user._id.toString(),
+    standardHeaders: false,
+    legacyHeaders: false,
+    handler: (req, res, next) => {
+      const minutes = Math.ceil(windowMs / MINUTE);
+      res.status(429);
+      next(
+        new Error(
+          `Too many wrong passwords. Please try again in ${minutes} minutes`
+        )
+      );
+    },
+  });
+}
+
 export const emailLoginLimiter = createLoginLimiter();
 export const visitorLoginLimiter = createVisitorLoginLimiter();
+export const currentPasswordLimiter = createCurrentPasswordLimiter();

@@ -330,6 +330,7 @@ describe('HTTP API', () => {
         name: 'Janet Doe',
         email: 'janet@example.com',
         password: 'new-password',
+        currentPassword: 'password123',
       });
       assert.equal(updated.status, 200);
       assert.equal(updated.body.name, 'Janet Doe');
@@ -374,6 +375,7 @@ describe('HTTP API', () => {
         name: 'Janet Doe',
         email: 'sam@example.com',
         password: 'new-password',
+        currentPassword: 'password123',
       });
       assert.equal(res.status, 400);
       assert.equal(res.body.message, 'Email already in use');
@@ -390,13 +392,77 @@ describe('HTTP API', () => {
       await createUser({ name: 'Sam', email: 'sam@example.com' });
       const { agent } = await login('jane@example.com');
 
-      const taken = await agent.put('/api/users/profile').send({ email: 'SAM@example.com' });
+      const taken = await agent
+        .put('/api/users/profile')
+        .send({ email: 'SAM@example.com', currentPassword: 'password123' });
       assert.equal(taken.status, 400);
       assert.equal(taken.body.message, 'Email already in use');
 
-      const changed = await agent.put('/api/users/profile').send({ email: ' Janet@Example.com ' });
+      const changed = await agent
+        .put('/api/users/profile')
+        .send({ email: ' Janet@Example.com ', currentPassword: 'password123' });
       assert.equal(changed.status, 200);
       assert.equal(changed.body.email, 'janet@example.com');
+    });
+
+    it('asks for the current password to change the email or password', async () => {
+      await createUser();
+      const { agent } = await login('jane@example.com');
+      const update = (changes) => agent.put('/api/users/profile').send(changes);
+
+      for (const changes of [
+        { email: 'mallory@example.com' },
+        { password: 'mallory-password' },
+        { email: 'mallory@example.com', currentPassword: '' },
+        { password: 'mallory-password', currentPassword: { $ne: null } },
+      ]) {
+        const res = await update(changes);
+        assert.equal(res.status, 400);
+        assert.equal(
+          res.body.message,
+          'Enter your current password to change your email or password'
+        );
+      }
+
+      for (const changes of [
+        { email: 'mallory@example.com', currentPassword: 'guess' },
+        { password: 'mallory-password', currentPassword: 'guess' },
+      ]) {
+        const res = await update(changes);
+        assert.equal(res.status, 400);
+        assert.equal(res.body.message, 'Current password is incorrect');
+      }
+
+      // Nothing changed, and the session still works (400, not 401)
+      const jane = await User.findOne({ email: 'jane@example.com' });
+      assert.equal(await jane.matchPassword('password123'), true);
+      assert.equal(await User.countDocuments({ email: 'mallory@example.com' }), 0);
+      assert.equal((await agent.get('/api/users/profile')).status, 200);
+    });
+
+    it('stops checking the current password after 10 wrong ones', async () => {
+      await createUser();
+      await createUser({ name: 'Sam', email: 'sam@example.com' });
+      const jane = await login('jane@example.com');
+      const sam = await login('sam@example.com');
+      const guess = (agent, currentPassword) =>
+        agent
+          .put('/api/users/profile')
+          .send({ password: 'mallory-password', currentPassword });
+
+      const wrong = await Promise.all(
+        Array.from({ length: 10 }, () => guess(jane.agent, 'guess'))
+      );
+      assert.ok(wrong.every((res) => res.status === 400));
+
+      const blocked = await guess(jane.agent, 'password123');
+      assert.equal(blocked.status, 429);
+      assert.match(blocked.body.message, /Too many wrong passwords.*15 minutes/);
+      const stored = await User.findOne({ email: 'jane@example.com' });
+      assert.equal(await stored.matchPassword('password123'), true);
+
+      // Other accounts aren't affected
+      assert.equal((await guess(sam.agent, 'password123')).status, 200);
     });
 
     it('accepts a profile update that keeps the same email', async () => {

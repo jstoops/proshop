@@ -7,7 +7,7 @@ import { newRunId } from './e2e-qa/testData.js';
 // Tests of the built app against the real QA database and the PayPal sandbox:
 //   npm run test:qa
 // Run by hand before a release to a production database, and never in CI. See
-// "Testing against a real database" in docs/maintenence-plan.md.
+// "Testing against a real database" in docs/maintenance-plan.md.
 const { mongoUri, paypal } = qaSettings(process.env);
 
 // Playwright's workers load this file too, and inherit the run id

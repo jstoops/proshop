@@ -1,6 +1,6 @@
 # Session handoff
 
-Practical notes for picking up the work in [maintenence-plan.md](maintenence-plan.md)
+Practical notes for picking up the work in [maintenance-plan.md](maintenance-plan.md)
 in a new session. Read the plan first: it has the history, the approach and
 the next steps.
 

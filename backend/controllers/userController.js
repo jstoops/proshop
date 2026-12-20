@@ -102,10 +102,32 @@ const updateUserProfile = asyncHandler(async (req, res) => {
   const user = await User.findById(req.user._id);
 
   if (user) {
-    user.name = req.body.name || user.name;
-    user.email = normalizeEmail(req.body.email) || user.email;
+    const email = normalizeEmail(req.body.email);
+    const changesEmail = Boolean(email) && email !== user.email;
+    const changesPassword = Boolean(req.body.password);
 
-    if (req.body.password) {
+    // Someone using a session that isn't theirs (a shared computer, a stolen
+    // cookie) mustn't be able to take the account over
+    if (changesEmail || changesPassword) {
+      const { currentPassword } = req.body;
+      if (typeof currentPassword !== 'string' || currentPassword === '') {
+        res.status(400);
+        throw new Error(
+          'Enter your current password to change your email or password'
+        );
+      }
+      if (!(await user.matchPassword(currentPassword))) {
+        // Counted by currentPasswordLimiter
+        res.locals.wrongPassword = true;
+        res.status(400);
+        throw new Error('Current password is incorrect');
+      }
+    }
+
+    user.name = req.body.name || user.name;
+    user.email = email || user.email;
+
+    if (changesPassword) {
       user.password = req.body.password;
     }
 
