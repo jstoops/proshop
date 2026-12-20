@@ -4,31 +4,45 @@ Practical notes for picking up the work in [maintenence-plan.md](maintenence-pla
 in a new session. Read the plan first: it has the history, the approach and
 the next steps.
 
+## Where things stand (2026-12-19)
+
+Everything up to #26 is merged, and all tests pass, also on the maintainer's
+Windows PC. There is no production database yet. The tasks are in the plan's
+"Next steps"; these need an answer from the maintainer first:
+
+- **Uploaded images in production (task 1):** does the Render service already
+  have a disk, and should images be kept on one or outside Render?
+- **Unpaid orders (task 2):** who can cancel an order, or when does an unpaid one
+  expire?
+- **`docs/implementation-plan.md` (task 3):** it's only on the maintainer's PC, not
+  in the repository. May it be committed? The repository is public.
+
 ## Workflow the maintainer expects
 
-- **One area per pull request**, on the `claude/...` branch the session is
-  assigned (each new session gets its own; set `B` to it in the commands
-  below). The maintainer is the only person managing the repo. They review and
-  merge the PRs themselves, and do not want the PRs watched.
+- **One area per pull request**, on its own `claude/...` branch. (A cloud session
+  is assigned one to start with.) The maintainer is the only person managing the
+  repo. They review and merge the PRs themselves, and do not want the PRs
+  watched.
 - **Open a PR only when asked.** After finishing an area, push, check CI, report
   back and ask whether to open the PR. See "Pull requests" below for branches
   and merging.
 - **Commit messages:** write them to a file and use `git commit -F <file>`.
   Messages with double quotes break when passed inline.
 - **PR descriptions** cover what changed, the bugs found, how the tests were
-  checked against the old code, behaviour changes and coverage. Each area so
-  far raised the coverage minimums.
+  checked against the old code, behaviour changes and coverage. When
+  coverage goes up, raise the minimums.
+- **The repository is public.** Never commit passwords, keys or database
+  addresses, or describe a security weakness that isn't fixed yet: tell the
+  maintainer instead.
 
 ## Pull requests: squash-merge, then delete the branch
 
 The maintainer merges with **Squash and merge** and deletes the branch, so
-`main` gets one commit per PR and no leftover branches. Turning on
-"Automatically delete head branches" (repository Settings → General → Pull
-Requests) does the deleting. Work so that this never causes conflicts:
+`main` gets one commit per PR and no leftover branches. Work so that this never
+causes conflicts:
 
 - **One branch per PR, cut from the latest `main`:** `claude/<topic>-<unique
-  suffix>`. The session's own branch can carry the first one. Push the
-  branch, check CI, report, and open the PR only when asked.
+  suffix>`. Push the branch, check CI, report, and open the PR only when asked.
 - **Prefer one open PR at a time.** If the next area doesn't depend on the
   open PR, base it on `main` as well, and the PRs can merge in any order.
 - **Stack only when the next area builds on the unmerged one** (for example,
@@ -60,7 +74,16 @@ Requests) does the deleting. Work so that this never causes conflicts:
 - **A PR that deletes files** (such as #22) conflicts with any open PR that
   changed them. Resolve those conflicts by keeping the deletion
   (`git rm -r --cached <path>`).
-- **After the last PR is merged**, restart the session branch from `main`.
+- **After a PR is merged**, update `main` and delete the local branch. Git doesn't
+  see a squashed branch as merged, so check that the content matches first:
+
+  ```bash
+  B=claude/<merged branch>
+  git fetch -q --prune origin && git switch main && git merge --ff-only origin/main
+  git diff --quiet main $B && git branch -D $B
+  ```
+
+- **In a cloud session**, restart the session's branch from `main` instead.
   The remote branch is sometimes deleted after merging, and sometimes left
   holding the old pre-squash commits. Replace it only after checking that its
   content matches `main`:
@@ -77,7 +100,24 @@ Requests) does the deleting. Work so that this never causes conflicts:
   fi
   ```
 
-## Environment quirks (cloud session)
+## On the maintainer's PC (Windows)
+
+- **Everything runs here:** all the tests, including those that need MongoDB (the
+  first run downloads it), and `gh pr`.
+- **Install frontend packages from inside `frontend`:** `cd frontend && npm
+  install`. On Windows, `npm install --prefix frontend` adds the root project to
+  `frontend/package.json` as a dependency called `proshop2`. The root `npm run
+  build` runs that command too, so check `git status` afterwards. To only build,
+  use `npm run build --prefix frontend`.
+- **`.env` points at the QA database**, which holds the demo data, so `npm run
+  dev` changes it. `npm run data:import` and `npm run data:destroy` delete every
+  order, product and user in it without asking: never run them here unless the
+  maintainer asks.
+- **Don't block a script that started an in-memory MongoDB** (for example with
+  `spawnSync`). Nothing then reads MongoDB's log output, and after a while the
+  database stops answering.
+
+## In a cloud session
 
 - **The maintainer's database can't be reached from here** (the network
   allows only listed hosts, and its credentials must never be pasted into the
@@ -86,9 +126,9 @@ Requests) does the deleting. Work so that this never causes conflicts:
   "Testing against a real database" in the plan for when, and the rules.
 - **MongoDB can't run here.** `mongodb-memory-server` downloads its binary from
   `fastdl.mongodb.org`, which the network blocks, and running a downloaded
-  mongod binary is not allowed. The 49+ backend tests that need a database are
-  cancelled locally and **only run in CI**. Unit tests (middleware, utils,
-  upload with `User.findById` mocked) do run locally.
+  mongod binary is not allowed. The backend tests that need a database are
+  cancelled there and **only run in CI**. Unit tests (middleware, utils,
+  upload with `User.findById` mocked) do run.
 - **Use CI to run database tests.** Push, wait for the run, then read the log:
 
   ```bash
@@ -108,13 +148,11 @@ Requests) does the deleting. Work so that this never causes conflicts:
   MongoDB here, but for a smoke test you can import `backend/app.js` and
   `listen()` without `connectDB()`: routes that don't touch the database
   (such as `/api/config/paypal`) work.
-- **pnpm lockfile:** `pnpm-lock.yaml` is v6 format. Regenerate it with
-  `npx -y pnpm@8 install --lockfile-only` (pnpm 10 would rewrite it as v9).
 
 ## Commands
 
 ```bash
-# Backend (unit tests run locally; database tests need CI)
+# Backend (in a cloud session, the tests that need a database only run in CI)
 node --test backend/tests/*.test.js
 node --test backend/tests/upload.test.js          # one file
 
@@ -125,7 +163,8 @@ npm test -- --coverage                              # enforces the CI minimums
 npm run lint                                        # ESLint, fails on warnings
 npm run build                                       # to frontend/build
 
-# Browser test (needs MongoDB, so CI only in a cloud session)
+# Browser test (in a cloud session, only runs in CI)
+npx playwright install chromium                     # once, and after upgrading Playwright
 npm run build --prefix frontend && npm run test:e2e
 npx playwright test --list                          # checks the config loads
 
@@ -224,6 +263,8 @@ Use these rather than formatting inline, so every page reads the same:
 
 ## Gotchas found along the way
 
+- **pnpm lockfile:** `pnpm-lock.yaml` is v6 format. Regenerate it with
+  `npx -y pnpm@8 install --lockfile-only` (pnpm 10 would rewrite it as v9).
 - **`findByText` can match an input's own text.** After typing into a
   `<textarea>`, `findByText` matches the textarea itself. Add
   `{ selector: 'p' }` (or similar) when waiting for content to appear on the page.

@@ -55,9 +55,9 @@ The same loop was used for every area:
    for example asserting a 500 or a `null` user. Those were rewritten.
 2. **Prove each test catches its bug.** Swap the original file back in with
    `git show HEAD:<path> > <path>`, run the tests, confirm the new ones fail,
-   then restore the fix. Backend tests that need MongoDB only run in CI: push
-   the tests in a commit without the fix, confirm CI fails on exactly the new
-   tests, then push the fix (done in #15).
+   then restore the fix. In a cloud session, backend tests that need MongoDB only
+   run in CI: push the tests in a commit without the fix, confirm CI fails on
+   exactly the new tests, then push the fix (done in #15).
 3. **Fix the smallest thing that makes the test pass.** Keep each fix in the
    area being tested, and list anything else found as a follow-up.
 4. **Check the frontend still talks to the backend correctly.** For example,
