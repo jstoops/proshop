@@ -78,16 +78,6 @@ const orderSchema = mongoose.Schema(
   }
 );
 
-// A PayPal transaction can pay for one order only. Unpaid orders have no
-// transaction id, and aren't in the index.
-orderSchema.index(
-  { 'paymentResult.id': 1 },
-  {
-    unique: true,
-    partialFilterExpression: { 'paymentResult.id': { $type: 'string' } },
-  }
-);
-
 const Order = mongoose.model('Order', orderSchema);
 
 export default Order;
