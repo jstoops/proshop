@@ -202,3 +202,40 @@ to follow, and out of date in places.
 - **Fix the README too** where it lists `react-router-bootstrap`.
 - **Check there are no passwords, keys or database addresses in it.** The
   repository is public.
+
+### 4. Write a UAT script for a QA tester
+Add `docs/uat-script.md`: the steps a person follows on the hosted QA site before
+a release to production is approved. It's a smoke test, short enough to finish in
+one sitting, and doesn't repeat every case the automated tests cover.
+
+**What it covers:**
+
+- **Major features and anything that would be a priority 1 incident if it
+  broke:** the site loads; browse, search and open a product; register, sign in
+  and sign out; cart and checkout; pay, and the order shows as paid; an admin
+  edits a product and its stock, sees the order and marks it delivered.
+- **What the automated tests can't check:**
+  - PayPal's own window: sign in with a sandbox buyer account and pay, pay by
+    card, and cancel part-way. The tests use a stand-in button and pay through
+    PayPal's API
+  - an uploaded product image shows on the hosted site, and is still there after
+    a redeploy (needs task 1)
+  - the hosted site itself: HTTPS, its settings, and that it runs the version
+    being released
+  - how it looks and works on a phone, and in Safari, Firefox and Edge. The
+    tests only use Chromium
+
+**How it's written:**
+
+- Numbered steps for someone who doesn't know the code, each with what to do,
+  what should happen, and a pass/fail box. Mark which steps are priority 1.
+- At the top, space for the date, tester, site address, version (commit) and
+  browser. At the end, the result and who approved it.
+- If a priority 1 step fails, the release isn't approved. Say how to report it.
+- Say which accounts to use and who to ask for the passwords, never the passwords
+  themselves: the repository is public. Use only the PayPal sandbox.
+- Finish by putting the demo data back, such as a product's stock. The shop has
+  no way to delete an order, so test orders stay.
+
+**When it's done,** add it to "Before releasing to a production database", after
+`npm run test:qa`.
