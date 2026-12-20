@@ -116,16 +116,20 @@ checks use.
   browsers. One succeeds; the other gets "Not enough stock for ...".
 - **Whatever the release changes**, from browsing to paid.
 
-**Before releasing to a production database:**
+**Before releasing to a production database** (there are none yet, and there may
+be several later, all running this codebase):
 
 1. The PR checks pass on the commit being released.
 2. The real-database tests pass against the QA database on the same commit.
-3. One-off data migrations have had a dry run against the production database,
-   then been run for real. So far there is one: `npm run data:lowercase-emails`
-   (#21). The QA database had nothing to change (checked 2026-12-19), but that
-   says nothing about another database: accounts stored with capitals can't sign
-   in until it has run. The full steps, including what to do about accounts that
-   clash, are in `git show 5b10312:docs/session-handoff.md`.
+3. If the release changes the database schema or existing data, its migration
+   has had a dry run against **each** production database, then been run there
+   for real. A clean result on one database says nothing about the others. Write
+   migrations like `backend/scripts/lowercaseEmails.js`: a `--dry-run` option, a
+   report of what would change, safe to run again, and with tests.
+
+No migration is waiting. The email one (#21) is finished: the QA database, the
+only one with data from before #21, had nothing to change (checked 2026-12-19),
+and any new database stores emails lowercased from the start.
 
 ## Next steps
 
