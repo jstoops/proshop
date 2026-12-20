@@ -74,6 +74,10 @@ data:import` now gives them new random passwords, which it prints once.
 
 ## Pull requests: squash-merge, then delete the branch
 
+A ruleset on `main` blocks force pushes and deleting it, and a PR can only be
+merged once Backend tests, Frontend tests and Browser test (full purchase) pass.
+Renaming one of those jobs in `ci.yml` means changing the ruleset too.
+
 The maintainer merges with **Squash and merge** and deletes the branch, so
 `main` gets one commit per PR and no leftover branches. Work so that this never
 causes conflicts:
