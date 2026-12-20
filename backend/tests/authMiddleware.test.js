@@ -104,6 +104,43 @@ describe('protect', () => {
     assert.equal(calls[0].message, 'Not authorized, user not found');
   });
 
+  describe('sessions', () => {
+    const userId = '507f1f77bcf86cd799439011';
+    async function check(t, user, claims) {
+      t.mock.method(User, 'findById', () => ({
+        select: () => Promise.resolve({ _id: userId, isAdmin: false, ...user }),
+      }));
+      const token = jwt.sign({ userId, ...claims }, process.env.JWT_SECRET);
+      const res = mockRes();
+      const calls = [];
+      await protect({ cookies: { jwt: token } }, res, (err) => calls.push(err));
+      return { status: res.statusCode, error: calls[0]?.message };
+    }
+
+    it('accepts a token from the current session', async (t) => {
+      assert.deepEqual(await check(t, { sessionVersion: 2 }, { session: 2 }), {
+        status: 200,
+        error: undefined,
+      });
+    });
+
+    it('rejects a token from a session that has ended', async (t) => {
+      for (const session of [0, 1, undefined]) {
+        assert.deepEqual(await check(t, { sessionVersion: 2 }, { session }), {
+          status: 401,
+          error: 'Not authorized, session ended',
+        });
+        t.mock.restoreAll();
+      }
+    });
+
+    it('accepts a token from before sessions were counted', async (t) => {
+      assert.equal((await check(t, {}, {})).status, 200);
+      t.mock.restoreAll();
+      assert.equal((await check(t, { sessionVersion: 0 }, {})).status, 200);
+    });
+  });
+
   it('does not report a downstream failure as a bad token', async (t) => {
     t.mock.method(User, 'findById', () => ({
       select: () => Promise.resolve({ _id: 'user-1', isAdmin: false }),

@@ -2,6 +2,7 @@ import { after, before, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
 import request from 'supertest';
+import jwt from 'jsonwebtoken';
 
 process.env.NODE_ENV = 'development';
 process.env.JWT_SECRET = 'api-test-secret';
@@ -313,6 +314,102 @@ describe('HTTP API', () => {
       assert.equal(profile.body.message, 'Not authorized, no token');
     });
 
+    it("signing out ends the user's other sessions, and copies of the cookie", async () => {
+      await createUser();
+      await createUser({ name: 'Sam', email: 'sam@example.com' });
+      const laptop = await login('jane@example.com');
+      const phone = await login('jane@example.com');
+      const sam = await login('sam@example.com');
+      const copied = laptop.res.headers['set-cookie'][0].split(';')[0];
+
+      assert.equal((await laptop.agent.post('/api/users/logout')).status, 200);
+
+      for (const res of [
+        await phone.agent.get('/api/users/profile'),
+        await request(app).get('/api/users/profile').set('Cookie', copied),
+      ]) {
+        assert.equal(res.status, 401);
+        assert.equal(res.body.message, 'Not authorized, session ended');
+      }
+      // Other users aren't signed out
+      assert.equal((await sam.agent.get('/api/users/profile')).status, 200);
+
+      // Signing in again starts a new session, which signing out ends too
+      const again = await login('jane@example.com');
+      const other = await login('jane@example.com');
+      assert.equal((await again.agent.get('/api/users/profile')).status, 200);
+      await again.agent.post('/api/users/logout');
+      assert.equal((await other.agent.get('/api/users/profile')).status, 401);
+    });
+
+    it("can't be used with an ended session's cookie to sign the user out again", async () => {
+      await createUser();
+      const old = await login('jane@example.com');
+      const copied = old.res.headers['set-cookie'][0].split(';')[0];
+      await old.agent.post('/api/users/logout');
+      const current = await login('jane@example.com');
+
+      const res = await request(app).post('/api/users/logout').set('Cookie', copied);
+      assert.equal(res.status, 200);
+
+      assert.equal((await current.agent.get('/api/users/profile')).status, 200);
+    });
+
+    it('signs out without a valid cookie, ending no sessions', async () => {
+      await createUser();
+      const { agent } = await login('jane@example.com');
+
+      for (const cookie of [undefined, 'jwt=not-a-token']) {
+        const req = request(app).post('/api/users/logout');
+        const res = await (cookie ? req.set('Cookie', cookie) : req);
+        assert.equal(res.status, 200);
+        assert.equal(res.body.message, 'Logged out successfully');
+      }
+
+      assert.equal((await agent.get('/api/users/profile')).status, 200);
+    });
+
+    it('ends sessions for accounts from before sessions were counted', async () => {
+      const jane = await createUser();
+      await User.collection.updateOne({ _id: jane._id }, { $unset: { sessionVersion: '' } });
+      // A cookie made before tokens recorded the session
+      const oldToken = jwt.sign({ userId: jane._id }, process.env.JWT_SECRET);
+      const cookie = `jwt=${oldToken}`;
+      assert.equal(
+        (await request(app).get('/api/users/profile').set('Cookie', cookie)).status,
+        200
+      );
+
+      await request(app).post('/api/users/logout').set('Cookie', cookie);
+
+      const res = await request(app).get('/api/users/profile').set('Cookie', cookie);
+      assert.equal(res.status, 401);
+      assert.equal(res.body.message, 'Not authorized, session ended');
+    });
+
+    it('changing the password ends the other sessions but keeps this one', async () => {
+      await createUser();
+      const laptop = await login('jane@example.com');
+      const phone = await login('jane@example.com');
+
+      const changed = await laptop.agent.put('/api/users/profile').send({
+        password: 'new-password',
+        currentPassword: 'password123',
+      });
+      assert.equal(changed.status, 200);
+
+      assert.equal((await laptop.agent.get('/api/users/profile')).status, 200);
+      const ended = await phone.agent.get('/api/users/profile');
+      assert.equal(ended.status, 401);
+      assert.equal(ended.body.message, 'Not authorized, session ended');
+
+      // A name change ends nothing
+      const renamed = await laptop.agent.put('/api/users/profile').send({ name: 'Janet' });
+      assert.equal(renamed.status, 200);
+      assert.equal(renamed.headers['set-cookie'], undefined);
+      assert.equal((await laptop.agent.get('/api/users/profile')).status, 200);
+    });
+
     it('rejects a tampered session cookie', async () => {
       const res = await request(app)
         .get('/api/users/profile')
@@ -501,10 +598,12 @@ describe('HTTP API', () => {
       assert.equal(list.body.length, 2);
       assert.ok(list.body.some((user) => user.email === shopper.email));
       assert.ok(list.body.every((user) => !('password' in user)));
+      assert.ok(list.body.every((user) => !('sessionVersion' in user)));
 
       const details = await agent.get(`/api/users/${shopper._id}`);
       assert.equal(details.status, 200);
       assert.equal(details.body.password, undefined);
+      assert.equal(details.body.sessionVersion, undefined);
       assert.equal(details.body.email, shopper.email);
 
       const updated = await agent.put(`/api/users/${shopper._id}`).send({
