@@ -180,9 +180,10 @@ database before its first release.
 - [x] **Malware alerts:** on (2026-12-20).
 - [x] **Dependabot security updates:** off, decided 2026-12-20 (see
   [Decisions](#5-decisions)).
-- [ ] **Code scanning:** CodeQL checks the code and the workflows on each pull
-  request, each push to `main` and weekly (`codeql.yml`, added 2026-12-20). Tick
-  this once its first alerts have been fixed or given a decision.
+- [x] **Code scanning:** CodeQL checks the code and the workflows on each pull
+  request, each push to `main` and weekly (`codeql.yml`, added 2026-12-20). Its
+  first run (#47) read all the code and found nothing, with 103 checks for the
+  JavaScript and 23 for the workflows.
 - [ ] **Private vulnerability reporting:** decide whether people can report a
   weakness privately (Settings, Advanced Security). If so, add a `SECURITY.md`
   that says how.
