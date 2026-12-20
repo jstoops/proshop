@@ -6,14 +6,14 @@ the next steps.
 
 ## Where things stand (2026-12-19)
 
-Everything up to #28 is merged, and all tests pass, also on the maintainer's
-Windows PC. There is no production database yet. The tasks are in the plan's
-"Next steps"; these need an answer from the maintainer first:
+Everything up to #28 is merged and live on the hosted QA site, and all tests pass,
+also on the maintainer's Windows PC. There is no production database yet. The tasks
+are in the plan's "Next steps":
 
-- **Uploaded images in production (task 1):** does the Render service already
-  have a disk, and should images be kept on one or outside Render?
-- **Unpaid orders (task 2):** who can cancel an order, or when does an unpaid one
-  expire?
+- **Uploaded images (task 1):** the Render service has no disk. The plan proposes
+  keeping images in MongoDB: check that the maintainer agrees before starting.
+- **Unpaid orders (task 2):** decided. The shopper or an admin can cancel one, and it
+  expires after 24 hours, which is a setting.
 
 ## Workflow the maintainer expects
 

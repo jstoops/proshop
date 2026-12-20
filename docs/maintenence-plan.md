@@ -158,27 +158,58 @@ In rough priority order:
 ### 1. Uploaded images don't show in production
 In production mode the app saves uploads to the project's `uploads/` folder
 (`backend/routes/uploadRoutes.js`) but serves them from `/var/data/uploads`
-(`backend/app.js`), so an uploaded product image is broken. Nothing in the code or
-in the Render setup steps (`docs/implementation-plan.md`) links the two. Render
-also [deletes files saved outside a persistent disk](https://render.com/docs/disks)
-whenever the service redeploys or restarts.
+(`backend/app.js`), which doesn't exist on Render: the service has no disk. Seen on
+the hosted QA site on 2026-12-19: the upload succeeds and the product is saved, but
+its image address answers with the shop's HTML page. Render also
+[deletes files saved outside a persistent disk](https://render.com/docs/disks)
+whenever the service redeploys or restarts, so using the same folder for both
+isn't enough.
 
-- **Check the Render dashboard first** for a disk that the steps don't mention,
-  and where it's mounted.
-- **Use one setting for the folder** (such as `UPLOADS_DIR`, by default
-  `uploads`), both to save and to serve images, and create the folder if it's
-  missing. Test in production mode that an uploaded image can be fetched again.
-- **Decide where the images are kept.** A Render disk mounted at `/var/data` is
-  the least work, but needs a paid service, allows only one instance, and makes
-  each deploy stop the site briefly. Image storage outside Render (such as S3 or
-  Cloudinary) has none of those limits, but is more work.
-- **Add the chosen setup** to the Render steps in the implementation plan.
+**Proposed: keep the images in MongoDB.** It needs no disk, paid service or new
+account, works with more than one server, and each database keeps its own images.
+The alternatives are a Render disk (paid, one server only, and each deploy stops
+the site briefly) and outside storage such as S3 or Cloudinary (another account
+and keys, but better if there will be thousands of images).
 
-### 2. Smaller follow-ups
-- **Unpaid orders hold their stock for ever.** Stock is taken when an order is
-  placed (#21), and there is no way to cancel an order, so an abandoned unpaid
-  order keeps its items out of stock. Add a cancel (by the shopper or an admin)
-  that puts the stock back, or release orders left unpaid for a set time.
+- **Save the image in its own collection**, not on the product, so product lists
+  stay small. Accept images up to 2 MB, and show a clear message for larger ones.
+- **Keep the `/uploads/<name>` addresses** and serve them from the database in both
+  modes, with the right content type and a long cache time.
+- **Answer 404 for an image that doesn't exist**, not the shop's page.
+- **Test it in production mode:** upload an image, then fetch it back. Add the same
+  to `npm run test:qa`, with the image removed afterwards.
+- **Afterwards,** upload the images again for products added before the fix.
+
+### 2. Cancel and expire unpaid orders
+Stock is taken when an order is placed (#21), and there is no way to cancel an
+order, so an abandoned unpaid order keeps its items out of stock for ever.
+
+**Decided by the maintainer:**
+
+- The shopper who placed an unpaid order, or an admin, can cancel it.
+- An order still unpaid after 24 hours expires. The time is a setting, such as
+  `UNPAID_ORDER_HOURS` (24 by default), listed in `.env.example`.
+
+**To get right:**
+
+- **Keep the order and mark it** as cancelled or expired, with the date, and show
+  that on the order page and in both order lists. It can't be paid or delivered
+  after that.
+- **Put the stock back exactly once,** even if a cancel, the expiry and a payment
+  happen at the same moment. Change the order in one step that only matches while
+  it's unpaid and open, as `reserveStock` does for stock.
+- **Orders from before #21 never took any stock,** so don't put any back for them.
+  All 5 unpaid orders in the QA database are from December 2024. Record on each
+  new order that it took stock, and only return stock for those.
+- **Don't take money for a closed order.** PayPal takes the payment in the browser
+  before the server hears about it (`onApprove` in `OrderScreen.jsx`). Check with
+  the server just before that, and decide what happens if a payment still arrives
+  for a closed order.
+- **Don't rely only on a timer,** which stops while the server is asleep or
+  restarting. Also expire old orders when the server starts and when an order is
+  placed or opened.
+- **`npm run test:qa` runs the real server on the QA database,** where it would
+  expire the demo orders too. It must only change its own test data.
 
 ### 3. Clean up `docs/implementation-plan.md`
 The maintainer's notes on building the site from scratch: about 960 lines, hard
@@ -274,8 +305,19 @@ the API returns, prices, stock and payments, image uploads, and search.
 - **Languages and platforms:** known vulnerabilities and end-of-support dates for
   Node.js (the version in CI and on Render), MongoDB, Express, React and Vite.
 - **Settings outside the code:** MongoDB Atlas (who can connect, what the app's
-  database user may do, backups), Render, PayPal and GitHub Actions. Turn on
-  GitHub's secret scanning, and check the Git history for secrets.
+  database user may do, backups), Render, PayPal and GitHub Actions.
+- **Secrets:** check that GitHub's secret scanning and push protection are still on
+  (they were enabled on 2026-12-19), and that there are no open alerts:
+
+  ```bash
+  gh api repos/jstoops/proshop --jq '.security_and_analysis'
+  gh api repos/jstoops/proshop/secret-scanning/alerts \
+    --jq '.[] | "\(.number) \(.secret_type_display_name) \(.state)"'
+  ```
+
+  They only recognise known kinds of keys, so also check the Git history for
+  others, such as `JWT_SECRET` and passwords. Change any secret that was ever
+  committed: deleting it from the code isn't enough.
 
 **Record the result:**
 
