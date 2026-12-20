@@ -175,7 +175,9 @@ database before its first release.
   [Secrets](#3-secrets)).
 - [ ] **More secret patterns:** in Settings, Advanced Security, turn on scanning
   for non-provider patterns (such as private keys and database connection
-  strings) if it's offered. Decided 2026-12-20: on.
+  strings) if it's offered. Decided 2026-12-20: on. Turning it on through the API
+  on 2026-12-20 left it off, so it doesn't seem to be offered for this
+  repository: check for the setting on that page.
 - [x] **Dependabot alerts:** on, none open (checked 2026-12-20).
 - [x] **Malware alerts:** on (2026-12-20).
 - [x] **Dependabot security updates:** off, decided 2026-12-20 (see
@@ -187,20 +189,23 @@ database before its first release.
 - [ ] **Private vulnerability reporting:** decide whether people can report a
   weakness privately (Settings, Advanced Security). If so, add a `SECURITY.md`
   that says how.
-- [ ] **A ruleset for `main`** (Settings, Rules): decide whether to block force
+- [x] **A ruleset for `main`** (Settings, Rules): decide whether to block force
   pushes and deleting `main`, and to require the CI checks before merging.
-  Decided 2026-12-20: all three.
+  Decided 2026-12-20: all three. Applied 2026-12-20: the ruleset "main" requires
+  Backend tests, Frontend tests and Browser test (full purchase), with no one
+  allowed to bypass it.
 - [x] **Actions token:** read-only by default, and Actions can't approve pull
   requests (checked 2026-12-20). `ci.yml` also limits it to reading.
 - [x] **Actions secrets:** none, since CI needs none (checked 2026-12-20).
-- [ ] **Which actions may run** (Settings, Actions, General): decide between all of
+- [x] **Which actions may run** (Settings, Actions, General): decide between all of
   them and only GitHub's own and verified creators. The workflows only use
   GitHub's own (`actions/checkout`, `setup-node`, `cache`, `upload-artifact` and
-  `github/codeql-action`). Decided 2026-12-20: only GitHub's own.
+  `github/codeql-action`). Decided and applied 2026-12-20: only GitHub's own.
 - [ ] **Pinning:** decide whether to pin the actions to a commit, instead of a
   version tag such as `@v4`.
-- [ ] **Workflow runs from forks:** decide which outside contributors need
-  approval before their pull requests run CI. Decided 2026-12-20: all of them.
+- [x] **Workflow runs from forks:** decide which outside contributors need
+  approval before their pull requests run CI. Decided and applied 2026-12-20: all
+  of them.
 
 ### 5. Decisions
 
