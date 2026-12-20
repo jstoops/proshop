@@ -6,7 +6,7 @@ the next steps.
 
 ## Where things stand (2026-12-19)
 
-Everything up to #26 is merged, and all tests pass, also on the maintainer's
+Everything up to #28 is merged, and all tests pass, also on the maintainer's
 Windows PC. There is no production database yet. The tasks are in the plan's
 "Next steps"; these need an answer from the maintainer first:
 
@@ -14,8 +14,6 @@ Windows PC. There is no production database yet. The tasks are in the plan's
   have a disk, and should images be kept on one or outside Render?
 - **Unpaid orders (task 2):** who can cancel an order, or when does an unpaid one
   expire?
-- **`docs/implementation-plan.md` (task 3):** it's only on the maintainer's PC, not
-  in the repository. May it be committed? The repository is public.
 
 ## Workflow the maintainer expects
 
@@ -263,6 +261,17 @@ Use these rather than formatting inline, so every page reads the same:
 
 ## Gotchas found along the way
 
+- **Pages can only load from the shop and PayPal.** The security headers
+  (`backend/middleware/securityHeaders.js`) block scripts, requests and frames
+  from anywhere else; images may come from any HTTPS site. If a page needs
+  another service, add it there. The frontend dev server doesn't send these
+  headers, so check in production mode (the browser tests do).
+- **10 wrong passwords block an email for 15 minutes**
+  (`backend/middleware/loginLimiter.js`). The count is kept in memory and isn't
+  cleared with the test database, so tests that get passwords wrong on purpose
+  need an email of their own.
+- **`helmet` is on version 8**, since 9 needs Node 22. Check which version Render
+  runs before upgrading.
 - **pnpm lockfile:** `pnpm-lock.yaml` is v6 format. Regenerate it with
   `npx -y pnpm@8 install --lockfile-only` (pnpm 10 would rewrite it as v9).
 - **`findByText` can match an input's own text.** After typing into a

@@ -44,6 +44,33 @@ describe('production app', () => {
     assert.match(nested.text, /proshop/);
   });
 
+  it('sends security headers that still let PayPal work', async () => {
+    for (const url of ['/', '/api/config/paypal']) {
+      const { headers } = await request(app).get(url);
+      const policy = Object.fromEntries(
+        headers['content-security-policy'].split(';').map((directive) => {
+          const [name, ...sources] = directive.trim().split(' ');
+          return [name, sources];
+        })
+      );
+
+      // Other sites can't show the shop in a frame, and injected scripts
+      // don't run
+      assert.deepEqual(policy['frame-ancestors'], ["'none'"]);
+      assert.equal(headers['x-frame-options'], 'DENY');
+      assert.ok(!policy['script-src'].includes("'unsafe-inline'"));
+      assert.equal(headers['x-content-type-options'], 'nosniff');
+      assert.match(headers['strict-transport-security'], /max-age=\d{8}/);
+      assert.equal(headers['x-powered-by'], undefined);
+
+      for (const directive of ['script-src', 'connect-src', 'frame-src']) {
+        assert.ok(policy[directive].includes('https://*.paypal.com'), directive);
+      }
+      // Its payment window reports back to the page that opened it
+      assert.equal(headers['cross-origin-opener-policy'], 'same-origin-allow-popups');
+    }
+  });
+
   it('still returns JSON for unknown non-GET API routes', async () => {
     const res = await request(app).post('/api/does-not-exist');
     assert.equal(res.status, 404);
