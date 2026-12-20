@@ -91,9 +91,7 @@ const OrderScreen = () => {
       .create({
         purchase_units: [
           {
-            // The server only accepts a payment that names this order, in
-            // USD, for the exact total
-            custom_id: order._id,
+            // The server only accepts payments in USD for the exact total
             amount: {
               currency_code: 'USD',
               value: addDecimals(order.totalPrice),

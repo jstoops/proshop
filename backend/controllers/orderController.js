@@ -211,7 +211,7 @@ const updateOrderToPaid = asyncHandler(async (req, res) => {
     res.status(502);
     throw new Error('Could not verify payment with PayPal');
   }
-  const { verified, value, currency, orderId } = payment;
+  const { verified, value, currency } = payment;
 
   if (!verified) {
     res.status(400);
@@ -223,14 +223,6 @@ const updateOrderToPaid = asyncHandler(async (req, res) => {
   if (!isNewTransaction) {
     res.status(400);
     throw new Error('Transaction has been used before');
-  }
-
-  // The order page names the order in the PayPal order it creates. Without
-  // this, any of the shop's payments for the same total that no order has
-  // recorded yet could pay for this one
-  if (orderId !== order._id.toString()) {
-    res.status(400);
-    throw new Error('Payment is for a different order');
   }
 
   // check the correct amount was paid, in the store's currency. The PayPal
