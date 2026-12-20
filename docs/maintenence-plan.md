@@ -20,7 +20,8 @@ next. For the practical details needed to pick the work up in a new session
 
 ## What was done
 
-Each line is one merged pull request.
+Each line is one merged pull request. Those that only changed documentation aren't
+listed.
 
 | PR | Area | Summary |
 |---|---|---|
@@ -165,20 +166,25 @@ its image address answers with the shop's HTML page. Render also
 whenever the service redeploys or restarts, so using the same folder for both
 isn't enough.
 
-**Proposed: keep the images in MongoDB.** It needs no disk, paid service or new
-account, works with more than one server, and each database keeps its own images.
-The alternatives are a Render disk (paid, one server only, and each deploy stops
-the site briefly) and outside storage such as S3 or Cloudinary (another account
-and keys, but better if there will be thousands of images).
+**Decided by the maintainer: keep the images in MongoDB.** It needs no disk, paid
+service or new account, works with more than one server, and each database keeps
+its own images.
 
 - **Save the image in its own collection**, not on the product, so product lists
   stay small. Accept images up to 2 MB, and show a clear message for larger ones.
+- **Record who uploaded it,** so that `removeTestData` (`e2e-qa/testData.js`) can
+  find and remove the images of test accounts.
 - **Keep the `/uploads/<name>` addresses** and serve them from the database in both
   modes, with the right content type and a long cache time.
+- **Don't delete an image with its product.** Orders keep the image's address and
+  go on showing it.
 - **Answer 404 for an image that doesn't exist**, not the shop's page.
+- **Remove what's no longer used:** the `uploads/` folder and its lines in
+  `.gitignore`.
 - **Test it in production mode:** upload an image, then fetch it back. Add the same
-  to `npm run test:qa`, with the image removed afterwards.
-- **Afterwards,** upload the images again for products added before the fix.
+  to `npm run test:qa`.
+- **Afterwards,** the maintainer uploads the images again for products added before
+  the fix.
 
 ### 2. Cancel and expire unpaid orders
 Stock is taken when an order is placed (#21), and there is no way to cancel an
@@ -233,9 +239,8 @@ to follow, and out of date in places.
   - sign-in lasts 30 days, not 30 minutes
   - the payment, search and upload examples are from before the fixes in #5 and
     #6
-- **Fix the README too** where it lists `react-router-bootstrap`.
-- **Check there are no passwords, keys or database addresses in it.** The
-  repository is public.
+- **Keep passwords, keys and database addresses out of it.** The repository is
+  public. None were found when it was added (2026-12-19).
 
 ### 4. Write a UAT script for a QA tester
 Add `docs/uat-script.md`: the steps a person follows on the hosted QA site before
@@ -301,7 +306,8 @@ the API returns, prices, stock and payments, image uploads, and search.
   Dependabot alerts. Include the versions pinned in `overrides`.
 - **Versions:** `npm outdated` in both. `npm audit` only reports known problems, so
   for each package that is a major version behind (such as Express 4 and React
-  18), check that it still gets security fixes, or upgrade it.
+  18), check that it still gets security fixes, or upgrade it. Remove packages
+  that aren't used, such as `axios`.
 - **Languages and platforms:** known vulnerabilities and end-of-support dates for
   Node.js (the version in CI and on Render), MongoDB, Express, React and Vite.
 - **Settings outside the code:** MongoDB Atlas (who can connect, what the app's

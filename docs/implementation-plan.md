@@ -1,3 +1,6 @@
+> The original notes on building the shop, out of date in places. Cleaning them up is
+> task 3 in the [maintenance plan](maintenence-plan.md).
+
 #Workflow
 1. Backend
   a) Add the route with the controller to deal with DB, external systems, etc.
