@@ -30,6 +30,14 @@ const protect = asyncHandler(async (req, res, next) => {
     throw new Error('Not authorized, user not found');
   }
 
+  // The user has signed out or changed their password since this token was
+  // made. Tokens from before sessionVersion existed have none, as accounts
+  // from then start at 0
+  if ((decoded.session ?? 0) !== (req.user.sessionVersion ?? 0)) {
+    res.status(401);
+    throw new Error('Not authorized, session ended');
+  }
+
   next();
 });
 

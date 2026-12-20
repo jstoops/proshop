@@ -1,3 +1,4 @@
+import jwt from 'jsonwebtoken';
 import asyncHandler from '../middleware/asyncHandler.js';
 import generateToken from '../utils/generateToken.js';
 import User from '../models/userModel.js';
@@ -18,7 +19,7 @@ const authUser = asyncHandler(async (req, res) => {
       : null;
 
   if (user && (await user.matchPassword(password))) {
-    generateToken(res, user._id);
+    generateToken(res, user);
 
     res.json({
       _id: user._id,
@@ -54,7 +55,7 @@ const registerUser = asyncHandler(async (req, res) => {
   });
 
   if (user) {
-    generateToken(res, user._id);
+    generateToken(res, user);
 
     res.status(201).json({
       _id: user._id,
@@ -68,13 +69,33 @@ const registerUser = asyncHandler(async (req, res) => {
   }
 });
 
-// @desc    Logout user / clear cookie
+// @desc    Logout user / clear cookie, and end the user's other sessions
 // @route   POST /api/users/logout
 // @access  Public
-const logoutUser = (req, res) => {
+const logoutUser = asyncHandler(async (req, res) => {
+  // A copy of the token (another device, or a stolen cookie) would otherwise
+  // stay valid for 30 days. Only a token that is still current ends the
+  // sessions, so an old copy can't keep signing the user out
+  let decoded;
+  try {
+    decoded = jwt.verify(req.cookies.jwt, process.env.JWT_SECRET);
+  } catch {
+    decoded = null;
+  }
+  if (decoded) {
+    await User.updateOne(
+      {
+        _id: decoded.userId,
+        // Accounts from before sessionVersion existed have none stored
+        sessionVersion: decoded.session ? decoded.session : { $in: [0, null] },
+      },
+      { $inc: { sessionVersion: 1 } }
+    );
+  }
+
   res.clearCookie('jwt');
   res.status(200).json({ message: 'Logged out successfully' });
-};
+});
 
 // @desc    Get user profile
 // @route   GET /api/users/profile
@@ -129,9 +150,14 @@ const updateUserProfile = asyncHandler(async (req, res) => {
 
     if (changesPassword) {
       user.password = req.body.password;
+      // Ends the user's other sessions; this one gets a new token below
+      user.sessionVersion += 1;
     }
 
     const updatedUser = await user.save();
+    if (changesPassword) {
+      generateToken(res, updatedUser);
+    }
 
     res.json({
       _id: updatedUser._id,
@@ -149,7 +175,7 @@ const updateUserProfile = asyncHandler(async (req, res) => {
 // @route   GET /api/users
 // @access  Private/Admin
 const getUsers = asyncHandler(async (req, res) => {
-  const users = await User.find({}).select('-password');
+  const users = await User.find({}).select('-password -sessionVersion');
   res.json(users);
 });
 
@@ -176,7 +202,9 @@ const deleteUser = asyncHandler(async (req, res) => {
 // @route   GET /api/users/:id
 // @access  Private/Admin
 const getUserById = asyncHandler(async (req, res) => {
-  const user = await User.findById(req.params.id).select('-password');
+  const user = await User.findById(req.params.id).select(
+    '-password -sessionVersion'
+  );
 
   if (user) {
     res.json(user);
