@@ -237,16 +237,41 @@ const updateOrderToPaid = asyncHandler(async (req, res) => {
     throw new Error('Incorrect amount paid');
   }
 
-  order.isPaid = true;
-  order.paidAt = Date.now();
-  order.paymentResult = {
-    id: transactionId,
-    status: req.body.status,
-    update_time: req.body.update_time,
-    email_address: req.body.payer?.email_address,
-  };
+  // Two requests can get this far at the same moment, for the same order or
+  // with the same transaction. Mark the order paid in one step that only
+  // matches while it's unpaid; the unique index on paymentResult.id refuses a
+  // transaction that another order took in the meantime.
+  const text = (value) => (typeof value === 'string' ? value : undefined);
+  let updatedOrder;
+  try {
+    updatedOrder = await Order.findOneAndUpdate(
+      { _id: order._id, isPaid: false },
+      {
+        $set: {
+          isPaid: true,
+          paidAt: Date.now(),
+          paymentResult: {
+            id: transactionId,
+            status: text(req.body.status),
+            update_time: text(req.body.update_time),
+            email_address: text(req.body.payer?.email_address),
+          },
+        },
+      },
+      { returnDocument: 'after' }
+    );
+  } catch (err) {
+    if (err.code === 11000) {
+      res.status(400);
+      throw new Error('Transaction has been used before');
+    }
+    throw err;
+  }
 
-  const updatedOrder = await order.save();
+  if (!updatedOrder) {
+    res.status(400);
+    throw new Error('Order is already paid');
+  }
 
   res.json(updatedOrder);
 });
