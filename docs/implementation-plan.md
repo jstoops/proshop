@@ -343,8 +343,8 @@ importData method that will delete all data using deleteMany() then add sample d
 destroyData method that will delete all data using deleteMany()
 
 4. Run seeder methods in root project terminal, importData by default or destroyData if -d used
-node backend/seeder
-node backend/seeder -d
+node backend/seeder.js
+node backend/seeder.js -d
 
 Tip: use console.log(process.argv) to view arguments passed in. First 2 are paths and the third is the first arg passed in the command, i.e. process.argv[2] for 1st arg, process.argv[3] for 2nd arg, etc.
 

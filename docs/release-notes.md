@@ -12,7 +12,7 @@ and start a new "Unreleased" above it.
 ## Unreleased
 
 Merged 2026-12-19 to 2026-12-20 ([#3](https://github.com/jstoops/proshop/pull/3)
-to [#41](https://github.com/jstoops/proshop/pull/41)). Nothing has been released
+to [#44](https://github.com/jstoops/proshop/pull/44)). Nothing has been released
 to production yet: there is no production database.
 
 ### Before deploying
@@ -177,6 +177,8 @@ to production yet: there is no production database.
   valid non-negative numbers. ([#6](https://github.com/jstoops/proshop/pull/6))
 - **Image uploads on Windows** returned an address with a backslash.
   ([#26](https://github.com/jstoops/proshop/pull/26))
+- **`npm run data:import` and `npm run data:destroy`** did nothing, without an
+  error. ([#44](https://github.com/jstoops/proshop/pull/44))
 - **Accessibility:** icon-only buttons and status icons have labels.
   ([#11](https://github.com/jstoops/proshop/pull/11),
   [#14](https://github.com/jstoops/proshop/pull/14))
