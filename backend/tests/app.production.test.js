@@ -35,6 +35,17 @@ describe('production app', () => {
     assert.deepEqual(res.body, { clientId: 'live-client' });
   });
 
+  it('answers 400 for a request body that is not valid JSON', async () => {
+    const res = await request(app)
+      .post('/api/users/auth')
+      .set('Content-Type', 'application/json')
+      .send('{"email":"a@example.com"}&{"password":"x"}');
+
+    assert.equal(res.status, 400);
+    assert.match(res.body.message, /JSON/);
+    assert.equal(res.body.stack, null);
+  });
+
   it('serves the built client for page routes', async () => {
     const root = await request(app).get('/');
     const nested = await request(app).get('/product/123');

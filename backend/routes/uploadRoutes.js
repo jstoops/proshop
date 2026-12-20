@@ -27,17 +27,23 @@ function fileFilter(req, file, cb) {
   if (extname && mimetype) {
     cb(null, true);
   } else {
-    cb(new Error('Images only!'), false);
+    cb(Object.assign(new Error('Images only!'), { status: 400 }), false);
   }
 }
 
 const upload = multer({ storage, fileFilter });
 const uploadSingleImage = upload.single('image');
 
-router.post('/', protect, admin, (req, res) => {
+router.post('/', protect, admin, (req, res, next) => {
   uploadSingleImage(req, res, function (err) {
-    if (err) {
+    // A problem with the upload itself (not an image, an unexpected field)
+    // is the client's; anything else, such as a full disk, is the server's,
+    // and its message (which names the file's path) isn't for the browser
+    if (err instanceof multer.MulterError || err?.status === 400) {
       return res.status(400).send({ message: err.message });
+    }
+    if (err) {
+      return next(err);
     }
 
     if (!req.file) {
