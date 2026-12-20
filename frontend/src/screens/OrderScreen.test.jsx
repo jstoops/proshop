@@ -247,7 +247,7 @@ describe('OrderScreen PayPal payment', () => {
     expect(mockPayPal.dispatch).not.toHaveBeenCalled();
   });
 
-  test('creates the PayPal order for the exact total in US dollars', async () => {
+  test('creates the PayPal order for this order, its exact total, in US dollars', async () => {
     ({ api } = serveOrder(makeOrder({ totalPrice: 56 })));
     renderOrder();
     await screen.findByTestId('paypal-buttons');
@@ -257,7 +257,9 @@ describe('OrderScreen PayPal payment', () => {
 
     expect(id).toBe('PAYPAL-ORDER-ID');
     expect(actions.order.create).toHaveBeenCalledWith({
-      purchase_units: [{ amount: { currency_code: 'USD', value: '56.00' } }],
+      purchase_units: [
+        { custom_id: 'order-1', amount: { currency_code: 'USD', value: '56.00' } },
+      ],
     });
   });
 

@@ -158,7 +158,7 @@ test('never sells more than there is when many orders arrive at once', async ({
   expect(await Order.countDocuments({ 'orderItems.product': product._id })).toBe(3);
 });
 
-test('accepts only a completed PayPal payment of the full amount, once', async ({
+test('accepts only a completed PayPal payment of the full amount for the order, once', async ({
   admin,
   openShop,
   paypal,
@@ -174,21 +174,28 @@ test('accepts only a completed PayPal payment of the full amount, once', async (
     return [response.status(), (await response.json()).message];
   };
 
-  expect(await pay(order._id, await paypal.createUnpaid(total))).toEqual([
+  expect(await pay(order._id, await paypal.createUnpaid(total, order._id))).toEqual([
     400,
     'Payment not verified',
   ]);
-  expect(await pay(order._id, await paypal.payUsd('1.00'))).toEqual([
+  expect(await pay(order._id, await paypal.payUsd('1.00', order._id))).toEqual([
     400,
     'Incorrect amount paid',
   ]);
+  // A payment for the full amount, but made for no order or another one
+  const another = await placeOrder(api, product, 1);
+  for (const forOrder of [undefined, another._id]) {
+    expect(await pay(order._id, await paypal.payUsd(total, forOrder))).toEqual([
+      400,
+      'Payment is for a different order',
+    ]);
+  }
   expect((await Order.findById(order._id)).isPaid).toBe(false);
 
-  const payment = await paypal.payUsd(total);
+  const payment = await paypal.payUsd(total, order._id);
   expect(await pay(order._id, payment)).toEqual([200, undefined]);
   expect(await pay(order._id, payment)).toEqual([400, 'Order is already paid']);
 
-  const another = await placeOrder(api, product, 1);
   expect(await pay(another._id, payment)).toEqual([400, 'Transaction has been used before']);
   expect((await Order.findById(another._id)).isPaid).toBe(false);
 });

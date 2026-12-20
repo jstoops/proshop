@@ -26,13 +26,23 @@ describe('verifyPayPalPayment', () => {
       }
       return jsonResponse({
         status: 'COMPLETED',
-        purchase_units: [{ amount: { value: '67.50', currency_code: 'USD' } }],
+        purchase_units: [
+          {
+            custom_id: '65f0c0ffee0000000000abcd',
+            amount: { value: '67.50', currency_code: 'USD' },
+          },
+        ],
       });
     });
 
     const result = await verifyPayPalPayment('TX1');
 
-    assert.deepEqual(result, { verified: true, value: '67.50', currency: 'USD' });
+    assert.deepEqual(result, {
+      verified: true,
+      value: '67.50',
+      currency: 'USD',
+      orderId: '65f0c0ffee0000000000abcd',
+    });
     assert.equal(calls[0].url, 'https://paypal.example/v1/oauth2/token');
     assert.equal(calls[0].options.method, 'POST');
     assert.equal(calls[0].options.body, 'grant_type=client_credentials');
@@ -59,7 +69,12 @@ describe('verifyPayPalPayment', () => {
     });
 
     const result = await verifyPayPalPayment('TX2');
-    assert.deepEqual(result, { verified: false, value: '10.00', currency: 'USD' });
+    assert.deepEqual(result, {
+      verified: false,
+      value: '10.00',
+      currency: 'USD',
+      orderId: undefined,
+    });
   });
 
   it('reports the currency so the caller can reject non-USD payments', async (t) => {
@@ -74,7 +89,12 @@ describe('verifyPayPalPayment', () => {
     });
 
     const result = await verifyPayPalPayment('TX-JPY');
-    assert.deepEqual(result, { verified: true, value: '56.00', currency: 'JPY' });
+    assert.deepEqual(result, {
+      verified: true,
+      value: '56.00',
+      currency: 'JPY',
+      orderId: undefined,
+    });
   });
 
   it('does not crash when PayPal returns no purchase units', async (t) => {

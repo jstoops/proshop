@@ -50,7 +50,10 @@ export function paypalSandbox({ url, clientId, secret }) {
     });
   }
 
-  const usd = (value) => [{ amount: { currency_code: 'USD', value } }];
+  // For the shop's order `orderId`, as the order page creates them
+  const usd = (value, orderId) => [
+    { custom_id: orderId, amount: { currency_code: 'USD', value } },
+  ];
 
   return {
     /** Creates an order and pays it in full. */
@@ -65,14 +68,14 @@ export function paypalSandbox({ url, clientId, secret }) {
       }
       return order;
     },
-    payUsd(value) {
-      return this.pay(usd(value));
+    payUsd(value, orderId) {
+      return this.pay(usd(value, orderId));
     },
     /** Creates an order that nobody has paid. */
-    createUnpaid(value) {
+    createUnpaid(value, orderId) {
       return authorized('/v2/checkout/orders', {
         intent: 'CAPTURE',
-        purchase_units: usd(value),
+        purchase_units: usd(value, orderId),
       });
     },
     getOrder(id) {

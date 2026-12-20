@@ -31,10 +31,17 @@ function jsonResponse(body, status = 200) {
 }
 
 // Stands in for PayPal: the token call succeeds unless tokenStatus says
-// otherwise, and the order lookup reports the given capture
+// otherwise, and the order lookup reports the given capture, made for the
+// shop's order `orderId`
 function mockPayPal(
   t,
-  { status = 'COMPLETED', value = '56.00', currency = 'USD', tokenStatus = 200 } = {}
+  {
+    orderId,
+    status = 'COMPLETED',
+    value = '56.00',
+    currency = 'USD',
+    tokenStatus = 200,
+  } = {}
 ) {
   return t.mock.method(globalThis, 'fetch', async (url) => {
     if (String(url).includes('/v1/oauth2/token')) {
@@ -42,7 +49,9 @@ function mockPayPal(
     }
     return jsonResponse({
       status,
-      purchase_units: [{ amount: { value, currency_code: currency } }],
+      purchase_units: [
+        { custom_id: orderId, amount: { value, currency_code: currency } },
+      ],
     });
   });
 }
@@ -1129,7 +1138,9 @@ describe('HTTP API', () => {
         }
         return jsonResponse({
           status: 'COMPLETED',
-          purchase_units: [{ amount: { value: '56.00', currency_code: 'USD' } }],
+          purchase_units: [
+            { custom_id: orderId, amount: { value: '56.00', currency_code: 'USD' } },
+          ],
         });
       });
 
@@ -1169,7 +1180,12 @@ describe('HTTP API', () => {
         }
         return jsonResponse({
           status: paypal.status,
-          purchase_units: [{ amount: { value: paypal.value, currency_code: 'USD' } }],
+          purchase_units: [
+            {
+              custom_id: created.body._id,
+              amount: { value: paypal.value, currency_code: 'USD' },
+            },
+          ],
         });
       });
 
@@ -1286,7 +1302,9 @@ describe('HTTP API', () => {
         }
         return jsonResponse({
           status: 'COMPLETED',
-          purchase_units: [{ amount: { value: '56.00', currency_code: 'USD' } }],
+          purchase_units: [
+            { custom_id: orderId, amount: { value: '56.00', currency_code: 'USD' } },
+          ],
         });
       });
 
@@ -1471,7 +1489,10 @@ describe('HTTP API', () => {
         const { product, agent } = await seedShopperAndProduct(40);
         const placed = await agent.post('/api/orders').send(orderPayload(product, 2));
         assert.equal(placed.status, 201);
-        mockPayPal(t, { value: placed.body.totalPrice.toFixed(2) });
+        mockPayPal(t, {
+          orderId: placed.body._id,
+          value: placed.body.totalPrice.toFixed(2),
+        });
 
         const paid = await agent.put(`/api/orders/${placed.body._id}/pay`).send(paypalBody());
 
@@ -1555,12 +1576,12 @@ describe('HTTP API', () => {
 
       it('rejects paying an order that is already paid, without calling PayPal', async (t) => {
         const { agent, orderId } = await unpaidOrder();
-        mockPayPal(t);
+        mockPayPal(t, { orderId });
         const first = await agent.put(`/api/orders/${orderId}/pay`).send(paypalBody('PAY-A'));
         assert.equal(first.status, 200);
 
         t.mock.restoreAll();
-        const fetchMock = mockPayPal(t);
+        const fetchMock = mockPayPal(t, { orderId });
         const again = await agent
           .put(`/api/orders/${orderId}/pay`)
           .send(paypalBody('PAY-B'));
@@ -1580,7 +1601,8 @@ describe('HTTP API', () => {
           assert.equal(created.body.totalPrice, 56);
           orderIds.push(created.body._id);
         }
-        mockPayPal(t);
+        // Made for the first order
+        mockPayPal(t, { orderId: orderIds[0] });
 
         const results = await Promise.all(
           orderIds.map((id) =>
@@ -1588,16 +1610,49 @@ describe('HTTP API', () => {
           )
         );
 
-        const statuses = results.map((res) => res.status).sort();
-        assert.deepEqual(statuses, [200, 400]);
-        const refused = results.find((res) => res.status === 400);
-        assert.equal(refused.body.message, 'Transaction has been used before');
+        assert.deepEqual(
+          results.map((res) => res.status),
+          [200, 400]
+        );
+        // Which check refuses it depends on which request gets there first
+        assert.match(
+          results[1].body.message,
+          /^(Transaction has been used before|Payment is for a different order)$/
+        );
         assert.equal(await Order.countDocuments({ isPaid: true }), 1);
+        assert.equal((await Order.findById(orderIds[0])).isPaid, true);
+      });
+
+      it("refuses a payment made for another of the shopper's orders", async (t) => {
+        const { product, agent } = await seedShopperAndProduct(40);
+        const cheap = await agent.post('/api/orders').send(orderPayload(product));
+        const other = await agent.post('/api/orders').send(orderPayload(product));
+        // A payment of the same total, never recorded on its own order
+        mockPayPal(t, { orderId: other.body._id });
+
+        const res = await agent
+          .put(`/api/orders/${cheap.body._id}/pay`)
+          .send(paypalBody());
+
+        assert.equal(res.status, 400);
+        assert.equal(res.body.message, 'Payment is for a different order');
+        assert.equal((await Order.findById(cheap.body._id)).isPaid, false);
+      });
+
+      it('refuses a payment that names no order', async (t) => {
+        const { agent, orderId } = await unpaidOrder();
+        mockPayPal(t);
+
+        const res = await agent.put(`/api/orders/${orderId}/pay`).send(paypalBody());
+
+        assert.equal(res.status, 400);
+        assert.equal(res.body.message, 'Payment is for a different order');
+        assert.equal((await Order.findById(orderId)).isPaid, false);
       });
 
       it('pays an order only once when two payments arrive at the same moment', async (t) => {
         const { agent, orderId } = await unpaidOrder();
-        mockPayPal(t);
+        mockPayPal(t, { orderId });
 
         const results = await Promise.all(
           ['PAY-A', 'PAY-B'].map((id) =>
@@ -1617,7 +1672,7 @@ describe('HTTP API', () => {
 
       it('stores only text from the browser in the payment result', async (t) => {
         const { agent, orderId } = await unpaidOrder();
-        mockPayPal(t);
+        mockPayPal(t, { orderId });
 
         const res = await agent.put(`/api/orders/${orderId}/pay`).send({
           id: 'PAY-1',
@@ -1635,7 +1690,7 @@ describe('HTTP API', () => {
 
       it('reports a database failure while saving the payment', async (t) => {
         const { agent, orderId } = await unpaidOrder();
-        mockPayPal(t);
+        mockPayPal(t, { orderId });
         t.mock.method(Order, 'findOneAndUpdate', async () => {
           throw new Error('db down');
         });
@@ -1648,7 +1703,7 @@ describe('HTTP API', () => {
 
       it('rejects the right amount in the wrong currency', async (t) => {
         const { agent, orderId } = await unpaidOrder();
-        mockPayPal(t, { value: '56.00', currency: 'JPY' });
+        mockPayPal(t, { orderId, value: '56.00', currency: 'JPY' });
 
         const res = await agent.put(`/api/orders/${orderId}/pay`).send(paypalBody());
 
@@ -1659,7 +1714,7 @@ describe('HTTP API', () => {
 
       it('accepts the right amount however PayPal formats it', async (t) => {
         const { agent, orderId } = await unpaidOrder();
-        mockPayPal(t, { value: '56' });
+        mockPayPal(t, { orderId, value: '56' });
 
         const res = await agent.put(`/api/orders/${orderId}/pay`).send(paypalBody());
 
@@ -1670,7 +1725,7 @@ describe('HTTP API', () => {
       it('answers 502 when PayPal cannot be reached', async (t) => {
         const { agent, orderId } = await unpaidOrder();
         t.mock.method(console, 'error', () => {});
-        mockPayPal(t, { tokenStatus: 503 });
+        mockPayPal(t, { orderId, tokenStatus: 503 });
 
         const res = await agent.put(`/api/orders/${orderId}/pay`).send(paypalBody());
 
@@ -1681,7 +1736,7 @@ describe('HTTP API', () => {
 
       it('rejects a missing transaction id without calling PayPal', async (t) => {
         const { agent, orderId } = await unpaidOrder();
-        const fetchMock = mockPayPal(t);
+        const fetchMock = mockPayPal(t, { orderId });
 
         const body = paypalBody();
         delete body.id;
@@ -1694,7 +1749,7 @@ describe('HTTP API', () => {
 
       it('reports a database failure instead of calling the transaction used', async (t) => {
         const { agent, orderId } = await unpaidOrder();
-        mockPayPal(t);
+        mockPayPal(t, { orderId });
         t.mock.method(Order, 'find', () => {
           throw new Error('db down');
         });
@@ -1709,7 +1764,7 @@ describe('HTTP API', () => {
 
       it('marks the order paid even when PayPal omits the payer email', async (t) => {
         const { agent, orderId } = await unpaidOrder();
-        mockPayPal(t);
+        mockPayPal(t, { orderId });
 
         const body = paypalBody();
         delete body.payer;
