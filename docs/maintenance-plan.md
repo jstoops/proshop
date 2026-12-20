@@ -193,6 +193,17 @@ entry to the [release notes](release-notes.md) only if something changed.
   Node.js, MongoDB, Express, React and Vite. Take the newest release of the
   Node.js version in `engines` in `package.json`, which sets it for both CI and
   Render (see the handoff), and check it in the Render deploy log.
+- **Workflow actions:** the actions the workflows in `.github/workflows/` use,
+  which npm doesn't see. List them with
+  `grep -ho 'uses: [^ ]*' .github/workflows/*.yml | sort -u`, and compare each
+  with its latest release:
+  `gh api repos/<owner>/<action>/releases/latest --jq .tag_name`. Move to the
+  latest major version, after reading its release notes, and look at the
+  warnings on a recent CI run, such as an action that runs on a version of
+  Node.js GitHub no longer supports. Only GitHub's own actions may run (see the
+  [security review](security-review.md)), so using anyone else's means changing
+  that setting first. Keep the names of the three CI jobs the ruleset on `main`
+  requires.
 - **Lockfiles:** update `package-lock.json` in both folders, and `pnpm-lock.yaml`
   as the handoff describes.
 - **Afterwards:** the PR checks pass, and `npm run test:qa` before a release.
@@ -223,6 +234,7 @@ Last run 2026-12-20, the first one:
   | `concurrently` | 7 → 10 | Development only (`npm run dev`) | Upgrade |
   | `helmet` | 8 → 9 | Yes, 8.3.1 came out 2026-12-08 | Upgrade: 9 needs Node 22 or later, and Render and CI now use 24 |
   | `jsdom` | 30 → 31 | Tests only | Stay on 30.1 until Vitest is upgraded (see the handoff) |
+  | `actions/checkout`, `actions/setup-node`, `actions/upload-artifact`, `actions/cache` in `ci.yml` | 4 → 7 (`cache` 4 → 6) | Only `checkout` (4.4.0, July 2026); the others have had no 4.x release since 2025. All four run on Node.js 20, which GitHub no longer supports: CI warns that it forces them onto Node.js 24 | Upgrade all four in one pull request. Found 2026-12-20, when workflow actions were added to the run; `codeql.yml` already uses the latest |
 
 - **Languages and platforms:**
   - **Node.js:** moved from 22, which gets security fixes only until 30 April
