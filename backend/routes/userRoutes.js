@@ -13,11 +13,13 @@ import {
 import { protect, admin } from '../middleware/authMiddleware.js';
 import checkObjectId from '../middleware/checkObjectId.js';
 import loginLimiter from '../middleware/loginLimiter.js';
+import logClientAddress from '../middleware/logClientAddress.js';
 
 const router = express.Router();
 
 router.route('/').post(registerUser).get(protect, admin, getUsers);
-router.post('/auth', loginLimiter, authUser);
+// logClientAddress is temporary
+router.post('/auth', logClientAddress, loginLimiter, authUser);
 router.post('/logout', logoutUser);
 router
   .route('/profile')
