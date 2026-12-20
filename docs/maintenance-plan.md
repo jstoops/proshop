@@ -10,7 +10,7 @@ next. For the practical details needed to pick the work up in a new session
 | | Tests | Coverage (lines / branches / functions) | CI minimum |
 |---|---|---|---|
 | Backend (`node --test`) | 237 | 99.5% / 98.1% / 100% | 99 / 98 / 100 |
-| Frontend (Vitest, Vite) | 233 | 97.7% / 97.8% / 96.1% | 97 / 97 / 96 (statements 97), plus ESLint |
+| Frontend (Vitest, Vite) | 231 | 97.8% / 97.7% / 96.0% | 97 / 97 / 96 (statements 97), plus ESLint |
 | Browser (Playwright) | 1 | full purchase, from browsing to paid | must pass |
 | Real database (Playwright) | 16 | accounts, sessions, orders, payments and products | not in CI: run by hand before a release |
 
@@ -231,8 +231,7 @@ line to "What was done" only if something changed.
 - **Versions:** `npm outdated` in both. Take minor and patch updates. `npm audit`
   only reports known problems, so for each package that is a major version behind
   (such as Express 4 and React 18), check that it still gets security fixes, or
-  upgrade it in a pull request of its own. Remove packages that aren't used, such
-  as `axios`.
+  upgrade it in a pull request of its own. Remove packages that aren't used.
 - **Languages and platforms:** known vulnerabilities and end-of-support dates for
   Node.js (the version in CI and on Render), MongoDB, Express, React and Vite.
   Check which Node.js Render runs before upgrading a package that needs a newer
@@ -240,6 +239,44 @@ line to "What was done" only if something changed.
 - **Lockfiles:** update `package-lock.json` in both folders, and `pnpm-lock.yaml`
   as the handoff describes.
 - **Afterwards:** the PR checks pass, and `npm run test:qa` before a release.
+
+Last run 2026-12-20, the first one:
+
+- **Security patches:** `npm audit` is clean in both folders. Dependabot's alerts
+  can't be read from a cloud session; the maintainer checks them.
+- **Overrides:** `nodemon>minimatch` (11.0.19) is still needed, since nodemon asks
+  for `minimatch` 10, which has two moderate advisories. `nodemon>chokidar` was
+  removed: nodemon's own `chokidar` 3.6.0 has none.
+- **Removed, unused:** `axios`, `web-vitals` (with the `reportWebVitals` file Create
+  React App left behind, which was called without a callback, so it never loaded
+  anything) and `@types/express` (the project has no TypeScript).
+- **Minor and patch updates:** `supertest` 7.3.2, and the packages they bring in,
+  such as the MongoDB driver that `mongodb-memory-server` uses.
+- **Major versions behind,** each to upgrade in a pull request of its own:
+
+  | Package | Now → latest | Still gets security fixes? | Decision |
+  |---|---|---|---|
+  | `express` | 4 → 5 | Yes, until 31 December 2027 ([announced](https://expressjs.com/en/support) 2026-12-11) | Upgrade during 2027 |
+  | `react`, `react-dom` | 18 → 19 | No releases since 18.3.1 (April 2024); no promise of fixes | Upgrade, with `@reduxjs/toolkit` 1 → 2, `react-redux` 8 → 9 and `react-helmet-async` 1 → 3, whose old versions don't support React 19 |
+  | `@paypal/react-paypal-js` | 7 → 11 | No 7.x release since March 2023 | Upgrade, then check a sandbox payment by hand |
+  | `react-toastify`, `react-icons` | 9 → 11, 4 → 5 | No releases on the old lines since 2023 | Upgrade with React 19 |
+  | `bcryptjs` | 2 → 3 | No 2.x release since 2017 | Upgrade; existing password hashes stay valid |
+  | `dotenv` | 16 → 18 | No 16.x release since June 2025 | Upgrade |
+  | `concurrently` | 7 → 10 | Development only (`npm run dev`) | Upgrade |
+  | `helmet` | 8 → 9 | Yes, 8.3.1 came out 2026-12-08 | Stay on 8 until Render runs Node 22 or later (9 needs it) |
+  | `jsdom` | 30 → 31 | Tests only | Stay on 30.1 until Vitest is upgraded (see the handoff) |
+
+- **Languages and platforms:**
+  - **Node.js:** CI uses 22, which gets security fixes only until 30 April 2027;
+    24 is supported until 30 April 2028. Nothing in the project pins the version,
+    so Render uses its default for the date the service was created, which may be
+    Node 20 (no fixes since April 2026). The maintainer checks the version in the
+    Render deploy log. Then pin one version for both, with `engines` in
+    `package.json` and `node-version` in `ci.yml`, and move both to 24 before
+    April 2027.
+  - **MongoDB:** the server version is set in Atlas; the maintainer checks that it
+    is still supported. Mongoose 9.13.6 and its driver 7.9.1 are the latest.
+  - **Vite 8, Vitest 5 and ESLint 10** are the latest major versions.
 
 ### Check the database's indexes
 **Every few months, and whenever a change adds or changes a query.**
@@ -451,8 +488,10 @@ in `docs/security-review.md`.
 
 **Still to do:**
 
-1. **Packages and versions:** the first run of "Keep the packages up to date"
-   under "Regular maintenance".
+1. **Packages and versions:** done 2026-12-20, see "Keep the packages up to date"
+   under "Regular maintenance". Left for the maintainer: the Dependabot alerts,
+   and which Node.js version Render and Atlas's MongoDB run. The upgrades it lists
+   are their own pull requests, after this review.
 2. **Secrets:** check secret scanning, push protection and their alerts, and
    search the Git history for other secrets (the commands are in the review's
    checklist).
