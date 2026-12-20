@@ -1572,6 +1572,80 @@ describe('HTTP API', () => {
         assert.equal(stored.paymentResult.id, 'PAY-A');
       });
 
+      it('lets one transaction pay for only one order, even at the same moment', async (t) => {
+        const { product, agent } = await seedShopperAndProduct(40);
+        const orderIds = [];
+        for (let i = 0; i < 2; i++) {
+          const created = await agent.post('/api/orders').send(orderPayload(product));
+          assert.equal(created.body.totalPrice, 56);
+          orderIds.push(created.body._id);
+        }
+        mockPayPal(t);
+
+        const results = await Promise.all(
+          orderIds.map((id) =>
+            agent.put(`/api/orders/${id}/pay`).send(paypalBody('PAY-ONCE'))
+          )
+        );
+
+        const statuses = results.map((res) => res.status).sort();
+        assert.deepEqual(statuses, [200, 400]);
+        const refused = results.find((res) => res.status === 400);
+        assert.equal(refused.body.message, 'Transaction has been used before');
+        assert.equal(await Order.countDocuments({ isPaid: true }), 1);
+      });
+
+      it('pays an order only once when two payments arrive at the same moment', async (t) => {
+        const { agent, orderId } = await unpaidOrder();
+        mockPayPal(t);
+
+        const results = await Promise.all(
+          ['PAY-A', 'PAY-B'].map((id) =>
+            agent.put(`/api/orders/${orderId}/pay`).send(paypalBody(id))
+          )
+        );
+
+        const statuses = results.map((res) => res.status).sort();
+        assert.deepEqual(statuses, [200, 400]);
+        const accepted = results.find((res) => res.status === 200);
+        const refused = results.find((res) => res.status === 400);
+        assert.equal(refused.body.message, 'Order is already paid');
+        // The order keeps the payment that was accepted
+        const stored = await Order.findById(orderId);
+        assert.equal(stored.paymentResult.id, accepted.body.paymentResult.id);
+      });
+
+      it('stores only text from the browser in the payment result', async (t) => {
+        const { agent, orderId } = await unpaidOrder();
+        mockPayPal(t);
+
+        const res = await agent.put(`/api/orders/${orderId}/pay`).send({
+          id: 'PAY-1',
+          status: { $set: 'x' },
+          update_time: 5,
+          payer: { email_address: ['buyer@example.com'] },
+        });
+
+        assert.equal(res.status, 200);
+        assert.equal(res.body.paymentResult.id, 'PAY-1');
+        assert.equal(res.body.paymentResult.status, undefined);
+        assert.equal(res.body.paymentResult.update_time, undefined);
+        assert.equal(res.body.paymentResult.email_address, undefined);
+      });
+
+      it('reports a database failure while saving the payment', async (t) => {
+        const { agent, orderId } = await unpaidOrder();
+        mockPayPal(t);
+        t.mock.method(Order, 'findOneAndUpdate', async () => {
+          throw new Error('db down');
+        });
+
+        const res = await agent.put(`/api/orders/${orderId}/pay`).send(paypalBody());
+
+        assert.equal(res.status, 500);
+        assert.equal(res.body.message, 'db down');
+      });
+
       it('rejects the right amount in the wrong currency', async (t) => {
         const { agent, orderId } = await unpaidOrder();
         mockPayPal(t, { value: '56.00', currency: 'JPY' });

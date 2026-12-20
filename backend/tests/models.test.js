@@ -178,6 +178,34 @@ describe('mongoose models', () => {
       assert.equal(order.itemsPrice, 0);
     });
 
+    it('lets each PayPal transaction pay for one order only', async () => {
+      const orderWith = (paymentResult) =>
+        Order.create({
+          user: new mongoose.Types.ObjectId(),
+          orderItems: [
+            {
+              name: 'Phone',
+              qty: 1,
+              image: '/images/phone.jpg',
+              price: 100,
+              product: new mongoose.Types.ObjectId(),
+            },
+          ],
+          shippingAddress,
+          paymentMethod: 'PayPal',
+          ...(paymentResult && { paymentResult }),
+        });
+
+      // Unpaid orders have no transaction, however many there are
+      await orderWith();
+      await orderWith();
+      await orderWith({ status: 'PENDING' });
+
+      await orderWith({ id: 'PAY-1' });
+      await assert.rejects(orderWith({ id: 'PAY-1' }), { code: 11000 });
+      await orderWith({ id: 'PAY-2' });
+    });
+
     it('requires a shipping address and at least the item fields', async () => {
       await assert.rejects(
         Order.create({
