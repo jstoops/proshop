@@ -44,6 +44,7 @@ Each line is one merged pull request.
 | #21 | Stock and emails | Placing an order now takes the stock (each line is reserved with a conditional update, so two shoppers can't both buy the last item, and anything already taken is put back if a later line sells out or the save fails); paying doesn't take it again. Emails are trimmed and lowercased on register, login, profile and admin edits, so a different case is the same account; a login or registration whose email isn't a string is refused instead of reaching the query. `npm run data:lowercase-emails` lowercases stored emails and lists accounts that would clash. |
 | #22 | Coverage report | Stopped tracking the generated `frontend/coverage` report (the root `.gitignore`'s `/coverage` only matched a root folder). Every frontend PR rewrote its ~60 files, and they caused most of the conflicts between stacked PRs. |
 | #25 | Real-database tests | `npm run test:qa` runs 13 browser tests against the QA database and the PayPal sandbox, and removes what it created. Fixed the browser test's PayPal stand-in, which left a second button on the order page: the CI test passed only because it clicked before that appeared. |
+| #26 | Windows and time zones | Uploading an image on Windows returned an address with a backslash (`/uploads\image-123.png`), which was then saved on the product; none had been stored in the QA database. The frontend tests now run in UTC, so they pass whatever the computer's time zone. |
 
 ## Approach
 
@@ -151,23 +152,53 @@ and any new database stores emails lowercased from the start.
 
 In rough priority order:
 
-### 1. Smaller follow-ups
+### 1. Uploaded images don't show in production
+In production mode the app saves uploads to the project's `uploads/` folder
+(`backend/routes/uploadRoutes.js`) but serves them from `/var/data/uploads`
+(`backend/app.js`), so an uploaded product image is broken. Nothing in the code or
+in the Render setup steps (`docs/implementation-plan.md`) links the two. Render
+also [deletes files saved outside a persistent disk](https://render.com/docs/disks)
+whenever the service redeploys or restarts.
+
+- **Check the Render dashboard first** for a disk that the steps don't mention,
+  and where it's mounted.
+- **Use one setting for the folder** (such as `UPLOADS_DIR`, by default
+  `uploads`), both to save and to serve images, and create the folder if it's
+  missing. Test in production mode that an uploaded image can be fetched again.
+- **Decide where the images are kept.** A Render disk mounted at `/var/data` is
+  the least work, but needs a paid service, allows only one instance, and makes
+  each deploy stop the site briefly. Image storage outside Render (such as S3 or
+  Cloudinary) has none of those limits, but is more work.
+- **Add the chosen setup** to the Render steps in the implementation plan.
+
+### 2. Smaller follow-ups
 - **Unpaid orders hold their stock for ever.** Stock is taken when an order is
   placed (#21), and there is no way to cancel an order, so an abandoned unpaid
   order keeps its items out of stock. Add a cancel (by the shopper or an admin)
   that puts the stock back, or release orders left unpaid for a set time.
-- **Image uploads return a broken path on Windows.**
-  `backend/routes/uploadRoutes.js` builds the image's address from multer's
-  `req.file.path`, which uses backslashes on Windows, so the API returns
-  `/uploads\image-123.png` and the product is saved with it. CI runs on Linux
-  and doesn't see it; on Windows, "stores a png and returns its public path" in
-  `backend/tests/upload.test.js` fails. Build the address from
-  `req.file.filename` instead (`/uploads/<filename>`), and check the database
-  for products already saved with a backslash in `image`.
-- **The order list test depends on the time zone.** In
-  `frontend/src/screens/admin/admin.test.jsx`, "lists every order with its
-  customer, date, total, and status" expects an order placed at 09:00 UTC and
-  paid at 10:00 UTC to show the same day. In Honolulu (UTC-10) those are either
-  side of midnight, so it fails there. The page is right and the test is wrong:
-  run the frontend tests in a fixed time zone (all of them pass with
-  `TZ=UTC`).
+
+### 3. Clean up `docs/implementation-plan.md`
+The maintainer's notes on building the site from scratch: about 960 lines, hard
+to follow, and out of date in places.
+
+- **Fix the Markdown.** Headings have no space after the `#`, so they show as
+  plain text. No code is in a code block, so GitHub hides JSX such as `<Form>`.
+  Use one title, `##` sections, a table of contents and real lists; some
+  numbering skips steps.
+- **Make it concise.** Put the steps in the order they're done, with the general
+  JavaScript and React tips in a section at the end or removed. Link to the code
+  instead of repeating long examples. The tools list is already in the README:
+  keep it in one place. Give every troubleshooting entry the same layout
+  (problem, cause, fix).
+- **Match the code as it is now**, or say what changed since:
+  - Vite, not Create React App; its proxy is in `vite.config.js`
+  - React Router 7 without `react-router-bootstrap` (`LinkContainer`)
+  - no `defaultProps`; `dotenv` is a normal dependency, not a dev one
+  - the addresses are `POST /api/users` and `/api/upload`, not
+    `/api/users/register` and `/api/uploads`
+  - sign-in lasts 30 days, not 30 minutes
+  - the payment, search and upload examples are from before the fixes in #5 and
+    #6
+- **Fix the README too** where it lists `react-router-bootstrap`.
+- **Check there are no passwords, keys or database addresses in it.** The
+  repository is public.

@@ -46,7 +46,8 @@ router.post('/', protect, admin, (req, res) => {
 
     res.status(200).send({
       message: 'Image uploaded successfully',
-      image: `/${req.file.path}`,
+      // Not file.path, which has backslashes on Windows
+      image: `/uploads/${req.file.filename}`,
     });
   });
 });

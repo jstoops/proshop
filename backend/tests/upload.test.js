@@ -65,6 +65,12 @@ describe('POST /api/upload', () => {
     const diskPath = path.resolve(res.body.image.slice(1));
     createdFiles.push(diskPath);
     assert.equal(fs.existsSync(diskPath), true);
+
+    // The address works in a browser
+    const image = await request(app).get(res.body.image);
+    assert.equal(image.status, 200);
+    assert.equal(image.headers['content-type'], 'image/png');
+    assert.deepEqual(image.body, png);
   });
 
   it('accepts jpeg and webp images', async () => {

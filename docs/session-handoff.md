@@ -239,6 +239,9 @@ Use these rather than formatting inline, so every page reads the same:
   everything else as `NaN`.
 - **Node's coverage only counts files a test loads.** Check backend coverage
   minimums with a test that loads `app.js`, not a single-utility test.
+- **Frontend tests run in UTC** (`test.env` in `frontend/vite.config.js`), since
+  the pages show dates in the viewer's time zone. To test another zone, pass
+  `timeZone` to `formatDate` or `formatDateTime`, as their tests do.
 - **The frontend coverage report isn't committed.** `npm test -- --coverage`
   writes it to `frontend/coverage` (open `index.html` there); it's in
   `.gitignore`. It used to be tracked, so every PR rewrote about 60 report
