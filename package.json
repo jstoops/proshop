@@ -16,7 +16,8 @@
     "test": "node --test backend/tests/*.test.js && npm run test:frontend",
     "test:backend": "node --test backend/tests/*.test.js",
     "test:frontend": "npm test --prefix frontend",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:qa": "npm run build --prefix frontend && playwright test --config playwright.qa.config.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
