@@ -79,20 +79,92 @@ Principles behind the fixes:
   `errorMessage(err)` (`utils/errorMessage.js`), and `.unwrap()` every mutation whose
   failure must be reported.
 
+## Testing against a real database
+
+The shop is still in development. The database in the maintainer's `.env` is for
+QA and demos only, not production, so end-to-end tests can run against it. They
+show that changes work with a real MongoDB, not only the in-memory one the PR
+checks use.
+
+| | When | Database | PayPal |
+|---|---|---|---|
+| PR checks (CI) | every push and pull request | in-memory | fake |
+| Real-database tests | before a change is approved for release to a production database | QA | sandbox |
+
+- **Never add real-database tests to the PR checks.** Keep them out of
+  `.github/workflows/ci.yml`, and don't give CI the QA database's `MONGO_URI`.
+  Someone starts them by hand.
+- **They must pass before a release to a production database is approved**, on
+  the commit being released.
+- **Never run them against a production database.** They create accounts and
+  orders, and change stock.
+- **Leave the demo data as it was.** Tests create their own accounts and
+  products, and remove only what they created. Don't run `npm run data:import`
+  or `npm run data:destroy` to reset it: both delete every order, product and
+  user, without asking.
+
+**What to check:**
+
+- **Sign in** with the email typed in a different case. It should work.
+- **Register** with an existing email in a different case. Expect "User already
+  exists".
+- **Change a profile email** to another account's email in a different case.
+  Expect "Email already in use".
+- **Place an order** for 2 of a product. Its `countInStock` should go down by 2
+  when the order is placed, and not again when it's paid.
+- **Two shoppers, last item:** set a product's stock to 1 and order it from two
+  browsers. One succeeds; the other gets "Not enough stock for ...".
+- **Whatever the release changes**, from browsing to paid.
+
+**Before releasing to a production database** (there are none yet, and there may
+be several later, all running this codebase):
+
+1. The PR checks pass on the commit being released.
+2. The real-database tests pass against the QA database on the same commit.
+3. If the release changes the database schema or existing data, its migration
+   has had a dry run against **each** production database, then been run there
+   for real. A clean result on one database says nothing about the others. Write
+   migrations like `backend/scripts/lowercaseEmails.js`: a `--dry-run` option, a
+   report of what would change, safe to run again, and with tests.
+
+No migration is waiting. The email one (#21) is finished: the QA database, the
+only one with data from before #21, had nothing to change (checked 2026-12-19),
+and any new database stores emails lowercased from the start.
+
 ## Next steps
 
 In rough priority order:
 
-### 0. Open: lowercase the emails in the real database (#21)
-The maintainer is running `npm run data:lowercase-emails` against the real
-database and checking the shop by hand against it. Until the migration has
-run, accounts whose email was stored with capitals can't sign in. The next
-session starts by confirming it worked: see "Open item: email migration" at
-the top of the handoff for the commands, what to ask for and what counts as
-done. Remove this item once it is done.
+### 1. Write the real-database tests
+Nothing automated runs against the QA database yet: the Playwright suite always
+starts its own in-memory MongoDB and fake PayPal (`e2e/server.js`). Until these
+tests exist, go through the list in "Testing against a real database" by hand.
 
-### 1. Smaller follow-ups
+- Give them their own npm script and Playwright config, so `npm run test:e2e`
+  and CI stay as they are.
+- Read the database address from a separate variable (such as `QA_MONGO_URI`) and
+  refuse to start without it, so they can't run against whatever `MONGO_URI`
+  happens to be.
+- Clean up in the database, even when a test fails: the shop has no way to
+  cancel or delete an order.
+
+### 2. Smaller follow-ups
 - **Unpaid orders hold their stock for ever.** Stock is taken when an order is
   placed (#21), and there is no way to cancel an order, so an abandoned unpaid
   order keeps its items out of stock. Add a cancel (by the shopper or an admin)
   that puts the stock back, or release orders left unpaid for a set time.
+- **Image uploads return a broken path on Windows.**
+  `backend/routes/uploadRoutes.js` builds the image's address from multer's
+  `req.file.path`, which uses backslashes on Windows, so the API returns
+  `/uploads\image-123.png` and the product is saved with it. CI runs on Linux
+  and doesn't see it; on Windows, "stores a png and returns its public path" in
+  `backend/tests/upload.test.js` fails. Build the address from
+  `req.file.filename` instead (`/uploads/<filename>`), and check the database
+  for products already saved with a backslash in `image`.
+- **The order list test depends on the time zone.** In
+  `frontend/src/screens/admin/admin.test.jsx`, "lists every order with its
+  customer, date, total, and status" expects an order placed at 09:00 UTC and
+  paid at 10:00 UTC to show the same day. In Honolulu (UTC-10) those are either
+  side of midnight, so it fails there. The page is right and the test is wrong:
+  run the frontend tests in a fixed time zone (all of them pass with
+  `TZ=UTC`).

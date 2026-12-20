@@ -4,116 +4,6 @@ Practical notes for picking up the work in [maintenence-plan.md](maintenence-pla
 in a new session. Read the plan first: it has the history, the approach and
 the next steps.
 
-## Open item: email migration on the real database (start here)
-
-#21 made emails case-insensitive: they are stored trimmed and lowercased, and
-sign-in lowercases what is typed. Existing accounts keep whatever case they were
-registered with until the one-off migration runs, and **until then an account
-stored with capitals (`Jane@Example.com`) can't sign in**. The maintainer runs
-the migration and the checks below on their own PC against the real database.
-This cloud session can't reach that database (see "Environment quirks"), so the
-next session's job is to collect the results, check them against "Done when",
-and help with anything left over.
-
-**What the maintainer runs** (from the repo root on the latest `main`, with
-`MONGO_URI` in `.env` pointing at the real database):
-
-1. **Dry run:** `npm run data:lowercase-emails -- --dry-run`. Changes nothing.
-   The report reads:
-
-   ```text
-   Checked 120 users.
-   Would update 3:
-     <id>: "Jane@Example.com" -> "jane@example.com"
-   1 email(s) used by more than one account, left unchanged:
-     sam@example.com: <id> ("Sam@Example.com"), <id> ("sam@example.com")
-   1 account(s) with no usable email, left unchanged:
-     <id>: null
-   ```
-
-   The exit code is 1 if any email is used by more than one account, and 0
-   otherwise (`echo $?` in bash, `$LASTEXITCODE` in PowerShell).
-2. **Real run:** `npm run data:lowercase-emails`. Same report, with
-   `Updated` instead of `Would update`. Accounts in a clash or with no usable
-   email are left unchanged.
-3. **Clashes, if any:** two accounts that differ only by case can't both keep
-   the email, so someone decides which one to keep. Look at which has the
-   orders (`orders.user`) and reviews (`products.reviews.user`). Move those to
-   the account being kept, then delete the other account or give it a
-   different email. The script doesn't do this, so that nothing is merged
-   without a decision. If the maintainer asks, write a one-off script for it
-   in `backend/scripts/` the same way as `lowercaseEmails.js`: a dry run first,
-   with tests.
-4. **Dry run again** until it prints `Would update 0:` with no clash or
-   unusable-email lines, and exits 0.
-5. **Database checks** in `mongosh` (or Compass) against the same database:
-
-   ```js
-   // Emails not stored trimmed and lowercased: expect 0
-   db.users.countDocuments({ $expr: { $ne: ['$email',
-     { $toLower: { $trim: { input: { $ifNull: ['$email', ''] } } } }] } })
-   // Emails shared by more than one account in any case: expect no results
-   db.users.aggregate([
-     { $group: { _id: { $toLower: { $trim: { input: { $ifNull: ['$email', ''] } } } },
-                 n: { $sum: 1 } } },
-     { $match: { n: { $gt: 1 } } }])
-   // The unique index on email is still there: expect email_1 with unique: true
-   db.users.getIndexes()
-   ```
-
-6. **The shop against the real database**, after deploying `main` (or with
-   `npm run dev` pointed at it). The Playwright suite (`npm run test:e2e`)
-   always uses its own in-memory database and fake PayPal: it's safe to run on
-   the PC, but it doesn't touch the real data. These checks do:
-   - **Sign in** to an account whose email was stored with capitals (one from
-     the report), typing it in a different case. It should work.
-   - **Register** with an existing email in a different case. Expect "User
-     already exists".
-   - **Change a profile email** to another account's email in a different
-     case. Expect "Email already in use".
-   - **Place an order** for 2 of a product and note its `countInStock` before
-     and after. It should go down by 2 when the order is placed, and not again
-     when it's paid (PayPal sandbox). Orders placed before #21 were never
-     deducted, and the migration doesn't change stock.
-   - **Two shoppers, last item:** set a product's stock to 1 and place an
-     order for it from two browsers. One succeeds; the other gets "Not enough
-     stock for ...".
-
-**How the next session checks afterwards:**
-
-- `git fetch origin main` and read this section and the plan's "Next steps".
-  Nothing in the code needs to change for the migration.
-- **Ask the maintainer for:**
-  - the dry-run and real-run reports, with exit codes
-  - the final dry run
-  - the three `mongosh` results
-  - how each check in step 6 went
-
-  The reports list customer emails and ids: say that counts, exit codes and
-  redacted lines are enough, and never ask for `MONGO_URI` or other
-  credentials.
-- **If the session is attached to the maintainer's computer** (Remote
-  Control), it can run the dry run and the `mongosh` checks there itself,
-  with their approval. Run the real migration only if they ask for it.
-- **Done when:**
-  - the final dry run says `Would update 0:`, lists no clashes or unusable
-    emails, and exits 0
-  - the first `mongosh` query returns 0 and the second returns nothing
-  - `email_1` is still unique
-  - the sign-in, register and stock checks behaved as described
-
-  Then remove "0. Open" from the plan's next steps and this section, in a
-  docs PR.
-- **If something is off:**
-  - **A user still can't sign in:** run `db.users.find({ email: /^jane/i })`
-    and look for stray spaces or a second account.
-  - **The real run reports an error mid-way:** it is safe to re-run, because
-    updated accounts are already lowercase and are skipped.
-  - **Stock didn't go down:** check the server is running a build from after
-    #21 (`git log -1` on the deployed code).
-  - **Anything else:** write a failing test for it first, as in the plan's
-    "Approach".
-
 ## Workflow the maintainer expects
 
 - **One area per pull request**, on the `claude/...` branch the session is
@@ -191,8 +81,9 @@ Requests) does the deleting. Work so that this never causes conflicts:
 
 - **The maintainer's database can't be reached from here** (the network
   allows only listed hosts, and its credentials must never be pasted into the
-  chat). Anything against real data is run by the maintainer, or on their
-  computer if the session is attached to it.
+  chat). It is for QA and demos only, not production. Anything against it is run
+  by the maintainer, or on their computer if the session is attached to it. See
+  "Testing against a real database" in the plan for when, and the rules.
 - **MongoDB can't run here.** `mongodb-memory-server` downloads its binary from
   `fastdl.mongodb.org`, which the network blocks, and running a downloaded
   mongod binary is not allowed. The 49+ backend tests that need a database are
@@ -242,11 +133,6 @@ npx playwright test --list                          # checks the config loads
 cp src/screens/X.jsx /tmp/X.new.jsx && git show HEAD:frontend/src/screens/X.jsx > src/screens/X.jsx
 npx vitest run src/screens/X.test.jsx
 cp /tmp/X.new.jsx src/screens/X.jsx
-
-# One-off: lowercase stored emails (#21). Dry run first; exits 1 and lists
-# the accounts if two would end up with the same email (merge those by hand)
-npm run data:lowercase-emails -- --dry-run
-npm run data:lowercase-emails
 ```
 
 Coverage minimums are in two places: `frontend/vite.config.js`
@@ -283,6 +169,8 @@ Coverage minimums are in two places: `frontend/vite.config.js`
   (`backend/data`), a fake PayPal API (`e2e/fakePayPal.js`, port 5056) and the
   real backend in production mode on port 5055, serving `frontend/build`.
   Playwright starts it through `webServer` in `playwright.config.js`.
+- **It never touches the QA database.** Tests that do are kept separate and
+  never run in CI: see "Testing against a real database" in the plan.
 - **PayPal is stubbed at both ends.** The test serves `e2e/paypalSdkStub.js`
   in place of `https://www.paypal.com/sdk/js`; its "Pay with PayPal" button
   runs the page's `createOrder` and `onApprove`, creating and capturing the
