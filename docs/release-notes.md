@@ -12,7 +12,7 @@ and start a new "Unreleased" above it.
 ## Unreleased
 
 Merged 2026-12-19 to 2026-12-20 ([#3](https://github.com/jstoops/proshop/pull/3)
-to [#44](https://github.com/jstoops/proshop/pull/44)). Nothing has been released
+to [#45](https://github.com/jstoops/proshop/pull/45)). Nothing has been released
 to production yet: there is no production database.
 
 ### Before deploying
@@ -72,6 +72,8 @@ to production yet: there is no production database.
   - new passwords must be 8 to 64 characters, and not a common password or the
     account's email, following NIST SP 800-63B. Existing passwords keep working.
     ([#36](https://github.com/jstoops/proshop/pull/36))
+  - common passwords are refused on Windows too, where the list wasn't read
+    correctly ([#45](https://github.com/jstoops/proshop/pull/45))
   - the admin user list no longer includes password hashes
     ([#28](https://github.com/jstoops/proshop/pull/28))
   - the demo accounts no longer share a password published in the repository

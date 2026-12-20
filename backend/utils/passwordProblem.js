@@ -9,7 +9,7 @@ const MAX_PASSWORD_BYTES = 72;
 // data/commonPasswords.LICENSE for where they're from), lowercased
 const commonPasswords = new Set(
   readFileSync(new URL('../data/commonPasswords.txt', import.meta.url), 'utf8')
-    .split('\n')
+    .split(/\r?\n/)
     .filter(Boolean)
 );
 

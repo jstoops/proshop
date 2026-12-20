@@ -1,5 +1,9 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import passwordProblem from '../utils/passwordProblem.js';
 
 describe('passwordProblem', () => {
@@ -50,6 +54,40 @@ describe('passwordProblem', () => {
       );
     }
   });
+
+  // Git checks text files out with CRLF on Windows. The list is read when the
+  // module loads, so load a copy of it next to a list with each line ending.
+  for (const [name, ending] of [
+    ['LF', '\n'],
+    ['CRLF', '\r\n'],
+  ]) {
+    it(`refuses common passwords from a list with ${name} line endings`, async (t) => {
+      const backend = fileURLToPath(new URL('../', import.meta.url));
+      const copy = fs.mkdtempSync(path.join(os.tmpdir(), 'proshop-passwords-'));
+      t.after(() => fs.rmSync(copy, { recursive: true, force: true }));
+      fs.mkdirSync(path.join(copy, 'utils'));
+      fs.mkdirSync(path.join(copy, 'data'));
+      fs.writeFileSync(path.join(copy, 'package.json'), '{"type":"module"}');
+      const module = path.join(copy, 'utils', 'passwordProblem.js');
+      fs.copyFileSync(path.join(backend, 'utils', 'passwordProblem.js'), module);
+      const list = fs.readFileSync(
+        path.join(backend, 'data', 'commonPasswords.txt'),
+        'utf8'
+      );
+      fs.writeFileSync(
+        path.join(copy, 'data', 'commonPasswords.txt'),
+        list.replace(/\r?\n/g, ending)
+      );
+
+      const { default: check } = await import(pathToFileURL(module).href);
+
+      assert.equal(
+        check('password1'),
+        'This password is too common. Please choose another'
+      );
+      assert.equal(check('tulip-ox'), null);
+    });
+  }
 
   it("refuses the account's email", () => {
     assert.equal(
