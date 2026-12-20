@@ -31,7 +31,7 @@
 
 ## Development
 
-Needs Node.js 22 and a MongoDB database. Copy `.env.example` to `.env` and fill it in.
+Needs Node.js 24 and a MongoDB database. Copy `.env.example` to `.env` and fill it in.
 
 ```bash
 npm install
@@ -51,8 +51,12 @@ random passwords each time, printed once at the end: save them.
 
 More documentation:
 
-- [Maintenance plan](docs/maintenance-plan.md): what has been done, how the shop is
-  tested, what to do before a release, the regular maintenance, and what's next
+- [Release notes](docs/release-notes.md): what changed, and what to do before
+  deploying it
+- [Runbook](docs/runbook.md): releasing to production, the settings, tasks run
+  by hand against a database, common problems, and a log of what was run
+- [Maintenance plan](docs/maintenance-plan.md): how the shop is tested and
+  secured, the regular maintenance, and what's next
 - [Session handoff](docs/session-handoff.md): practical notes for working on the code
 - [Implementation plan](docs/implementation-plan.md): the original notes on building
   and hosting the shop, out of date in places
