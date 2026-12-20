@@ -165,6 +165,10 @@ Use these rather than formatting inline, so every page reads the same:
   everything else as `NaN`.
 - **Node's coverage only counts files a test loads.** Check backend coverage
   minimums with a test that loads `app.js`, not a single-utility test.
+- **The frontend coverage report isn't committed.** `npm test -- --coverage`
+  writes it to `frontend/coverage` (open `index.html` there); it's in
+  `.gitignore`. It used to be tracked, so every PR rewrote about 60 report
+  files and stacked PRs conflicted in them.
 - **Mocked PayPal fetches must include the currency.** Payments must report
   `currency_code: 'USD'`; the `mockPayPal` helper in `backend/tests/api.test.js`
   does this.
