@@ -10,10 +10,10 @@ work up in a new session (environment quirks, commands, test helpers), see
 
 | | Tests | Coverage (lines / branches / functions) | CI minimum |
 |---|---|---|---|
-| Backend (`node --test`) | 284 | 99.6% / 98.4% / 100% | 99 / 98 / 100 |
-| Frontend (Vitest, Vite) | 234 | 97.9% / 97.8% / 96.1% | 97 / 97 / 96 (statements 97), plus ESLint |
+| Backend (`node --test`) | 299 | 99.6% / 98.5% / 100% | 99 / 98 / 100 |
+| Frontend (Vitest, Vite) | 246 | 98.0% / 97.9% / 96.2% | 97 / 97 / 96 (statements 98), plus ESLint |
 | Browser (Playwright) | 1 | full purchase, from browsing to paid | must pass |
-| Real database (Playwright) | 17 | accounts, sessions, orders, payments, products and image uploads | not in CI: run by hand before a release |
+| Real database (Playwright) | 19 | accounts, sessions, orders, cancelling and expiring them, payments, products and image uploads | not in CI: run by hand before a release |
 
 - CI (`.github/workflows/ci.yml`) runs the first three on every push and on pull
   requests to `main`, and fails if coverage drops below the minimums.
