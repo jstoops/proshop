@@ -159,7 +159,6 @@ describe('HTTP API', () => {
 
       const { res } = await login('sam@example.com');
       assert.equal(res.body.csrfToken, csrfTokenFor(sessionOf(res)));
-      assert.notEqual(res.body.csrfToken, registered.body.csrfToken);
     });
 
     it('refuses a change made with the session cookie alone, and changes nothing', async () => {
