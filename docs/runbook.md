@@ -308,6 +308,8 @@ The image's address (`/uploads/<name>`) answers 404:
   `UPLOADS_DIR`.
 
 An upload is refused with `Images can be at most 2 MB`: make the image smaller.
+With `Too many uploads. Please try again in 15 minutes`: one address sent 30
+uploads in 15 minutes; wait, or restart the service, which clears the counts.
 With `Images only!`: the file isn't a PNG, JPEG or WebP image, whatever its name
 says.
 

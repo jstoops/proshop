@@ -15,7 +15,6 @@ import { images, tooLarge } from './helpers/images.js';
 const buildDir = path.resolve('frontend/build');
 const indexPath = path.join(buildDir, 'index.html');
 const buildExisted = fs.existsSync(buildDir);
-const indexExisted = fs.existsSync(indexPath);
 
 process.env.NODE_ENV = 'production';
 process.env.PROXY_HOPS = '0';
@@ -28,8 +27,13 @@ delete process.env.UPLOADS_DIR;
 
 // The shop's page, which must never stand in for an image
 fs.mkdirSync(buildDir, { recursive: true });
-if (!indexExisted) {
-  fs.writeFileSync(indexPath, '<html><body>proshop</body></html>');
+// Only if there isn't one, in a single step: a real build's page is left alone
+let indexExisted = false;
+try {
+  fs.writeFileSync(indexPath, '<html><body>proshop</body></html>', { flag: 'wx' });
+} catch (err) {
+  if (err.code !== 'EEXIST') throw err;
+  indexExisted = true;
 }
 
 const { default: app } = await import('../app.js');

@@ -1,6 +1,7 @@
 import path from 'path';
 import express from 'express';
 import multer from 'multer';
+import { rateLimit, ipKeyGenerator } from 'express-rate-limit';
 import { protect, admin } from '../middleware/authMiddleware.js';
 import {
   MAX_IMAGE_BYTES,
@@ -10,6 +11,33 @@ import {
 
 const INCOMPLETE = 'The upload was incomplete. Please try again';
 const TOO_LARGE = `Images can be at most ${MAX_IMAGE_BYTES / 1024 / 1024} MB`;
+
+const MINUTE = 60 * 1000;
+
+/**
+ * Limits how many uploads one address can send, signed in or not. Each image
+ * is kept, in the database by default, so a script left running can't fill it
+ * up. An admin editing products uploads one image at a time. Counts are kept
+ * in memory, by the visitor's address (see createVisitorLoginLimiter).
+ */
+export function createUploadLimiter({ limit = 30, windowMs = 15 * MINUTE } = {}) {
+  return rateLimit({
+    limit,
+    windowMs,
+    keyGenerator: (req) => ipKeyGenerator(req.ip),
+    standardHeaders: false,
+    legacyHeaders: false,
+    handler: (req, res, next) => {
+      const minutes = Math.ceil(windowMs / MINUTE);
+      res.status(429);
+      next(
+        new Error(
+          `Too many uploads. Please try again in ${minutes} minute${minutes === 1 ? '' : 's'}`
+        )
+      );
+    },
+  });
+}
 
 function fileFilter(req, file, cb) {
   const filetypes = /jpe?g|png|webp/;
@@ -29,7 +57,10 @@ function fileFilter(req, file, cb) {
  * POST /api/upload: an admin uploads a product image, which is kept by
  * `storage` (see utils/imageStorage.js) and served at the address returned.
  */
-export default function uploadRoutes(storage) {
+export default function uploadRoutes(
+  storage,
+  { limiter = createUploadLimiter() } = {}
+) {
   const router = express.Router();
 
   // Held in memory until it has been checked, at most MAX_IMAGE_BYTES
@@ -40,7 +71,7 @@ export default function uploadRoutes(storage) {
   });
   const uploadSingleImage = upload.single('image');
 
-  router.post('/', protect, admin, (req, res, next) => {
+  router.post('/', limiter, protect, admin, (req, res, next) => {
     uploadSingleImage(req, res, async function (err) {
       if (err?.code === 'LIMIT_FILE_SIZE') {
         return res.status(413).send({ message: TOO_LARGE });

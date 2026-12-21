@@ -321,8 +321,11 @@ Use these rather than formatting inline, so every page reads the same:
   or `UPLOADS_DIR` (`backend/utils/imageStorage.js`), never from the project
   folder. The server checks the bytes are a PNG, JPEG or WebP and names the file
   by what they are, whatever the browser said. Uploads are held in memory, at
-  most 2 MB. `backend/tests/upload.test.js` uses `disk` and runs anywhere;
-  `upload.mongodb.test.js` needs MongoDB, so only runs in CI.
+  most 2 MB, and one address may send 30 in 15 minutes. The counts are kept in
+  memory, so keep each upload test file well under 30; the limit itself is
+  tested on an app of its own (`uploadLimiter.test.js`). `upload.test.js` uses
+  `disk` and runs anywhere; `upload.mongodb.test.js` needs MongoDB, so only runs
+  in CI.
 - **`PROXY_HOPS` must match the proxies in front of the app.** It's how Express
   finds the visitor's address, which the sign-in limit counts by, and the
   server refuses to start in production without it. On Render it's 3, checked

@@ -46,7 +46,8 @@ to production yet: there is no production database.
 ### Security
 
 - **Uploads must be PNG, JPEG or WebP images by their contents,** not just their
-  name, are at most 2 MB, and are served with the type their contents show.
+  name, are at most 2 MB, and are served with the type their contents show. One
+  address may send 30 uploads in 15 minutes.
   ([#50](https://github.com/jstoops/proshop/pull/50))
 - **Orders:** shoppers can no longer view or pay other shoppers' orders.
   ([#5](https://github.com/jstoops/proshop/pull/5))
