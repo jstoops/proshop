@@ -3,7 +3,6 @@
 import { after, before, describe, it, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
-import cookieParser from 'cookie-parser';
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { images } from './helpers/images.js';
@@ -22,7 +21,12 @@ const cookie = `jwt=${jwt.sign({ userId: ADMIN_ID }, process.env.JWT_SECRET)}`;
 function shop(limit) {
   const saved = [];
   const app = express();
-  app.use(cookieParser());
+  // What cookie-parser would give protect(), without serving a real site
+  app.use((req, res, next) => {
+    const [, token] = /(?:^|; )jwt=([^;]+)/.exec(req.get('cookie') ?? '') ?? [];
+    req.cookies = token ? { jwt: token } : {};
+    next();
+  });
   app.use(
     '/api/upload',
     uploadRoutes(
