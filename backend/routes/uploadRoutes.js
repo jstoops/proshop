@@ -8,6 +8,7 @@ import {
   newImageName,
 } from '../utils/imageStorage.js';
 
+const INCOMPLETE = 'The upload was incomplete. Please try again';
 const TOO_LARGE = `Images can be at most ${MAX_IMAGE_BYTES / 1024 / 1024} MB`;
 
 function fileFilter(req, file, cb) {
@@ -49,8 +50,10 @@ export default function uploadRoutes(storage) {
       if (err instanceof multer.MulterError || err?.status === 400) {
         return res.status(400).send({ message: err.message });
       }
+      // Anything else is from reading the request, such as one that was cut
+      // off: the file is held in memory, so there's no disk to fail
       if (err) {
-        return next(err);
+        return res.status(400).send({ message: INCOMPLETE });
       }
 
       if (!req.file) {

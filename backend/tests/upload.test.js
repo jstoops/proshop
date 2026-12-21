@@ -191,6 +191,21 @@ describe('POST /api/upload, kept on disk', () => {
     assert.doesNotMatch(JSON.stringify(res.body), /ENOSPC|proshop-uploads/);
   });
 
+  it('answers 400 for an upload that was cut off', async () => {
+    const before = stored();
+    const res = await upload()
+      .set('Content-Type', 'multipart/form-data; boundary=XX')
+      .send(
+        '--XX\r\nContent-Disposition: form-data; name="image"; filename="pixel.png"\r\n' +
+          'Content-Type: image/png\r\n\r\n' +
+          images.png.toString('latin1')
+      );
+
+    assert.equal(res.status, 400);
+    assert.equal(res.body.message, 'The upload was incomplete. Please try again');
+    assert.deepEqual(stored(), before);
+  });
+
   it("rejects an unexpected file field as the client's mistake", async () => {
     const res = await upload().attach('photo', images.png, 'pixel.png');
 
