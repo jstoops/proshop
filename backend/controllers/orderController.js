@@ -315,7 +315,7 @@ const updateOrderToPaid = asyncHandler(async (req, res) => {
       { $set: { paymentResult, refundDue: true } }
     );
     console.error(
-      `Payment ${transactionId} arrived for closed order ${order._id}: refund it in PayPal`
+      `A payment arrived for closed order ${order._id}: refund it in PayPal`
     );
     res.status(409);
     throw new Error(

@@ -273,6 +273,7 @@ The deploy log ends with one of these, and Render shows the deploy as failed:
 | `Not authorized, session ended` | they signed out or changed their password elsewhere, or their sessions were ended | sign in again |
 | Everyone is signed out at once | `JWT_SECRET` changed | expected after changing it |
 | `Too many wrong passwords. Please try again in 15 minutes` (profile page) | 10 wrong current passwords | wait 15 minutes |
+| `Too many requests. Please try again in 15 minutes` (orders) | one account made 300 order requests in 15 minutes: placing, viewing, paying, cancelling or listing orders | wait. A shopper or admin shouldn't get near it, so look for a script using that account |
 
 ### A payment fails
 
@@ -283,7 +284,7 @@ The deploy log ends with one of these, and Render shows the deploy as failed:
 | `Incorrect amount paid` or `Payment is for a different order` | the payment doesn't match the order | look up the PayPal transaction before refunding; it may be an attempt to pay with another order's payment |
 | `Transaction has been used before` | the payment already paid an order | as above |
 | `This order was cancelled` or `This order has expired` | the order was closed before they paid; nothing was taken | they order again |
-| `... before your payment arrived. Your payment will be refunded` (log: `Payment ... arrived for closed order ...: refund it in PayPal`) | the order was cancelled or expired while they were paying, so PayPal took the money but the order's items may have been sold | refund the transaction in PayPal (the order page shows its id, and the admin order list says "Refund due"), and log it. The order stays closed |
+| `... before your payment arrived. Your payment will be refunded` (log: `A payment arrived for closed order ...: refund it in PayPal`) | the order was cancelled or expired while they were paying, so PayPal took the money but the order's items may have been sold | refund the transaction in PayPal (the order page shows its id, and the admin order list says "Refund due"), and log it. The order stays closed |
 
 A refund is made in PayPal; the shop has no refunds.
 

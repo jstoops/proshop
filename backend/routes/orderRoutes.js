@@ -11,14 +11,16 @@ import {
 } from '../controllers/orderController.js';
 import { protect, admin } from '../middleware/authMiddleware.js';
 import checkObjectId from '../middleware/checkObjectId.js';
+import { orderLimiter } from '../middleware/orderLimiter.js';
 
-router.route('/').post(protect, addOrderItems).get(protect, admin, getOrders);
-router.route('/mine').get(protect, getMyOrders);
-router.route('/:id').get(protect, checkObjectId, getOrderById);
-router.route('/:id/pay').put(protect, checkObjectId, updateOrderToPaid);
-router.route('/:id/cancel').put(protect, checkObjectId, cancelOrder);
-router
-  .route('/:id/deliver')
-  .put(protect, admin, checkObjectId, updateOrderToDelivered);
+// Every order route needs a signed-in user, and counts towards their limit
+router.use(protect, orderLimiter);
+
+router.route('/').post(addOrderItems).get(admin, getOrders);
+router.route('/mine').get(getMyOrders);
+router.route('/:id').get(checkObjectId, getOrderById);
+router.route('/:id/pay').put(checkObjectId, updateOrderToPaid);
+router.route('/:id/cancel').put(checkObjectId, cancelOrder);
+router.route('/:id/deliver').put(admin, checkObjectId, updateOrderToDelivered);
 
 export default router;

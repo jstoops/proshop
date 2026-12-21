@@ -52,6 +52,10 @@ to production yet: there is no production database.
 
 ### Security
 
+- **Order requests are rate-limited:** one account can make 300 in 15 minutes,
+  since each reads the database and closes expired orders. Found by CodeQL on
+  [#52](https://github.com/jstoops/proshop/pull/52).
+  ([#52](https://github.com/jstoops/proshop/pull/52))
 - **Uploads must be PNG, JPEG or WebP images by their contents,** not just their
   name, are at most 2 MB, and are served with the type their contents show. One
   address may send 30 uploads in 15 minutes.
