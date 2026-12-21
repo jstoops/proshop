@@ -10,8 +10,8 @@ work up in a new session (environment quirks, commands, test helpers), see
 
 | | Tests | Coverage (lines / branches / functions) | CI minimum |
 |---|---|---|---|
-| Backend (`node --test`) | 269 | 99.6% / 98.4% / 100% | 99 / 98 / 100 |
-| Frontend (Vitest, Vite) | 233 | 97.9% / 97.8% / 96.1% | 97 / 97 / 96 (statements 97), plus ESLint |
+| Backend (`node --test`) | 284 | 99.6% / 98.4% / 100% | 99 / 98 / 100 |
+| Frontend (Vitest, Vite) | 234 | 97.9% / 97.8% / 96.1% | 97 / 97 / 96 (statements 97), plus ESLint |
 | Browser (Playwright) | 1 | full purchase, from browsing to paid | must pass |
 | Real database (Playwright) | 17 | accounts, sessions, orders, payments, products and image uploads | not in CI: run by hand before a release |
 
