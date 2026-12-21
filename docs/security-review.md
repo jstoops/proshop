@@ -50,8 +50,7 @@ cheat sheets. Each finding was fixed with a test that fails without the fix:
   hosted site runs on Linux, so it wasn't affected
 - changes were accepted with the session cookie alone, without a CSRF token
   (#51). The cookie was already `SameSite=Strict`, which stops most cross-site
-  requests. Found by CodeQL on #50, where it was reported as new because #50
-  changed the line it points at
+  requests. Found by CodeQL on #50
 
 Security fixes from before the review are under "Security" in the
 [release notes](release-notes.md).
