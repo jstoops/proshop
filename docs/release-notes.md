@@ -11,12 +11,19 @@ and start a new "Unreleased" above it.
 
 ## Unreleased
 
-Merged 2026-12-19 to 2026-12-20 ([#3](https://github.com/jstoops/proshop/pull/3)
-to [#45](https://github.com/jstoops/proshop/pull/45)). Nothing has been released
+Merged 2026-12-19 to 2026-12-21 ([#3](https://github.com/jstoops/proshop/pull/3)
+to [#50](https://github.com/jstoops/proshop/pull/50)). Nothing has been released
 to production yet: there is no production database.
 
 ### Before deploying
 
+- **Choose where uploaded images are kept,** and set `IMAGE_STORAGE`: `mongodb`
+  (the default) or `disk`, with `UPLOADS_DIR` the disk's folder. The server won't
+  start with any other value, or with a folder it can't write to. Images aren't
+  moved when it changes, so choose before production has any. See "Where
+  production keeps images" in the [runbook](runbook.md). Afterwards, upload again
+  the images of products given one before this change.
+  ([#50](https://github.com/jstoops/proshop/pull/50))
 - **Node.js 24.** `engines` in `package.json` sets `24.x`, so Render installs the
   newest Node.js 24 release on each deploy, and CI uses the same.
   ([#41](https://github.com/jstoops/proshop/pull/41))
@@ -38,6 +45,9 @@ to production yet: there is no production database.
 
 ### Security
 
+- **Uploads must be PNG, JPEG or WebP images by their contents,** not just their
+  name, are at most 2 MB, and are served with the type their contents show.
+  ([#50](https://github.com/jstoops/proshop/pull/50))
 - **Orders:** shoppers can no longer view or pay other shoppers' orders.
   ([#5](https://github.com/jstoops/proshop/pull/5))
 - **Uploads:** only admins can upload images. An upload without a file no longer
@@ -152,6 +162,11 @@ to production yet: there is no production database.
 
 ### Fixed
 
+- **Uploaded images didn't show in production:** they were saved where they
+  weren't served from, on a Render service with no disk. Now kept in MongoDB, or
+  on a disk, and an image that isn't there answers 404 rather than the shop's
+  page. A cut-off upload gets 400, not 500.
+  ([#50](https://github.com/jstoops/proshop/pull/50))
 - **Pages crashed when the server was unreachable:** checkout, order and two admin
   pages. ([#7](https://github.com/jstoops/proshop/pull/7),
   [#8](https://github.com/jstoops/proshop/pull/8),
@@ -187,6 +202,8 @@ to production yet: there is no production database.
 
 ### Removed
 
+- **The project's `uploads/` folder,** no longer used.
+  ([#50](https://github.com/jstoops/proshop/pull/50))
 - **Unused packages:** `axios`, `web-vitals` and `@types/express`, and the
   `@testing-library/user-event` package.
   ([#20](https://github.com/jstoops/proshop/pull/20),
