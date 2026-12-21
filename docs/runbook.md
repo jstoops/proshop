@@ -50,6 +50,8 @@ Set on the Render service (Environment), and in `.env` for development. Listed i
 | `PROXY_HOPS` | how many proxies are in front of the app, so the sign-in limit counts each visitor's own address | `3` on Render (checked 2026-12-20); the server won't start without it |
 | `PAYPAL_CLIENT_ID`, `PAYPAL_APP_SECRET` | the PayPal app | the live app's |
 | `PAYPAL_API_URL` | PayPal's API | `https://api-m.paypal.com` (the sandbox one has `sandbox` in it) |
+| `IMAGE_STORAGE` | where uploaded product images are kept: `mongodb` (the default) or `disk` | see [Where production keeps images](#where-production-keeps-images); the server won't start with any other value |
+| `UPLOADS_DIR` | with `disk`, the folder for the images, such as a Render disk at `/var/data/uploads` | only with `disk`; the folder must exist and be writable, or the server won't start |
 | `PAGINATION_LIMIT` | products per page | optional; 8 when unset |
 | `PORT` | set by Render | leave unset |
 | `QA_MONGO_URI` | only for `npm run test:qa` | **never set** |
@@ -84,7 +86,8 @@ Do every step for each production database, on the commit being released.
 6. If the release adds a unique index, each database has been checked for
    duplicates (see [Add a unique index](#add-a-unique-index)).
 7. Before the first release: it's decided where production keeps uploaded images,
-   and its `IMAGE_STORAGE` is set (task 1 in the plan).
+   and its `IMAGE_STORAGE` is set (see
+   [Where production keeps images](#where-production-keeps-images)).
 
 **Deploy:** merge to `main` (Render deploys it), or use Manual Deploy on the
 service with that commit.
@@ -105,6 +108,22 @@ service with that commit.
 **To roll back:** on the Render service, Events, choose the previous deploy and
 Rollback. A migration or index isn't undone by this: check the release notes for
 what the release changed in the database.
+
+### Where production keeps images
+
+**Not decided yet.** Choose before the first release to production, since images
+aren't moved when `IMAGE_STORAGE` changes. QA, demos and development keep them in
+MongoDB, the default.
+
+| | For | Against |
+|---|---|---|
+| MongoDB (`IMAGE_STORAGE=mongodb`) | nothing to set up; works with more than one server | images fill up the database, and every one goes through the app |
+| Render disk (`IMAGE_STORAGE=disk`) | simple; the database stays small | needs a paid service; one server only; each deploy stops the site briefly |
+| Outside service (such as S3 or Cloudinary) | suits thousands of images and more than one server | another account and keys; needs its own code, as a third kind in `backend/utils/imageStorage.js` |
+
+With a Render disk, mount it at `/var/data/uploads`, and set `IMAGE_STORAGE=disk`
+and `UPLOADS_DIR=/var/data/uploads`. Images saved anywhere else on Render are
+deleted on each deploy or restart.
 
 ## Tasks
 
@@ -236,6 +255,9 @@ The deploy log ends with one of these, and Render shows the deploy as failed:
 | `JWT_SECRET must be at least 32 bytes in production` | it's too short | make a new one; everyone is signed out |
 | `Set PROXY_HOPS to the number of proxies in front of the app` | `PROXY_HOPS` isn't set | `3` on Render |
 | `PROXY_HOPS must be a whole number from 0 to 10` | a typo | fix the value |
+| `IMAGE_STORAGE must be mongodb or disk` | a typo | fix the value, or remove it for `mongodb` |
+| `Set UPLOADS_DIR to the folder for uploaded images` | `IMAGE_STORAGE` is `disk` without `UPLOADS_DIR` | set it to the disk's folder |
+| `UPLOADS_DIR must be a folder the app can write to` | the folder isn't there: on Render, the disk isn't mounted at that path | check the disk's mount path on the service (Disks) matches `UPLOADS_DIR` |
 | `Error: E11000 duplicate key error ... index: ...` | the data breaks a unique index the server builds at start | find the duplicates ([Add a unique index](#add-a-unique-index)), fix them, redeploy |
 | `Error: ...` with `MongoServerSelectionError`, `ENOTFOUND` or `bad auth` | the database can't be reached: the Atlas IP Access List, a wrong `MONGO_URI`, or a changed password | check each; Atlas shows whether the cluster is up |
 
@@ -275,10 +297,19 @@ itself, PayPal may have changed its addresses.
 
 ### Uploaded images don't show
 
-Known, task 1 in the plan: in production the app saves uploads where it doesn't
-serve them from, and Render deletes files saved without a disk on each deploy. The
-image address answers with the shop's page instead of the image. Until it's
-fixed, uploaded images are lost on the hosted site.
+The image's address (`/uploads/<name>`) answers 404:
+
+- **The product was given its image before the fix,** when uploads on the hosted
+  site were lost. Upload the image again and save the product.
+- **`IMAGE_STORAGE` was changed** since the image was uploaded. Images aren't moved
+  between places: change it back, or upload the image again.
+- **With `disk`,** the disk was replaced or emptied. Images saved without a disk are
+  deleted on each deploy or restart, which is why the server won't start without
+  `UPLOADS_DIR`.
+
+An upload is refused with `Images can be at most 2 MB`: make the image smaller.
+With `Images only!`: the file isn't a PNG, JPEG or WebP image, whatever its name
+says.
 
 ### A product shows out of stock with no sales
 

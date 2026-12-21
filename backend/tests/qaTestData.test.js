@@ -3,10 +3,12 @@
 // remove anything else.
 import { after, afterEach, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import mongoose from 'mongoose';
 import { clearDb, startDb, stopDb } from './helpers/db.js';
 import User from '../models/userModel.js';
 import Product from '../models/productModel.js';
 import Order from '../models/orderModel.js';
+import Image from '../models/imageModel.js';
 import { qaSettings } from '../../e2e-qa/settings.js';
 import {
   createAccount,
@@ -82,6 +84,15 @@ describe('removeTestData', () => {
       paymentMethod: 'PayPal',
     });
 
+  // As uploading it would have
+  const image = (user) =>
+    Image.create({
+      name: `image-${new mongoose.Types.ObjectId()}.png`,
+      contentType: 'image/png',
+      data: Buffer.from('png'),
+      user: user._id,
+    });
+
   async function testRun() {
     const runId = newRunId();
     process.env.QA_RUN_ID = runId;
@@ -89,6 +100,7 @@ describe('removeTestData', () => {
     const shopper = await createAccount('Shopper');
     const product = await createProduct(admin);
     await order(shopper, product);
+    await image(admin);
     return { runId, admin, shopper, product };
   }
 
@@ -96,9 +108,10 @@ describe('removeTestData', () => {
     users: await User.countDocuments(),
     products: await Product.countDocuments(),
     orders: await Order.countDocuments(),
+    images: await Image.countDocuments(),
   });
 
-  it("removes a run's accounts, products and orders, and nothing else", async () => {
+  it("removes a run's accounts, products, orders and images, and nothing else", async () => {
     const lookalikes = await Promise.all(
       [
         'admin@email.com',
@@ -110,10 +123,16 @@ describe('removeTestData', () => {
     );
     const realProduct = await createProduct(lookalikes[0], { name: 'QA product' });
     await order(lookalikes[1], realProduct);
+    await image(lookalikes[2]);
     const before = await counts();
     const { runId } = await testRun();
 
-    assert.deepEqual(await removeTestData({ runId }), { users: 2, products: 1, orders: 1 });
+    assert.deepEqual(await removeTestData({ runId }), {
+      users: 2,
+      products: 1,
+      orders: 1,
+      images: 1,
+    });
     assert.deepEqual(await counts(), before);
     assert.equal((await Product.findOne()).name, 'QA product');
   });
@@ -123,7 +142,7 @@ describe('removeTestData', () => {
     const second = await testRun();
 
     await removeTestData({ runId: first.runId });
-    assert.deepEqual(await counts(), { users: 2, products: 1, orders: 1 });
+    assert.deepEqual(await counts(), { users: 2, products: 1, orders: 1, images: 1 });
     assert.ok(await User.findById(second.shopper._id));
   });
 
@@ -150,6 +169,7 @@ describe('removeTestData', () => {
       users: 2,
       products: 1,
       orders: 1,
+      images: 1,
     });
     assert.equal(await User.findById(old.admin._id), null);
     assert.ok(await User.findById(current.admin._id));

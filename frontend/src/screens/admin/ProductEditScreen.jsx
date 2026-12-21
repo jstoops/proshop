@@ -12,6 +12,9 @@ import {
 } from '../../slices/productsApiSlice';
 import { errorMessage } from '../../utils/errorMessage';
 
+// The largest image the server accepts
+const MAX_IMAGE_MB = 2;
+
 // The form starts from the loaded product. ProductEditScreen keys it by the
 // product's id, so it starts afresh for another product, and a refetch of the
 // same one doesn't overwrite what the admin has typed
@@ -58,6 +61,12 @@ const ProductEditForm = ({ product, onSaved }) => {
     const file = e.target.files[0];
     // The file picker was cancelled: nothing to upload
     if (!file) return;
+    // Say so at once, rather than send it all for the server to refuse
+    if (file.size > MAX_IMAGE_MB * 1024 * 1024) {
+      toast.error(`Images can be at most ${MAX_IMAGE_MB} MB`);
+      e.target.value = '';
+      return;
+    }
     const formData = new FormData();
     formData.append('image', file);
     try {

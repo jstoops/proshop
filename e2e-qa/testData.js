@@ -3,12 +3,14 @@
 // One rule keeps the demo data safe: everything belongs to a test account, and
 // a test account is one whose email is on the domain below. ".example" is
 // reserved, so no real account can have such an email. Cleaning up removes the
-// test accounts, with the orders and products that are theirs, and nothing
-// else. So tests must only order, review and change products of their own.
+// test accounts, with the orders, products and uploaded images that are
+// theirs, and nothing else. So tests must only order, review and change
+// products of their own.
 import { randomUUID } from 'node:crypto';
 import User from '../backend/models/userModel.js';
 import Product from '../backend/models/productModel.js';
 import Order from '../backend/models/orderModel.js';
+import Image from '../backend/models/imageModel.js';
 
 const TEST_DOMAIN = 'qa-e2e.example';
 
@@ -61,11 +63,12 @@ export async function createProduct(owner, { label = 'product', ...fields } = {}
 }
 
 /**
- * Removes test accounts and their orders and products: those of one run, or
- * those made before a time (left behind by a run that was killed).
+ * Removes test accounts and their orders, products and uploaded images: those
+ * of one run, or those made before a time (left behind by a run that was
+ * killed). The shop keeps the images in MongoDB for these tests.
  *
  * @param {{ runId: string } | { createdBefore: Date }} which
- * @returns {Promise<{ users: number, products: number, orders: number }>}
+ * @returns {Promise<{ users: number, products: number, orders: number, images: number }>}
  */
 export async function removeTestData({ runId, createdBefore }) {
   if ((runId === undefined) === (createdBefore === undefined)) {
@@ -91,10 +94,12 @@ export async function removeTestData({ runId, createdBefore }) {
   // what is left
   const orders = await Order.deleteMany(theirs);
   const products = await Product.deleteMany(theirs);
+  const images = await Image.deleteMany(theirs);
   const users = await User.deleteMany({ _id: theirs.user });
   return {
     users: users.deletedCount,
     products: products.deletedCount,
     orders: orders.deletedCount,
+    images: images.deletedCount,
   };
 }

@@ -43,6 +43,8 @@ export default defineConfig({
       JWT_SECRET: randomUUID(),
       PAYPAL_API_URL: paypal.url,
       PAGINATION_LIMIT: '8',
+      // Where cleaning up finds the test accounts' images
+      IMAGE_STORAGE: 'mongodb',
     },
     // Answers once the database is connected
     url: `http://localhost:${port}/api/products/top`,
