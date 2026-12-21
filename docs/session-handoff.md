@@ -24,8 +24,9 @@ them is waiting for an answer:
 
 - **Uploaded images (task 1):** done (#50). QA, demos and development keep them in
   MongoDB; `IMAGE_STORAGE=disk` keeps them in `UPLOADS_DIR` instead.
-- **Unpaid orders (task 2):** done, on `claude/cool-turing-20aw12`. The shopper or
-  an admin can cancel one, and it expires after `UNPAID_ORDER_HOURS` (24).
+- **Unpaid orders (task 2):** done (#52). The shopper or an admin can cancel one,
+  and it expires after `UNPAID_ORDER_HOURS` (24). Order requests are limited to
+  600 per address in 15 minutes.
 
 **Not decided yet:** whether production keeps images on a disk, in an outside service
 or in MongoDB. The maintainer has to choose before the first release to production:
@@ -40,7 +41,13 @@ Most tests for tasks 1 and 2 need a database, so in a cloud session they only ru
 - **Before deploying to a new Render service, such as production:** set
   `PROXY_HOPS` to `3`, and make sure `JWT_SECRET` is at least 32 bytes. Without
   either, the server won't start. Changing `JWT_SECRET` signs everyone out.
-- **After tasks 1 and 2:** run `npm run test:qa` again.
+- **After tasks 1 and 2 (#50, #52):** run `npm run test:qa` again. It now uploads
+  an image, and cancels and expires an order.
+- **After task 2 (#52), confirm the late-payment decision:** a payment that arrives
+  after its order was cancelled or expired is refused (409), and the order keeps
+  the payment's details and shows "Refund due", for an admin to refund in PayPal
+  (see the payment rows in the [runbook](runbook.md)). If that's not what you want,
+  say what should happen instead, and it gets its own PR.
 - **After task 1:** upload the images again for products added before the fix.
   `npm run test:qa` now uploads an image as well.
 

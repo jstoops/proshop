@@ -329,6 +329,12 @@ date, gives its stock back once, and can't be paid or delivered. The code is in
   11 years), so the demo orders never expire there. Its expiry test makes its own
   order older than that.
 
+**Left for the maintainer:**
+
+- **Run `npm run test:qa`**, which now cancels and expires an order too.
+- **Confirm the late-payment decision** above: refuse the payment and mark the
+  order "Refund due", rather than reopening it. Anything else gets its own PR.
+
 ### 3. Clean up `docs/implementation-plan.md`
 The maintainer's notes on building the site from scratch: about 960 lines, hard
 to follow, and out of date in places.
