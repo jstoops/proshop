@@ -12,12 +12,16 @@ import csrfProtection from './middleware/csrfProtection.js';
 import proxyHops from './utils/proxyHops.js';
 import checkJwtSecret from './utils/checkJwtSecret.js';
 import imageStorage from './utils/imageStorage.js';
+import unpaidOrderHours from './utils/unpaidOrderHours.js';
 
 // Refuse to start without a strong enough key for the session tokens
 checkJwtSecret();
 
 // Refuse to start if uploaded images couldn't be kept
 const images = imageStorage();
+
+// Refuse to start without a valid time for unpaid orders to expire
+unpaidOrderHours();
 
 const app = express();
 

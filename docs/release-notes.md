@@ -12,11 +12,15 @@ and start a new "Unreleased" above it.
 ## Unreleased
 
 Merged 2026-12-19 to 2026-12-21 ([#3](https://github.com/jstoops/proshop/pull/3)
-to [#51](https://github.com/jstoops/proshop/pull/51)). Nothing has been released
+to [#52](https://github.com/jstoops/proshop/pull/52)). Nothing has been released
 to production yet: there is no production database.
 
 ### Before deploying
 
+- **Unpaid orders expire** after `UNPAID_ORDER_HOURS` (24 when unset; the server
+  won't start with a value outside 1 to 100000). Older unpaid orders expire on the
+  first start: on QA, the 5 demo orders from 2024, which give no stock back.
+  ([#52](https://github.com/jstoops/proshop/pull/52))
 - **Choose where uploaded images are kept,** and set `IMAGE_STORAGE`: `mongodb`
   (the default) or `disk`, with `UPLOADS_DIR` the disk's folder. The server won't
   start with any other value, or with a folder it can't write to. Images aren't
@@ -48,6 +52,10 @@ to production yet: there is no production database.
 
 ### Security
 
+- **Order requests are rate-limited:** one address can make 600 in 15 minutes,
+  since each reads the database and closes expired orders. Found by CodeQL on
+  [#52](https://github.com/jstoops/proshop/pull/52).
+  ([#52](https://github.com/jstoops/proshop/pull/52))
 - **Uploads must be PNG, JPEG or WebP images by their contents,** not just their
   name, are at most 2 MB, and are served with the type their contents show. One
   address may send 30 uploads in 15 minutes.
@@ -115,6 +123,12 @@ to production yet: there is no production database.
 
 ### Added
 
+- **Cancelling and expiring unpaid orders:** the shopper or an admin can cancel an
+  unpaid order, and it expires after 24 hours. Its stock goes back once, and it
+  shows as cancelled or expired on its page and in both order lists. The order
+  page checks the order is still open before PayPal takes any money; a payment
+  that arrives for a closed order anyway is shown as "Refund due", for an admin to
+  refund in PayPal. ([#52](https://github.com/jstoops/proshop/pull/52))
 - **Stock is taken when an order is placed,** so two shoppers can't both buy the
   last item. Paying doesn't take it again.
   ([#21](https://github.com/jstoops/proshop/pull/21))

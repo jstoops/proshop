@@ -17,6 +17,7 @@ const { default: Product } = await import('../models/productModel.js');
 const { default: Order } = await import('../models/orderModel.js');
 const { clearDb, startDb, stopDb } = await import('./helpers/db.js');
 const { csrfTokenFor } = await import('../utils/csrfToken.js');
+const { sweepUnpaidOrders } = await import('../utils/unpaidOrders.js');
 
 const shippingAddress = {
   address: '1 Main St',
@@ -1932,6 +1933,278 @@ describe('HTTP API', () => {
       assert.equal(res.body.message, 'City must be at most 100 characters');
       assert.equal(await Order.countDocuments(), 0);
       assert.equal((await Product.findById(product._id)).countInStock, product.countInStock);
+    });
+
+    describe('cancelling and expiring unpaid orders', () => {
+      const HOUR = 60 * 60 * 1000;
+
+      async function stockOf(product) {
+        return (await Product.findById(product._id)).countInStock;
+      }
+
+      // An unpaid order for 2 of a product with 5 in stock, leaving 3
+      async function placedOrder() {
+        const { shopper, product, agent } = await seedShopperAndProduct(40);
+        const placed = await agent.post('/api/orders').send(orderPayload(product, 2));
+        assert.equal(placed.status, 201);
+        assert.equal(await stockOf(product), 3);
+        return { shopper, product, agent, orderId: placed.body._id };
+      }
+
+      // As if it had been placed that many hours ago
+      async function makeOlder(orderId, hours) {
+        await Order.collection.updateOne(
+          { _id: new mongoose.Types.ObjectId(orderId) },
+          { $set: { createdAt: new Date(Date.now() - hours * HOUR) } }
+        );
+      }
+
+      it('lets the shopper cancel an unpaid order, which puts its stock back', async () => {
+        const { shopper, product, agent, orderId } = await placedOrder();
+
+        const res = await agent.put(`/api/orders/${orderId}/cancel`);
+
+        assert.equal(res.status, 200);
+        assert.equal(res.body.closedReason, 'cancelled');
+        assert.ok(Date.now() - new Date(res.body.closedAt) < 60 * 1000);
+        assert.equal(res.body.closedBy, shopper._id.toString());
+        assert.equal(res.body.stockReserved, false);
+        assert.equal(await stockOf(product), 5);
+
+        // Both lists and the order page show it
+        const page = await agent.get(`/api/orders/${orderId}`);
+        assert.equal(page.body.closedReason, 'cancelled');
+        assert.equal(page.body.expiresAt, undefined);
+        const [mine] = (await agent.get('/api/orders/mine')).body;
+        assert.equal(mine.closedReason, 'cancelled');
+        await createUser({ name: 'Admin', email: 'admin@example.com', isAdmin: true });
+        const admin = await login('admin@example.com');
+        const [listed] = (await admin.agent.get('/api/orders')).body;
+        assert.equal(listed.closedReason, 'cancelled');
+      });
+
+      it('lets an admin cancel any unpaid order, and no other shopper', async () => {
+        const { product, orderId } = await placedOrder();
+        await createUser({ name: 'Sam', email: 'sam@example.com' });
+        const sam = await login('sam@example.com');
+
+        const other = await sam.agent.put(`/api/orders/${orderId}/cancel`);
+        assert.equal(other.status, 404);
+        const anonymous = await request(app).put(`/api/orders/${orderId}/cancel`);
+        assert.equal(anonymous.status, 401);
+        assert.equal(await stockOf(product), 3);
+
+        const admin = await createUser({ name: 'Admin', email: 'admin@example.com', isAdmin: true });
+        const { agent } = await login('admin@example.com');
+        const res = await agent.put(`/api/orders/${orderId}/cancel`);
+        assert.equal(res.status, 200);
+        assert.equal(res.body.closedBy, admin._id.toString());
+        assert.equal(await stockOf(product), 5);
+      });
+
+      it('refuses to cancel a paid order, or one already closed', async (t) => {
+        const { product, agent, orderId } = await placedOrder();
+        mockPayPal(t, { orderId, value: '102.00' });
+        assert.equal((await agent.put(`/api/orders/${orderId}/pay`).send(paypalBody())).status, 200);
+
+        const paid = await agent.put(`/api/orders/${orderId}/cancel`);
+        assert.equal(paid.status, 400);
+        assert.equal(paid.body.message, "A paid order can't be cancelled");
+        assert.equal(await stockOf(product), 3);
+
+        const second = await placedOrder2(agent, product);
+        await agent.put(`/api/orders/${second}/cancel`);
+        const again = await agent.put(`/api/orders/${second}/cancel`);
+        assert.equal(again.status, 400);
+        assert.equal(again.body.message, 'This order was cancelled');
+        assert.equal(await stockOf(product), 3);
+      });
+
+      async function placedOrder2(agent, product) {
+        const placed = await agent.post('/api/orders').send(orderPayload(product, 1));
+        assert.equal(placed.status, 201);
+        return placed.body._id;
+      }
+
+      it("can't be paid or delivered once closed, and PayPal isn't asked", async (t) => {
+        const { agent, orderId } = await placedOrder();
+        await agent.put(`/api/orders/${orderId}/cancel`);
+        const fetchMock = mockPayPal(t, { orderId, value: '102.00' });
+
+        const pay = await agent.put(`/api/orders/${orderId}/pay`).send(paypalBody());
+        assert.equal(pay.status, 400);
+        assert.equal(pay.body.message, 'This order was cancelled');
+        assert.equal(fetchMock.mock.callCount(), 0);
+
+        await createUser({ name: 'Admin', email: 'admin@example.com', isAdmin: true });
+        const admin = await login('admin@example.com');
+        const deliver = await admin.agent.put(`/api/orders/${orderId}/deliver`);
+        assert.equal(deliver.status, 400);
+        assert.equal(deliver.body.message, 'This order was cancelled');
+        const stored = await Order.findById(orderId);
+        assert.equal(stored.isPaid, false);
+        assert.equal(stored.isDelivered, false);
+      });
+
+      it('puts no stock back for an order from before orders recorded it', async () => {
+        const { product, agent, orderId } = await placedOrder();
+        // Placed before #21, when orders took no stock
+        await Order.collection.updateOne(
+          { _id: new mongoose.Types.ObjectId(orderId) },
+          { $unset: { stockReserved: '' } }
+        );
+
+        const res = await agent.put(`/api/orders/${orderId}/cancel`);
+        assert.equal(res.status, 200);
+        assert.equal(await stockOf(product), 3);
+      });
+
+      it('expires when opened after 24 hours unpaid, and says when until then', async () => {
+        const { product, agent, orderId } = await placedOrder();
+        await makeOlder(orderId, 23);
+
+        const open = await agent.get(`/api/orders/${orderId}`);
+        assert.equal(open.body.closedAt, undefined);
+        const expected = new Date(open.body.createdAt).getTime() + 24 * HOUR;
+        assert.equal(new Date(open.body.expiresAt).getTime(), expected);
+
+        await makeOlder(orderId, 25);
+        const expired = await agent.get(`/api/orders/${orderId}`);
+        assert.equal(expired.body.closedReason, 'expired');
+        assert.equal(expired.body.closedBy, undefined);
+        assert.equal(expired.body.expiresAt, undefined);
+        assert.equal(await stockOf(product), 5);
+
+        const pay = await agent.put(`/api/orders/${orderId}/pay`).send(paypalBody());
+        assert.equal(pay.status, 400);
+        assert.equal(pay.body.message, 'This order has expired');
+      });
+
+      it('takes the time from UNPAID_ORDER_HOURS', async () => {
+        const { agent, orderId } = await placedOrder();
+        await makeOlder(orderId, 30);
+        process.env.UNPAID_ORDER_HOURS = '48';
+        try {
+          const res = await agent.get(`/api/orders/${orderId}`);
+          assert.equal(res.body.closedAt, undefined);
+        } finally {
+          delete process.env.UNPAID_ORDER_HOURS;
+        }
+        assert.equal((await agent.get(`/api/orders/${orderId}`)).body.closedReason, 'expired');
+      });
+
+      it('expires overdue orders before a new order takes stock, and in the lists', async () => {
+        const { product, agent, orderId } = await placedOrder();
+        await makeOlder(orderId, 25);
+
+        // All 5 are free again for a new order
+        const placed = await agent.post('/api/orders').send(orderPayload(product, 5));
+        assert.equal(placed.status, 201);
+        assert.equal((await Order.findById(orderId)).closedReason, 'expired');
+
+        await agent.put(`/api/orders/${placed.body._id}/cancel`);
+        const third = await placedOrder2(agent, product);
+        await makeOlder(third, 25);
+        const listed = (await agent.get('/api/orders/mine')).body.find(
+          (order) => order._id === third
+        );
+        assert.equal(listed.closedReason, 'expired');
+        assert.equal(await stockOf(product), 5);
+      });
+
+      it('puts the stock back once, when cancels and the expiry happen at the same moment', async () => {
+        const { product, agent, orderId } = await placedOrder();
+        await makeOlder(orderId, 25);
+
+        const results = await Promise.all([
+          agent.put(`/api/orders/${orderId}/cancel`),
+          agent.put(`/api/orders/${orderId}/cancel`),
+          agent.get(`/api/orders/${orderId}`),
+          sweepUnpaidOrders(),
+        ]);
+
+        assert.equal(await stockOf(product), 5);
+        assert.ok(results[0].status === 200 || results[0].status === 400);
+        assert.equal(await Order.countDocuments({ closedAt: { $ne: null } }), 1);
+      });
+
+      it('either pays or cancels, never both, when they happen at the same moment', async (t) => {
+        t.mock.method(console, 'error', () => {});
+        const { product, agent, orderId } = await placedOrder();
+        mockPayPal(t, { orderId, value: '102.00' });
+
+        const [pay, cancel] = await Promise.all([
+          agent.put(`/api/orders/${orderId}/pay`).send(paypalBody()),
+          agent.put(`/api/orders/${orderId}/cancel`),
+        ]);
+
+        const stored = await Order.findById(orderId);
+        if (stored.isPaid) {
+          assert.equal(pay.status, 200);
+          assert.equal(cancel.status, 400);
+          assert.equal(stored.closedAt, undefined);
+          assert.equal(await stockOf(product), 3);
+        } else {
+          assert.equal(cancel.status, 200);
+          assert.ok([400, 409].includes(pay.status), String(pay.status));
+          assert.equal(await stockOf(product), 5);
+        }
+      });
+
+      it('keeps a payment that arrives for a closed order, to refund it', async (t) => {
+        const logged = t.mock.method(console, 'error', () => {});
+        const { product, agent, orderId } = await placedOrder();
+        // The order expires while PayPal is being asked about the payment
+        t.mock.method(globalThis, 'fetch', async (url) => {
+          if (String(url).includes('/v1/oauth2/token')) {
+            return jsonResponse({ access_token: 'token-123' });
+          }
+          await makeOlder(orderId, 25);
+          await sweepUnpaidOrders();
+          return jsonResponse({
+            status: 'COMPLETED',
+            purchase_units: [
+              { custom_id: orderId, amount: { value: '102.00', currency_code: 'USD' } },
+            ],
+          });
+        });
+
+        const res = await agent.put(`/api/orders/${orderId}/pay`).send(paypalBody('PAY-LATE'));
+
+        assert.equal(res.status, 409);
+        assert.equal(
+          res.body.message,
+          'This order has expired before your payment arrived. Your payment will be refunded'
+        );
+        const stored = await Order.findById(orderId);
+        assert.equal(stored.isPaid, false);
+        assert.equal(stored.closedReason, 'expired');
+        assert.equal(stored.refundDue, true);
+        assert.equal(stored.paymentResult.id, 'PAY-LATE');
+        assert.equal(await stockOf(product), 5);
+        assert.match(
+          logged.mock.calls[0].arguments[0],
+          new RegExp(`closed order ${orderId}: refund it in PayPal`)
+        );
+
+        // Recorded, so the same payment can't pay another order either
+        assert.equal(await Order.countDocuments({ 'paymentResult.id': 'PAY-LATE' }), 1);
+      });
+
+      it('gives back the stock of a closed order that still holds it, when swept', async () => {
+        const { product, orderId } = await placedOrder();
+        // A server stopped between closing the order and giving its stock back
+        await Order.collection.updateOne(
+          { _id: new mongoose.Types.ObjectId(orderId) },
+          { $set: { closedAt: new Date(), closedReason: 'cancelled' } }
+        );
+
+        assert.equal(await sweepUnpaidOrders(), 0);
+        assert.equal(await stockOf(product), 5);
+        assert.equal((await Order.findById(orderId)).stockReserved, false);
+        await sweepUnpaidOrders();
+        assert.equal(await stockOf(product), 5);
+      });
     });
 
     describe('payment money checks', () => {

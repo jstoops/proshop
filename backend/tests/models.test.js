@@ -161,6 +161,7 @@ describe('mongoose models', () => {
 
     assert.ok((await keys(Order)).includes('{"user":1}'));
     assert.ok((await keys(Order)).includes('{"paymentResult.id":1}'));
+    assert.ok((await keys(Order)).includes('{"isPaid":1,"createdAt":1}'));
     assert.ok((await keys(Product)).includes('{"rating":-1}'));
     assert.ok((await keys(User)).includes('{"email":1}'));
   });

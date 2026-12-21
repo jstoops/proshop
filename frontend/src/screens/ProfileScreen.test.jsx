@@ -312,6 +312,34 @@ describe('ProfileScreen orders', () => {
     expect(within(deliveredRow).queryByTitle('Not paid')).not.toBeInTheDocument();
   });
 
+  test('shows cancelled and expired orders, and a refund due', async () => {
+    const closed = (id, closedReason, extra = {}) => ({
+      ...unpaidOrder,
+      _id: id,
+      closedAt: '2024-05-03T10:00:00.000Z',
+      closedReason,
+      ...extra,
+    });
+    api = serveProfile({
+      'GET /api/orders/mine': {
+        body: [
+          closed('o3', 'cancelled'),
+          closed('o4', 'expired'),
+          closed('o5', 'expired', { refundDue: true }),
+        ],
+      },
+    });
+    renderProfile();
+
+    const cancelled = within((await screen.findByText('o3')).closest('tr'));
+    expect(cancelled.getByText('Cancelled May 3, 2024')).toBeInTheDocument();
+    expect(cancelled.queryByTitle('Not paid')).not.toBeInTheDocument();
+    const expired = within(screen.getByText('o4').closest('tr'));
+    expect(expired.getByText('Expired May 3, 2024')).toBeInTheDocument();
+    const refund = within(screen.getByText('o5').closest('tr'));
+    expect(refund.getByText('Refund due')).toBeInTheDocument();
+  });
+
   test('opens an order from its Details button', async () => {
     api = serveProfile();
     renderProfile();

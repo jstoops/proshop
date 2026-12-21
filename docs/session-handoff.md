@@ -19,14 +19,13 @@ indexes.
 and the secrets are done, and the maintainer will finish the rest (the checklist
 of settings outside the code, and a decision for each item left open) later. The
 package upgrades that #41 listed wait until the review is finished, each in its
-own PR. Meanwhile, go on with tasks 1 to 4, in order. **Next: task 2.** None of
+own PR. Meanwhile, go on with tasks 1 to 4, in order. **Next: task 3.** None of
 them is waiting for an answer:
 
-- **Uploaded images (task 1):** done, on `claude/cool-turing-20aw12`. QA, demos
-  and development keep them in MongoDB; `IMAGE_STORAGE=disk` keeps them in
-  `UPLOADS_DIR` instead.
-- **Unpaid orders (task 2):** decided. The shopper or an admin can cancel one, and it
-  expires after 24 hours, which is a setting.
+- **Uploaded images (task 1):** done (#50). QA, demos and development keep them in
+  MongoDB; `IMAGE_STORAGE=disk` keeps them in `UPLOADS_DIR` instead.
+- **Unpaid orders (task 2):** done, on `claude/cool-turing-20aw12`. The shopper or
+  an admin can cancel one, and it expires after `UNPAID_ORDER_HOURS` (24).
 
 **Not decided yet:** whether production keeps images on a disk, in an outside service
 or in MongoDB. The maintainer has to choose before the first release to production:
@@ -335,6 +334,11 @@ Use these rather than formatting inline, so every page reads the same:
   which signs the page out. In backend tests, sign in with `login()` or use
   `browser()` in `api.test.js`, which keep the token; a hand-made cookie needs
   `csrfTokenFor(token)` too. In `e2e-qa`, `openShop`'s `api` sends it.
+- **Closing an order and paying it each match only an unpaid, open order**
+  (`OPEN_AND_UNPAID` in `backend/utils/unpaidOrders.js`). A new change to an
+  order's payment or delivery must use it too, or it could act on a closed one.
+  Tests make an order look older with `Order.collection.updateOne`: the model
+  doesn't let `createdAt` change.
 - **`PROXY_HOPS` must match the proxies in front of the app.** It's how Express
   finds the visitor's address, which the sign-in limit counts by, and the
   server refuses to start in production without it. On Render it's 3, checked

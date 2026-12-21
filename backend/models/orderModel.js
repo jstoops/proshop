@@ -90,6 +90,34 @@ const orderSchema = mongoose.Schema(
     deliveredAt: {
       type: Date,
     },
+    // Whether the order still holds stock it took when it was placed. Orders
+    // from before this was recorded took none, and have none to give back
+    stockReserved: {
+      type: Boolean,
+      required: true,
+      default: false,
+    },
+    // An unpaid order that was cancelled or expired. It can't be paid or
+    // delivered after that
+    closedAt: {
+      type: Date,
+    },
+    closedReason: {
+      type: String,
+      enum: ['cancelled', 'expired'],
+    },
+    // Who cancelled it: the shopper or an admin
+    closedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+    },
+    // A payment arrived after the order was closed, and is to be refunded in
+    // PayPal. paymentResult records it
+    refundDue: {
+      type: Boolean,
+      required: true,
+      default: false,
+    },
   },
   {
     timestamps: true,
@@ -98,6 +126,9 @@ const orderSchema = mongoose.Schema(
 
 // A shopper's orders (My Orders on the profile page)
 orderSchema.index({ user: 1 });
+
+// Unpaid orders by age, for expiring them
+orderSchema.index({ isPaid: 1, createdAt: 1 });
 
 // A PayPal transaction can pay for one order only. Unpaid orders have no
 // transaction id, and aren't in the index.
