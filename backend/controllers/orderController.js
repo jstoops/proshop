@@ -5,6 +5,13 @@ import Product from '../models/productModel.js';
 import { calcPrices } from '../utils/calcPrices.js';
 import toNumber from '../utils/toNumber.js';
 import { verifyPayPalPayment, checkIfNewTransaction } from '../utils/paypal.js';
+import {
+  OPEN_AND_UNPAID,
+  closeOrder,
+  expireUnpaidOrders,
+  expiresAt,
+  releaseStock,
+} from '../utils/unpaidOrders.js';
 
 // Shoppers may only see and pay their own orders; admins can see any order.
 // `order.user` may be an ObjectId or a populated user document.
@@ -35,13 +42,21 @@ async function reserveStock(lines) {
   return { ok: true };
 }
 
-async function releaseStock(lines) {
-  for (const line of lines) {
-    await Product.updateOne(
-      { _id: line.product },
-      { $inc: { countInStock: line.qty } }
-    );
+// Why a closed order can't be paid, delivered or cancelled
+function closedMessage(order) {
+  return order.closedReason === 'expired'
+    ? 'This order has expired'
+    : 'This order was cancelled';
+}
+
+// An order as the order page shows it: an unpaid, open order with when it
+// expires
+function orderView(order) {
+  const view = order.toJSON();
+  if (!order.isPaid && !order.closedAt) {
+    view.expiresAt = expiresAt(order.createdAt);
   }
+  return view;
 }
 
 // @desc    Create new order
@@ -49,6 +64,9 @@ async function releaseStock(lines) {
 // @access  Private
 const addOrderItems = asyncHandler(async (req, res) => {
   const { orderItems, shippingAddress, paymentMethod } = req.body;
+
+  // Orders that have expired give their stock back first
+  await expireUnpaidOrders();
 
   if (!Array.isArray(orderItems) || orderItems.length === 0) {
     res.status(400);
@@ -127,6 +145,8 @@ const addOrderItems = asyncHandler(async (req, res) => {
     taxPrice,
     shippingPrice,
     totalPrice,
+    // Taken below, and given back if the order is cancelled or expires
+    stockReserved: true,
   });
 
   // Check the order is complete (e.g. has a shipping address) before taking
@@ -155,6 +175,7 @@ const addOrderItems = asyncHandler(async (req, res) => {
 // @route   GET /api/orders/myorders
 // @access  Private
 const getMyOrders = asyncHandler(async (req, res) => {
+  await expireUnpaidOrders({ filter: { user: req.user._id } });
   const orders = await Order.find({ user: req.user._id });
   res.json(orders);
 });
@@ -163,6 +184,7 @@ const getMyOrders = asyncHandler(async (req, res) => {
 // @route   GET /api/orders/:id
 // @access  Private
 const getOrderById = asyncHandler(async (req, res) => {
+  await expireUnpaidOrders({ filter: { _id: req.params.id } });
   const order = await Order.findById(req.params.id).populate(
     'user',
     'name email'
@@ -171,7 +193,7 @@ const getOrderById = asyncHandler(async (req, res) => {
   // Answer 404 rather than 403 for other users' orders so their ids can't be
   // probed
   if (order && canAccessOrder(order, req.user)) {
-    res.json(order);
+    res.json(orderView(order));
   } else {
     res.status(404);
     throw new Error('Order not found');
@@ -182,6 +204,7 @@ const getOrderById = asyncHandler(async (req, res) => {
 // @route   PUT /api/orders/:id/pay
 // @access  Private
 const updateOrderToPaid = asyncHandler(async (req, res) => {
+  await expireUnpaidOrders({ filter: { _id: req.params.id } });
   const order = await Order.findById(req.params.id);
 
   // Check the order exists and belongs to this user before contacting PayPal
@@ -193,6 +216,11 @@ const updateOrderToPaid = asyncHandler(async (req, res) => {
   if (order.isPaid) {
     res.status(400);
     throw new Error('Order is already paid');
+  }
+
+  if (order.closedAt) {
+    res.status(400);
+    throw new Error(closedMessage(order));
   }
 
   const transactionId = req.body.id;
@@ -246,26 +274,22 @@ const updateOrderToPaid = asyncHandler(async (req, res) => {
   }
 
   // Two requests can get this far at the same moment, for the same order or
-  // with the same transaction. Mark the order paid in one step that only
-  // matches while it's unpaid; the unique index on paymentResult.id refuses a
-  // transaction that another order took in the meantime.
+  // with the same transaction, or while the order is cancelled or expires.
+  // Mark the order paid in one step that only matches while it's unpaid and
+  // open; the unique index on paymentResult.id refuses a transaction that
+  // another order took in the meantime.
   const text = (value) => (typeof value === 'string' ? value : undefined);
+  const paymentResult = {
+    id: transactionId,
+    status: text(req.body.status),
+    update_time: text(req.body.update_time),
+    email_address: text(req.body.payer?.email_address),
+  };
   let updatedOrder;
   try {
     updatedOrder = await Order.findOneAndUpdate(
-      { _id: order._id, isPaid: false },
-      {
-        $set: {
-          isPaid: true,
-          paidAt: Date.now(),
-          paymentResult: {
-            id: transactionId,
-            status: text(req.body.status),
-            update_time: text(req.body.update_time),
-            email_address: text(req.body.payer?.email_address),
-          },
-        },
-      },
+      { _id: order._id, ...OPEN_AND_UNPAID },
+      { $set: { isPaid: true, paidAt: Date.now(), paymentResult } },
       { returnDocument: 'after' }
     );
   } catch (err) {
@@ -277,8 +301,26 @@ const updateOrderToPaid = asyncHandler(async (req, res) => {
   }
 
   if (!updatedOrder) {
-    res.status(400);
-    throw new Error('Order is already paid');
+    const current = await Order.findById(order._id);
+    if (current?.isPaid) {
+      res.status(400);
+      throw new Error('Order is already paid');
+    }
+
+    // Closed while the payment was being made: PayPal has the money, but the
+    // order's stock may have gone to someone else. Keep the payment's details
+    // on the order, for an admin to refund it in PayPal
+    await Order.updateOne(
+      { _id: order._id, isPaid: false, 'paymentResult.id': null },
+      { $set: { paymentResult, refundDue: true } }
+    );
+    console.error(
+      `Payment ${transactionId} arrived for closed order ${order._id}: refund it in PayPal`
+    );
+    res.status(409);
+    throw new Error(
+      `${closedMessage(current)} before your payment arrived. Your payment will be refunded`
+    );
   }
 
   res.json(updatedOrder);
@@ -288,25 +330,59 @@ const updateOrderToPaid = asyncHandler(async (req, res) => {
 // @route   GET /api/orders/:id/deliver
 // @access  Private/Admin
 const updateOrderToDelivered = asyncHandler(async (req, res) => {
+  // In one step that only matches an open order, so it can't be delivered
+  // while it's cancelled or expires
+  const updatedOrder = await Order.findOneAndUpdate(
+    { _id: req.params.id, closedAt: null },
+    { $set: { isDelivered: true, deliveredAt: Date.now() } },
+    { returnDocument: 'after' }
+  );
+
+  if (updatedOrder) {
+    res.json(updatedOrder);
+    return;
+  }
+
+  const order = await Order.findById(req.params.id);
+  if (order) {
+    res.status(400);
+    throw new Error(closedMessage(order));
+  }
+  res.status(404);
+  throw new Error('Order not found');
+});
+
+// @desc    Cancel an unpaid order, and give its stock back
+// @route   PUT /api/orders/:id/cancel
+// @access  Private: the shopper who placed it, or an admin
+const cancelOrder = asyncHandler(async (req, res) => {
+  await expireUnpaidOrders({ filter: { _id: req.params.id } });
   const order = await Order.findById(req.params.id);
 
-  if (order) {
-    order.isDelivered = true;
-    order.deliveredAt = Date.now();
-
-    const updatedOrder = await order.save();
-
-    res.json(updatedOrder);
-  } else {
+  if (!order || !canAccessOrder(order, req.user)) {
     res.status(404);
     throw new Error('Order not found');
   }
+
+  const cancelled = await closeOrder({ _id: order._id }, 'cancelled', req.user._id);
+  if (cancelled) {
+    res.json(cancelled);
+    return;
+  }
+
+  // Paid or closed in the meantime
+  const current = await Order.findById(order._id);
+  res.status(400);
+  throw new Error(
+    current.isPaid ? "A paid order can't be cancelled" : closedMessage(current)
+  );
 });
 
 // @desc    Get all orders
 // @route   GET /api/orders
 // @access  Private/Admin
 const getOrders = asyncHandler(async (req, res) => {
+  await expireUnpaidOrders();
   const orders = await Order.find({}).populate('user', 'id name');
   res.json(orders);
 });
@@ -317,5 +393,6 @@ export {
   getOrderById,
   updateOrderToPaid,
   updateOrderToDelivered,
+  cancelOrder,
   getOrders,
 };

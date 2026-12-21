@@ -45,6 +45,10 @@ export default defineConfig({
       PAGINATION_LIMIT: '8',
       // Where cleaning up finds the test accounts' images
       IMAGE_STORAGE: 'mongodb',
+      // About 11 years, so that the demo orders never expire here, though
+      // their age would expire them on the hosted site. The tests make their
+      // own orders older than that to see them expire
+      UNPAID_ORDER_HOURS: '100000',
     },
     // Answers once the database is connected
     url: `http://localhost:${port}/api/products/top`,

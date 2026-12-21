@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { FaTimes } from 'react-icons/fa';
 
 import { toast } from 'react-toastify';
+import PaidStatus from '../components/PaidStatus';
 import Message from '../components/Message';
 import Loader from '../components/Loader';
 import { useProfileMutation } from '../slices/usersApiSlice';
@@ -171,11 +172,7 @@ const ProfileScreen = () => {
                   <td>{formatDate(order.createdAt)}</td>
                   <td>{formatPrice(order.totalPrice)}</td>
                   <td>
-                    {order.isPaid ? (
-                      formatDate(order.paidAt)
-                    ) : (
-                      <FaTimes style={{ color: 'red' }} title='Not paid' />
-                    )}
+                    <PaidStatus order={order} />
                   </td>
                   <td>
                     {order.isDelivered ? (

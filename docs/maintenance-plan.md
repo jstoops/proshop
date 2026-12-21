@@ -305,35 +305,29 @@ if the setting is wrong. The code is in `backend/utils/imageStorage.js`.
   before the fix, then run `npm run test:qa`, which now uploads an image too.
 
 ### 2. Cancel and expire unpaid orders
-Stock is taken when an order is placed (#21), and there is no way to cancel an
-order, so an abandoned unpaid order keeps its items out of stock for ever.
+**Done** (see the [release notes](release-notes.md)). The shopper who placed an
+unpaid order, or an admin, can cancel it from its order page, and it expires
+after `UNPAID_ORDER_HOURS` (24 by default). A closed order keeps its record and
+date, gives its stock back once, and can't be paid or delivered. The code is in
+`backend/utils/unpaidOrders.js`.
 
-**Decided by the maintainer:**
-
-- The shopper who placed an unpaid order, or an admin, can cancel it.
-- An order still unpaid after 24 hours expires. The time is a setting, such as
-  `UNPAID_ORDER_HOURS` (24 by default), listed in `.env.example`.
-
-**To get right:**
-
-- **Keep the order and mark it** as cancelled or expired, with the date, and show
-  that on the order page and in both order lists. It can't be paid or delivered
-  after that.
-- **Put the stock back exactly once,** even if a cancel, the expiry and a payment
-  happen at the same moment. Change the order in one step that only matches while
-  it's unpaid and open, as `reserveStock` does for stock.
-- **Orders from before #21 never took any stock,** so don't put any back for them.
-  All 5 unpaid orders in the QA database are from December 2024. Record on each
-  new order that it took stock, and only return stock for those.
-- **Don't take money for a closed order.** PayPal takes the payment in the browser
-  before the server hears about it (`onApprove` in `OrderScreen.jsx`). Check with
-  the server just before that, and decide what happens if a payment still arrives
-  for a closed order.
-- **Don't rely only on a timer,** which stops while the server is asleep or
-  restarting. Also expire old orders when the server starts and when an order is
-  placed or opened.
-- **`npm run test:qa` runs the real server on the QA database,** where it would
-  expire the demo orders too. It must only change its own test data.
+- **Exactly once:** closing and paying each change the order in one step that
+  only matches an unpaid, open order, so only one of them happens. The stock is
+  given back by claiming the order's `stockReserved` flag in one step too, so
+  never twice. Orders from before this recorded no stock, and give none back.
+- **Not only a timer:** orders also expire when the server starts, every hour,
+  and when an order is placed, opened, listed or paid. The hourly sweep also gives
+  back the stock of a closed order that still holds it, if the server stopped in
+  between.
+- **Payments:** the order page checks with the server before PayPal creates the
+  payment and again before it takes the money. A payment that still arrives for a
+  closed order is refused and kept on the order as "Refund due", and logged, for
+  an admin to refund in PayPal (see "A payment fails" in the
+  [runbook](runbook.md)). The order isn't reopened, since its items may have been
+  sold since.
+- **`npm run test:qa`** runs the server with `UNPAID_ORDER_HOURS` at 100000 (about
+  11 years), so the demo orders never expire there. Its expiry test makes its own
+  order older than that.
 
 ### 3. Clean up `docs/implementation-plan.md`
 The maintainer's notes on building the site from scratch: about 960 lines, hard

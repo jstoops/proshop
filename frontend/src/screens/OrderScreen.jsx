@@ -9,6 +9,7 @@ import Loader from '../components/Loader';
 import { addDecimals } from '../utils/cartUtils';
 import { formatDateTime } from '../utils/formatDate';
 import {
+  useCancelOrderMutation,
   useDeliverOrderMutation,
   useGetOrderDetailsQuery,
   useGetPaypalClientIdQuery,
@@ -16,6 +17,7 @@ import {
 } from '../slices/ordersApiSlice';
 import { errorMessage } from '../utils/errorMessage';
 import { formatPrice } from '../utils/formatPrice';
+import { closedLabel, whyNotPayable } from '../utils/orderStatus';
 
 const OrderScreen = () => {
   const { id: orderId } = useParams();
@@ -31,6 +33,8 @@ const OrderScreen = () => {
 
   const [deliverOrder, { isLoading: loadingDeliver }] =
     useDeliverOrderMutation();
+
+  const [cancelOrder, { isLoading: loadingCancel }] = useCancelOrderMutation();
 
   const { userInfo } = useSelector((state) => state.auth);
 
@@ -54,7 +58,7 @@ const OrderScreen = () => {
         });
         paypalDispatch({ type: 'setLoadingStatus', value: 'pending' });
       };
-      if (order && !order.isPaid) {
+      if (order && !whyNotPayable(order)) {
         if (!window.paypal) {
           loadPaypalScript();
         }
@@ -62,7 +66,23 @@ const OrderScreen = () => {
     }
   }, [errorPayPal, loadingPayPal, order, paypal, paypalDispatch]);
 
-  function onApprove(data, actions) {
+  // Asks the server whether the order can still be paid, since it may have
+  // been cancelled or expired since the page loaded. Throws if it can't
+  async function checkStillPayable() {
+    // A failed refetch still has the order as it was, so check for the error
+    const { data: latest, error: checkError } = await refetch();
+    const reason = checkError ? errorMessage(checkError) : whyNotPayable(latest);
+    if (reason) throw new Error(reason);
+  }
+
+  async function onApprove(data, actions) {
+    // Checked again just before PayPal takes the money
+    try {
+      await checkStillPayable();
+    } catch (err) {
+      toast.error(err.message);
+      return;
+    }
     return actions.order.capture().then(async function (details) {
       try {
         await payOrder({ orderId, details }).unwrap();
@@ -86,7 +106,9 @@ const OrderScreen = () => {
     toast.error(err.message);
   }
 
-  function createOrder(data, actions) {
+  async function createOrder(data, actions) {
+    // PayPal shows this as an error (onError) and takes nothing
+    await checkStillPayable();
     return actions.order
       .create({
         purchase_units: [
@@ -105,6 +127,17 @@ const OrderScreen = () => {
         return orderID;
       });
   }
+
+  const cancelHandler = async () => {
+    if (!window.confirm('Cancel this order? Its items go back on sale.')) return;
+    try {
+      await cancelOrder(orderId).unwrap();
+      refetch();
+      toast.success('Order cancelled');
+    } catch (err) {
+      toast.error(errorMessage(err));
+    }
+  };
 
   const deliverHandler = async () => {
     try {
@@ -158,8 +191,23 @@ const OrderScreen = () => {
               </p>
               {order.isPaid ? (
                 <Message variant='success'>Paid on {formatDateTime(order.paidAt)}</Message>
+              ) : order.closedAt ? (
+                <Message variant='warning'>
+                  {closedLabel(order)} on {formatDateTime(order.closedAt)}. It
+                  can no longer be paid, and its items are back on sale.
+                </Message>
               ) : (
-                <Message variant='danger'>Not Paid</Message>
+                <Message variant='danger'>
+                  Not Paid
+                  {order.expiresAt &&
+                    `. Pay by ${formatDateTime(order.expiresAt)}, or the order is cancelled.`}
+                </Message>
+              )}
+              {order.refundDue && (
+                <Message variant='danger'>
+                  A payment arrived after the order was closed, and will be
+                  refunded (PayPal transaction {order.paymentResult?.id}).
+                </Message>
               )}
             </ListGroup.Item>
 
@@ -228,7 +276,7 @@ const OrderScreen = () => {
                   <Col>{formatPrice(order.totalPrice)}</Col>
                 </Row>
               </ListGroup.Item>
-              {!order.isPaid && (
+              {!whyNotPayable(order) && (
                 <ListGroup.Item>
                   {loadingPay && <Loader />}
 
@@ -253,6 +301,21 @@ const OrderScreen = () => {
                       </div>
                     </div>
                   )}
+                </ListGroup.Item>
+              )}
+
+              {!whyNotPayable(order) && (
+                <ListGroup.Item>
+                  {loadingCancel && <Loader />}
+                  <Button
+                    type='button'
+                    variant='outline-danger'
+                    className='btn btn-block'
+                    onClick={cancelHandler}
+                    disabled={loadingCancel}
+                  >
+                    Cancel Order
+                  </Button>
                 </ListGroup.Item>
               )}
 

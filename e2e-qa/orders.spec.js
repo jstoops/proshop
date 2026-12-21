@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import Order from '../backend/models/orderModel.js';
 import Product from '../backend/models/productModel.js';
 import { expect, test } from './fixtures.js';
@@ -217,4 +218,57 @@ test("keeps a shopper's order from other shoppers", async ({ admin, openShop, re
   expect(await status(bob.api, '/api/orders')).toBe(401);
   const payment = await bob.api.put(`/api/orders/${_id}/pay`, { data: { id: 'ANY' } });
   expect(payment.status()).toBe(404);
+});
+
+test('a shopper cancels an unpaid order, and its items go back on sale', async ({
+  admin,
+  openShop,
+}) => {
+  const product = await createProduct(admin, { countInStock: 5 });
+  const { page, api } = await openShop('Ann');
+  const { _id } = await placeOrder(api, product, 2);
+  expect(await stockOf(product)).toBe(3);
+
+  await page.goto(`/order/${_id}`);
+  await expect(page.getByText(/^Not Paid\. Pay by /)).toBeVisible();
+  page.on('dialog', (dialog) => dialog.accept());
+  await page.getByRole('button', { name: 'Cancel Order' }).click();
+
+  await expect(page.getByText('Order cancelled')).toBeVisible();
+  await expect(page.getByText(/^Cancelled on /)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Pay with PayPal' })).toHaveCount(0);
+  expect(await stockOf(product)).toBe(5);
+
+  // Once only, and it can't be paid now
+  expect((await api.put(`/api/orders/${_id}/cancel`)).status()).toBe(400);
+  const payment = await api.put(`/api/orders/${_id}/pay`, { data: { id: 'ANY' } });
+  expect(payment.status()).toBe(400);
+  expect(await stockOf(product)).toBe(5);
+});
+
+// The tests' server lets orders stay unpaid for about 11 years (see
+// playwright.qa.config.js), so that the demo orders never expire. This one is
+// made older than that
+test('an order left unpaid too long expires, and its items go back on sale', async ({
+  admin,
+  openShop,
+}) => {
+  const product = await createProduct(admin, { countInStock: 5 });
+  const { page, api } = await openShop('Bea');
+  const { _id } = await placeOrder(api, product, 2);
+  // Through the collection: the model doesn't let createdAt change
+  await Order.collection.updateOne(
+    { _id: new mongoose.Types.ObjectId(_id) },
+    { $set: { createdAt: new Date('2000-01-01T00:00:00Z') } }
+  );
+
+  await page.goto(`/order/${_id}`);
+
+  await expect(page.getByText(/^Expired on /)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Cancel Order' })).toHaveCount(0);
+  expect(await stockOf(product)).toBe(5);
+  expect(await Order.findById(_id)).toMatchObject({
+    closedReason: 'expired',
+    stockReserved: false,
+  });
 });

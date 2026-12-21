@@ -378,3 +378,159 @@ describe('OrderScreen delivery', () => {
     expect(screen.queryByRole('button', { name: 'Mark As Delivered' })).not.toBeInTheDocument();
   });
 });
+
+describe('OrderScreen cancelling and expiry', () => {
+  const closedAt = '2024-05-03T10:00:00.000Z';
+  const cancelRoute = (state) => ({
+    'PUT /api/orders/order-1/cancel': () => {
+      state.order = { ...state.order, closedAt, closedReason: 'cancelled' };
+      return { body: state.order };
+    },
+  });
+
+  test('says by when an unpaid order must be paid', async () => {
+    const expiresAt = '2024-05-02T10:00:00.000Z';
+    ({ api } = serveOrder(makeOrder({ expiresAt })));
+    renderOrder();
+
+    expect(
+      await screen.findByText(
+        `Not Paid. Pay by ${formatDateTime(expiresAt)}, or the order is cancelled.`
+      )
+    ).toBeInTheDocument();
+  });
+
+  test('lets the shopper cancel an unpaid order, after confirming', async () => {
+    const state = { order: makeOrder() };
+    ({ api } = serveOrder(state.order, {
+      'GET /api/orders/order-1': () => ({ body: state.order }),
+      ...cancelRoute(state),
+    }));
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    renderOrder();
+    await screen.findByTestId('paypal-buttons');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel Order' }));
+
+    expect(
+      await screen.findByText(/^Cancelled on .*It\s+can no longer be paid/)
+    ).toBeInTheDocument();
+    expect(window.confirm).toHaveBeenCalledWith('Cancel this order? Its items go back on sale.');
+    expect(toast.success).toHaveBeenCalledWith('Order cancelled');
+    expect(screen.queryByTestId('paypal-buttons')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cancel Order' })).not.toBeInTheDocument();
+  });
+
+  test('sends nothing when the shopper changes their mind', async () => {
+    ({ api } = serveOrder(makeOrder()));
+    vi.spyOn(window, 'confirm').mockReturnValue(false);
+    renderOrder();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel Order' }));
+
+    expect(api.calls.some((c) => c.path.endsWith('/cancel'))).toBe(false);
+  });
+
+  test("shows why the server didn't cancel it", async () => {
+    ({ api } = serveOrder(makeOrder(), {
+      'PUT /api/orders/order-1/cancel': {
+        status: 400,
+        body: { message: "A paid order can't be cancelled" },
+      },
+    }));
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    renderOrder();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel Order' }));
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith("A paid order can't be cancelled")
+    );
+  });
+
+  test('shows an expired order, with no way to pay or cancel it', async () => {
+    ({ api } = serveOrder(makeOrder({ closedAt, closedReason: 'expired' })));
+    renderOrder();
+
+    expect(
+      await screen.findByText(`Expired on ${formatDateTime(closedAt)}`, { exact: false })
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId('paypal-buttons')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cancel Order' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Not Paid/)).not.toBeInTheDocument();
+  });
+
+  test('hides the cancel button from a paid order', async () => {
+    ({ api } = serveOrder(makeOrder({ isPaid: true, paidAt: '2024-05-01T10:00:00.000Z' })));
+    renderOrder();
+
+    await screen.findByText(/^Paid on/);
+    expect(screen.queryByRole('button', { name: 'Cancel Order' })).not.toBeInTheDocument();
+  });
+
+  test('says when a payment arrived too late and is to be refunded', async () => {
+    ({ api } = serveOrder(
+      makeOrder({
+        closedAt,
+        closedReason: 'cancelled',
+        refundDue: true,
+        paymentResult: { id: 'PAY-LATE' },
+      })
+    ));
+    renderOrder();
+
+    expect(
+      await screen.findByText(/will be\s+refunded \(PayPal transaction PAY-LATE\)/)
+    ).toBeInTheDocument();
+  });
+
+  test('checks with the server before PayPal creates the payment', async () => {
+    const state = { order: makeOrder() };
+    ({ api } = serveOrder(state.order, {
+      'GET /api/orders/order-1': () => ({ body: state.order }),
+    }));
+    renderOrder();
+    await screen.findByTestId('paypal-buttons');
+    // Cancelled in another tab since the page loaded
+    state.order = { ...state.order, closedAt, closedReason: 'cancelled' };
+
+    const actions = paypalActions();
+    await expect(mockPayPal.buttonProps.createOrder({}, actions)).rejects.toThrow(
+      'This order was cancelled'
+    );
+    expect(actions.order.create).not.toHaveBeenCalled();
+  });
+
+  test('checks again before PayPal takes the money', async () => {
+    const state = { order: makeOrder() };
+    ({ api } = serveOrder(state.order, {
+      'GET /api/orders/order-1': () => ({ body: state.order }),
+    }));
+    renderOrder();
+    await screen.findByTestId('paypal-buttons');
+    // Expired while the shopper was in PayPal's window
+    state.order = { ...state.order, closedAt, closedReason: 'expired' };
+
+    const actions = paypalActions();
+    await mockPayPal.buttonProps.onApprove({}, actions);
+
+    expect(actions.order.capture).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledWith('This order has expired');
+    expect(api.calls.some((c) => c.path.endsWith('/pay'))).toBe(false);
+  });
+
+  test('stops if the order cannot be checked', async () => {
+    let fail = false;
+    ({ api } = serveOrder(makeOrder(), {
+      'GET /api/orders/order-1': () =>
+        fail ? { status: 500, body: { message: 'Down' } } : { body: makeOrder() },
+    }));
+    renderOrder();
+    await screen.findByTestId('paypal-buttons');
+    fail = true;
+
+    const actions = paypalActions();
+    await expect(mockPayPal.buttonProps.createOrder({}, actions)).rejects.toThrow('Down');
+    expect(actions.order.create).not.toHaveBeenCalled();
+  });
+});

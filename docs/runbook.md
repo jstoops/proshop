@@ -52,6 +52,7 @@ Set on the Render service (Environment), and in `.env` for development. Listed i
 | `PAYPAL_API_URL` | PayPal's API | `https://api-m.paypal.com` (the sandbox one has `sandbox` in it) |
 | `IMAGE_STORAGE` | where uploaded product images are kept: `mongodb` (the default) or `disk` | see [Where production keeps images](#where-production-keeps-images); the server won't start with any other value |
 | `UPLOADS_DIR` | with `disk`, the folder for the images, such as a Render disk at `/var/data/uploads` | only with `disk`; the folder must exist and be writable, or the server won't start |
+| `UNPAID_ORDER_HOURS` | hours an order may stay unpaid before it expires and its items go back on sale | optional; 24 when unset. From 1 to 100000, or the server won't start |
 | `PAGINATION_LIMIT` | products per page | optional; 8 when unset |
 | `PORT` | set by Render | leave unset |
 | `QA_MONGO_URI` | only for `npm run test:qa` | **never set** |
@@ -255,6 +256,7 @@ The deploy log ends with one of these, and Render shows the deploy as failed:
 | `JWT_SECRET must be at least 32 bytes in production` | it's too short | make a new one; everyone is signed out |
 | `Set PROXY_HOPS to the number of proxies in front of the app` | `PROXY_HOPS` isn't set | `3` on Render |
 | `PROXY_HOPS must be a whole number from 0 to 10` | a typo | fix the value |
+| `UNPAID_ORDER_HOURS must be a number of hours from 1 to 100000` | a typo | fix the value, or remove it for 24 |
 | `IMAGE_STORAGE must be mongodb or disk` | a typo | fix the value, or remove it for `mongodb` |
 | `Set UPLOADS_DIR to the folder for uploaded images` | `IMAGE_STORAGE` is `disk` without `UPLOADS_DIR` | set it to the disk's folder |
 | `UPLOADS_DIR must be a folder the app can write to` | the folder isn't there: on Render, the disk isn't mounted at that path | check the disk's mount path on the service (Disks) matches `UPLOADS_DIR` |
@@ -280,6 +282,8 @@ The deploy log ends with one of these, and Render shows the deploy as failed:
 | `Payment not verified` | PayPal hasn't completed the payment | the shopper pays again |
 | `Incorrect amount paid` or `Payment is for a different order` | the payment doesn't match the order | look up the PayPal transaction before refunding; it may be an attempt to pay with another order's payment |
 | `Transaction has been used before` | the payment already paid an order | as above |
+| `This order was cancelled` or `This order has expired` | the order was closed before they paid; nothing was taken | they order again |
+| `... before your payment arrived. Your payment will be refunded` (log: `Payment ... arrived for closed order ...: refund it in PayPal`) | the order was cancelled or expired while they were paying, so PayPal took the money but the order's items may have been sold | refund the transaction in PayPal (the order page shows its id, and the admin order list says "Refund due"), and log it. The order stays closed |
 
 A refund is made in PayPal; the shop has no refunds.
 
@@ -316,10 +320,12 @@ says.
 
 ### A product shows out of stock with no sales
 
-Placing an order takes the stock, and unpaid orders don't give it back yet (task 2
-in the plan). Look for old unpaid orders of that product in the admin order list.
-Until task 2 is done, an admin corrects the stock by editing the product, and logs
-it.
+Placing an order takes the stock. An unpaid order gives it back when it's
+cancelled or expires (after `UNPAID_ORDER_HOURS`, 24 by default), so look for
+recent unpaid orders of that product in the admin order list; an admin can
+cancel one from its order page. Orders placed before the shop recorded which
+orders took stock give none back: correct the stock by editing the product, and
+log it.
 
 ## Log
 

@@ -100,6 +100,26 @@ describe('OrderListScreen', () => {
     expect(unpaid.getByTitle('Not delivered')).toBeInTheDocument();
   });
 
+  test('shows a cancelled order as cancelled, not unpaid', async () => {
+    api = mockApi({
+      'GET /api/orders': {
+        body: [
+          {
+            ...orders[1],
+            closedAt: '2024-05-04T09:00:00.000Z',
+            closedReason: 'cancelled',
+          },
+        ],
+      },
+    });
+    renderAdmin('/admin/orderlist');
+
+    expect(await screen.findByRole('cell', { name: 'o2' })).toBeInTheDocument();
+    const cancelled = within(row('o2'));
+    expect(cancelled.getByText('Cancelled May 4, 2024')).toBeInTheDocument();
+    expect(cancelled.queryByTitle('Not paid')).not.toBeInTheDocument();
+  });
+
   test('opens an order from its Details button', async () => {
     api = mockApi({ 'GET /api/orders': { body: orders } });
     renderAdmin('/admin/orderlist');
