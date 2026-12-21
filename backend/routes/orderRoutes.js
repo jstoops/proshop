@@ -13,8 +13,9 @@ import { protect, admin } from '../middleware/authMiddleware.js';
 import checkObjectId from '../middleware/checkObjectId.js';
 import { orderLimiter } from '../middleware/orderLimiter.js';
 
-// Every order route needs a signed-in user, and counts towards their limit
-router.use(protect, orderLimiter);
+// Every order route counts towards the address's limit, then needs a
+// signed-in user
+router.use(orderLimiter, protect);
 
 router.route('/').post(addOrderItems).get(admin, getOrders);
 router.route('/mine').get(getMyOrders);

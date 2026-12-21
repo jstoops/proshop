@@ -2182,7 +2182,10 @@ describe('HTTP API', () => {
         assert.equal(stored.refundDue, true);
         assert.equal(stored.paymentResult.id, 'PAY-LATE');
         assert.equal(await stockOf(product), 5);
-        assert.match(logged.mock.calls[0].arguments[0], /PAY-LATE.*refund it in PayPal/);
+        assert.match(
+          logged.mock.calls[0].arguments[0],
+          new RegExp(`closed order ${orderId}: refund it in PayPal`)
+        );
 
         // Recorded, so the same payment can't pay another order either
         assert.equal(await Order.countDocuments({ 'paymentResult.id': 'PAY-LATE' }), 1);

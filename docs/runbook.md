@@ -273,7 +273,7 @@ The deploy log ends with one of these, and Render shows the deploy as failed:
 | `Not authorized, session ended` | they signed out or changed their password elsewhere, or their sessions were ended | sign in again |
 | Everyone is signed out at once | `JWT_SECRET` changed | expected after changing it |
 | `Too many wrong passwords. Please try again in 15 minutes` (profile page) | 10 wrong current passwords | wait 15 minutes |
-| `Too many requests. Please try again in 15 minutes` (orders) | one account made 300 order requests in 15 minutes: placing, viewing, paying, cancelling or listing orders | wait. A shopper or admin shouldn't get near it, so look for a script using that account |
+| `Too many requests. Please try again in 15 minutes` (orders) | one address made 600 order requests in 15 minutes: placing, viewing, paying, cancelling or listing orders | wait. A shopper or admin shouldn't get near it, so look for a script. If many different users see it at once, `PROXY_HOPS` is probably too small |
 
 ### A payment fails
 
