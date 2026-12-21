@@ -61,8 +61,30 @@ describe('API slices', () => {
     if (body == null && typeof call.input !== 'string') {
       body = await call.input.clone().text();
     }
-    return { url, method, body };
+    const headers = new Headers(
+      (call.init && call.init.headers) ||
+        (typeof call.input !== 'string' && call.input.headers) ||
+        {}
+    );
+    return { url, method, body, headers };
   }
+
+  test("sends the session's CSRF token once signed in", async () => {
+    const signedOut = await send(
+      productsApiSlice.endpoints.createProduct.initiate()
+    );
+    expect(signedOut.headers.get('X-CSRF-Token')).toBeNull();
+
+    calls = [];
+    store.dispatch(
+      setCredentials({ name: 'Jane', email: 'jane@example.com', csrfToken: 'tok-1' })
+    );
+    const signedIn = await send(
+      productsApiSlice.endpoints.createProduct.initiate()
+    );
+    expect(signedIn.method).toBe('POST');
+    expect(signedIn.headers.get('X-CSRF-Token')).toBe('tok-1');
+  });
 
   test('logs the shopper out when a request is unauthorized', async () => {
     store.dispatch(setCredentials({ name: 'Jane', email: 'jane@example.com' }));

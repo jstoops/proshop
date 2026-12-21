@@ -11,12 +11,15 @@ and start a new "Unreleased" above it.
 
 ## Unreleased
 
-Merged 2026-12-19 to 2026-12-20 ([#3](https://github.com/jstoops/proshop/pull/3)
-to [#45](https://github.com/jstoops/proshop/pull/45)). Nothing has been released
+Merged 2026-12-19 to 2026-12-21 ([#3](https://github.com/jstoops/proshop/pull/3)
+to [#51](https://github.com/jstoops/proshop/pull/51)). Nothing has been released
 to production yet: there is no production database.
 
 ### Before deploying
 
+- **Anyone signed in is signed out the first time they change something,** and
+  signs in again: their page has no CSRF token yet. Reading pages isn't affected.
+  ([#51](https://github.com/jstoops/proshop/pull/51))
 - **Node.js 24.** `engines` in `package.json` sets `24.x`, so Render installs the
   newest Node.js 24 release on each deploy, and CI uses the same.
   ([#41](https://github.com/jstoops/proshop/pull/41))
@@ -38,6 +41,9 @@ to production yet: there is no production database.
 
 ### Security
 
+- **Changes made with the session cookie need its CSRF token** as well, which
+  only the shop's pages have: a signature of the session, sent in `X-CSRF-Token`.
+  Signing in, registering and signing out don't. ([#51](https://github.com/jstoops/proshop/pull/51))
 - **Orders:** shoppers can no longer view or pay other shoppers' orders.
   ([#5](https://github.com/jstoops/proshop/pull/5))
 - **Uploads:** only admins can upload images. An upload without a file no longer
