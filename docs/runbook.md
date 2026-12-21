@@ -245,6 +245,7 @@ The deploy log ends with one of these, and Render shows the deploy as failed:
 |---|---|---|
 | `Too many failed sign-ins with this email. Please try again in 15 minutes` | 10 wrong passwords for that email in 15 minutes | wait 15 minutes. The counts are kept in memory, so a restart also clears them |
 | `Too many failed sign-ins from your network. Please try again in 15 minutes` | 50 failures from one address in 15 minutes | wait. If many different users see it at once, `PROXY_HOPS` is probably too small, so everyone shares a proxy's address. See "`PROXY_HOPS` must match the proxies" in the handoff |
+| Signed out when saving a change (`Not authorized, please sign in again`) | the change was sent without the session's CSRF token: they signed in before the shop sent one, or another site sent it | sign in again |
 | `Not authorized, session ended` | they signed out or changed their password elsewhere, or their sessions were ended | sign in again |
 | Everyone is signed out at once | `JWT_SECRET` changed | expected after changing it |
 | `Too many wrong passwords. Please try again in 15 minutes` (profile page) | 10 wrong current passwords | wait 15 minutes |

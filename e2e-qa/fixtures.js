@@ -42,6 +42,27 @@ export async function signIn(page, { name, email, password }) {
   await expect(page.getByRole('button', { name })).toBeVisible();
 }
 
+/**
+ * Requests with the page's session, which send its CSRF token as the page
+ * does: the server refuses changes made with the session cookie alone.
+ */
+async function apiOf(page) {
+  const { csrfToken } = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem('userInfo'))
+  );
+  const { request } = page.context();
+  const withToken = (options = {}) => ({
+    ...options,
+    headers: { 'X-CSRF-Token': csrfToken, ...options.headers },
+  });
+  return Object.fromEntries(
+    ['get', 'post', 'put', 'patch', 'delete'].map((method) => [
+      method,
+      (url, options) => request[method](url, withToken(options)),
+    ])
+  );
+}
+
 export const test = base.extend({
   // The tests' own connection, for making test data and checking what the shop
   // stored. Only the shop itself creates collections and indexes
@@ -82,7 +103,7 @@ export const test = base.extend({
       await prepareContext(context, paypal);
       const page = await context.newPage();
       await signIn(page, account);
-      return { account, page, api: context.request };
+      return { account, page, api: await apiOf(page) };
     });
     await Promise.all(contexts.map((context) => context.close()));
   },
