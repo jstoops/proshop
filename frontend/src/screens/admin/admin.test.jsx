@@ -373,6 +373,38 @@ describe('ProductEditScreen', () => {
     expect(screen.getByLabelText('Image')).toHaveValue('/images/airpods.jpg');
   });
 
+  test('refuses an image over 2 MB without sending it', async () => {
+    api = serveProduct();
+    renderAdmin('/admin/product/p1/edit');
+    await screen.findByDisplayValue('Airpods');
+
+    const large = new File(['png'], 'large.png', { type: 'image/png' });
+    Object.defineProperty(large, 'size', { value: 2 * 1024 * 1024 + 1 });
+    chooseFile([large]);
+
+    expect(toast.error).toHaveBeenCalledWith('Images can be at most 2 MB');
+    expect(api.calls.some((c) => c.path === '/api/upload')).toBe(false);
+    expect(screen.getByLabelText('Image')).toHaveValue('/images/airpods.jpg');
+  });
+
+  test('takes an image of exactly 2 MB', async () => {
+    api = serveProduct({
+      'POST /api/upload': {
+        body: { message: 'Image uploaded successfully', image: '/uploads/image-2.png' },
+      },
+    });
+    renderAdmin('/admin/product/p1/edit');
+    await screen.findByDisplayValue('Airpods');
+
+    const largest = new File(['png'], 'largest.png', { type: 'image/png' });
+    Object.defineProperty(largest, 'size', { value: 2 * 1024 * 1024 });
+    chooseFile([largest]);
+
+    await waitFor(() =>
+      expect(screen.getByLabelText('Image')).toHaveValue('/uploads/image-2.png')
+    );
+  });
+
   test('sends nothing when the file picker is cancelled', async () => {
     api = serveProduct();
     renderAdmin('/admin/product/p1/edit');

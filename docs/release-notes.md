@@ -17,6 +17,13 @@ to production yet: there is no production database.
 
 ### Before deploying
 
+- **Choose where uploaded images are kept,** and set `IMAGE_STORAGE`: `mongodb`
+  (the default) or `disk`, with `UPLOADS_DIR` the disk's folder. The server won't
+  start with any other value, or with a folder it can't write to. Images aren't
+  moved when it changes, so choose before production has any. See "Where
+  production keeps images" in the [runbook](runbook.md). Afterwards, upload again
+  the images of products given one before this change.
+  ([#50](https://github.com/jstoops/proshop/pull/50))
 - **Anyone signed in is signed out the first time they change something,** and
   signs in again: their page has no CSRF token yet. Reading pages isn't affected.
   ([#51](https://github.com/jstoops/proshop/pull/51))
@@ -41,6 +48,10 @@ to production yet: there is no production database.
 
 ### Security
 
+- **Uploads must be PNG, JPEG or WebP images by their contents,** not just their
+  name, are at most 2 MB, and are served with the type their contents show. One
+  address may send 30 uploads in 15 minutes.
+  ([#50](https://github.com/jstoops/proshop/pull/50))
 - **Changes made with the session cookie need its CSRF token** as well, which
   only the shop's pages have: a signature of the session, sent in `X-CSRF-Token`.
   Signing in, registering and signing out don't. ([#51](https://github.com/jstoops/proshop/pull/51))
@@ -158,6 +169,11 @@ to production yet: there is no production database.
 
 ### Fixed
 
+- **Uploaded images didn't show in production:** they were saved where they
+  weren't served from, on a Render service with no disk. Now kept in MongoDB, or
+  on a disk, and an image that isn't there answers 404 rather than the shop's
+  page. A cut-off upload gets 400, not 500.
+  ([#50](https://github.com/jstoops/proshop/pull/50))
 - **Pages crashed when the server was unreachable:** checkout, order and two admin
   pages. ([#7](https://github.com/jstoops/proshop/pull/7),
   [#8](https://github.com/jstoops/proshop/pull/8),
@@ -193,6 +209,8 @@ to production yet: there is no production database.
 
 ### Removed
 
+- **The project's `uploads/` folder,** no longer used.
+  ([#50](https://github.com/jstoops/proshop/pull/50))
 - **Unused packages:** `axios`, `web-vitals` and `@types/express`, and the
   `@testing-library/user-event` package.
   ([#20](https://github.com/jstoops/proshop/pull/20),

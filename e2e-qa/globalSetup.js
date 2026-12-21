@@ -4,8 +4,8 @@ import { removeTestData } from './testData.js';
 
 const HOUR = 60 * 60 * 1000;
 
-const count = ({ users, products, orders }) =>
-  `${users} accounts, ${products} products, ${orders} orders`;
+const count = ({ users, products, orders, images }) =>
+  `${users} accounts, ${products} products, ${orders} orders, ${images} images`;
 
 async function withDatabase(mongoUri, work) {
   // Only the shop itself creates collections and indexes
@@ -36,7 +36,7 @@ export default async function globalSetup() {
       console.log(`Cleaned up: removed ${count(removed)}`);
     } catch (err) {
       console.error(
-        `Could not clean up run ${runId}: its accounts, products and orders are still in ${target}. The next run removes them once they are an hour old.`
+        `Could not clean up run ${runId}: its accounts, products, orders and images are still in ${target}. The next run removes them once they are an hour old.`
       );
       throw err;
     }

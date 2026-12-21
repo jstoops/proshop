@@ -14,22 +14,23 @@ fixed ten security problems (#31 to #40), and the plan gained "Regular
 maintenance": keeping the packages up to date, and checking the database's
 indexes.
 
-**Next: finish task 5,** the first security review, recorded in
-[security-review.md](security-review.md). The code, the packages (#41) and the
-secrets are done. What's left is for the maintainer: going through the checklist
-of settings outside the code there, and a decision for each item left open. The
-package upgrades that #41 listed come after the review, each in its own PR. Then go on with tasks 1 to 4, in order. None of them
-is waiting for an answer:
+**Task 5,** the first security review recorded in
+[security-review.md](security-review.md), is on hold: the code, the packages (#41)
+and the secrets are done, and the maintainer will finish the rest (the checklist
+of settings outside the code, and a decision for each item left open) later. The
+package upgrades that #41 listed wait until the review is finished, each in its
+own PR. Meanwhile, go on with tasks 1 to 4, in order. **Next: task 2.** None of
+them is waiting for an answer:
 
-- **Uploaded images (task 1):** decided. QA, demos and development keep them in
-  MongoDB, since the Render service has no disk. Where they're kept is a setting,
-  so that production can use a disk instead.
+- **Uploaded images (task 1):** done, on `claude/cool-turing-20aw12`. QA, demos
+  and development keep them in MongoDB; `IMAGE_STORAGE=disk` keeps them in
+  `UPLOADS_DIR` instead.
 - **Unpaid orders (task 2):** decided. The shopper or an admin can cancel one, and it
   expires after 24 hours, which is a setting.
 
 **Not decided yet:** whether production keeps images on a disk, in an outside service
-or in MongoDB. It doesn't hold up task 1, but the maintainer has to choose before
-the first release to production.
+or in MongoDB. The maintainer has to choose before the first release to production:
+see "Where production keeps images" in the [runbook](runbook.md).
 
 Most tests for tasks 1 and 2 need a database, so in a cloud session they only run in CI.
 
@@ -42,6 +43,7 @@ Most tests for tasks 1 and 2 need a database, so in a cloud session they only ru
   either, the server won't start. Changing `JWT_SECRET` signs everyone out.
 - **After tasks 1 and 2:** run `npm run test:qa` again.
 - **After task 1:** upload the images again for products added before the fix.
+  `npm run test:qa` now uploads an image as well.
 
 Done by the maintainer on 2026-12-20, and logged in the runbook: `PROXY_HOPS` and
 `JWT_SECRET` on the QA site, `npm run test:qa`, the newest Node.js 24 on Render
@@ -315,6 +317,15 @@ Use these rather than formatting inline, so every page reads the same:
   passwords wrong on purpose need an email of their own. All the tests in a file
   share one address (localhost), so keep the wrong passwords in
   `backend/tests/api.test.js` well under 50.
+- **Uploaded images are served at `/uploads/<name>` in every mode,** from MongoDB
+  or `UPLOADS_DIR` (`backend/utils/imageStorage.js`), never from the project
+  folder. The server checks the bytes are a PNG, JPEG or WebP and names the file
+  by what they are, whatever the browser said. Uploads are held in memory, at
+  most 2 MB, and one address may send 30 in 15 minutes. The counts are kept in
+  memory, so keep each upload test file well under 30; the limit itself is
+  tested on an app of its own (`uploadLimiter.test.js`). `upload.test.js` uses
+  `disk` and runs anywhere; `upload.mongodb.test.js` needs MongoDB, so only runs
+  in CI.
 - **Changes made with the session cookie need its CSRF token**
   (`backend/middleware/csrfProtection.js`): any request but GET, HEAD and
   OPTIONS, except signing in, registering and signing out, must send the

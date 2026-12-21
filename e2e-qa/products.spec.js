@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import Image from '../backend/models/imageModel.js';
 import Product from '../backend/models/productModel.js';
 import { expect, test } from './fixtures.js';
 import { createProduct } from './testData.js';
@@ -42,6 +43,47 @@ test('an admin creates, edits and deletes a product', async ({ admin, openShop }
 
   expect((await api.delete(`/api/products/${_id}`)).status()).toBe(200);
   expect(await Product.findById(_id)).toBeNull();
+});
+
+test('an admin uploads a product image, which the shop serves back', async ({
+  admin,
+  openShop,
+}) => {
+  const product = await createProduct(admin);
+  const { page, api } = await openShop(admin);
+  // A real 1x1 png
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+    'base64'
+  );
+
+  await page.goto(`/admin/product/${product._id}/edit`);
+  await page
+    .getByLabel('Choose image file')
+    .setInputFiles({ name: 'pixel.png', mimeType: 'image/png', buffer: png });
+  await expect(page.getByText('Image uploaded successfully')).toBeVisible();
+  const address = await page.getByLabel('Image', { exact: true }).inputValue();
+  expect(address).toMatch(/^\/uploads\/image-[\w-]+\.png$/);
+  await page.getByRole('button', { name: 'Update' }).click();
+  await expect(page.getByText('Product updated')).toBeVisible();
+
+  // Kept in the database, as the uploader's, so cleaning up removes it
+  const name = address.split('/').pop();
+  expect((await Image.findOne({ name })).user.toString()).toBe(admin._id.toString());
+
+  const image = await api.get(address);
+  expect(image.status()).toBe(200);
+  expect(image.headers()['content-type']).toBe('image/png');
+  expect(Buffer.compare(await image.body(), png)).toBe(0);
+
+  // The product page shows it
+  await page.goto(`/product/${product._id}`);
+  const shown = page.getByRole('img', { name: product.name }).first();
+  await expect(shown).toHaveAttribute('src', address);
+  await expect.poll(() => shown.evaluate((img) => img.complete && img.naturalWidth)).toBe(1);
+
+  // An image that isn't there is a 404, not the shop's page
+  expect((await api.get('/uploads/image-0-000000000000.png')).status()).toBe(404);
 });
 
 test('a shopper reviews a product once', async ({ admin, openShop }) => {
