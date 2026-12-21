@@ -1,6 +1,7 @@
 import jwt from 'jsonwebtoken';
 import asyncHandler from '../middleware/asyncHandler.js';
 import generateToken from '../utils/generateToken.js';
+import { csrfTokenFor } from '../utils/csrfToken.js';
 import User from '../models/userModel.js';
 import normalizeEmail from '../utils/normalizeEmail.js';
 import passwordProblem from '../utils/passwordProblem.js';
@@ -20,13 +21,14 @@ const authUser = asyncHandler(async (req, res) => {
       : null;
 
   if (user && (await user.matchPassword(password))) {
-    generateToken(res, user);
+    const csrfToken = generateToken(res, user);
 
     res.json({
       _id: user._id,
       name: user.name,
       email: user.email,
       isAdmin: user.isAdmin,
+      csrfToken,
     });
   } else {
     res.status(401);
@@ -62,13 +64,14 @@ const registerUser = asyncHandler(async (req, res) => {
   });
 
   if (user) {
-    generateToken(res, user);
+    const csrfToken = generateToken(res, user);
 
     res.status(201).json({
       _id: user._id,
       name: user.name,
       email: user.email,
       isAdmin: user.isAdmin,
+      csrfToken,
     });
   } else {
     res.status(400);
@@ -172,15 +175,17 @@ const updateUserProfile = asyncHandler(async (req, res) => {
     }
 
     const updatedUser = await user.save();
-    if (changesPassword) {
-      generateToken(res, updatedUser);
-    }
+    // The page keeps what this returns, token included
+    const csrfToken = changesPassword
+      ? generateToken(res, updatedUser)
+      : csrfTokenFor(req.cookies.jwt);
 
     res.json({
       _id: updatedUser._id,
       name: updatedUser.name,
       email: updatedUser.email,
       isAdmin: updatedUser.isAdmin,
+      csrfToken,
     });
   } else {
     res.status(404);

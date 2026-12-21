@@ -44,15 +44,19 @@ const users = {
   [SHOPPER_ID]: { _id: SHOPPER_ID, name: 'Shopper', isAdmin: false },
 };
 
-function sessionCookie(userId) {
-  return `jwt=${jwt.sign({ userId }, process.env.JWT_SECRET)}`;
+const { csrfTokenFor } = await import('../utils/csrfToken.js');
+
+// The session cookie, and its CSRF token, as the shop's pages would send them
+function session(req, userId) {
+  const token = jwt.sign({ userId }, process.env.JWT_SECRET);
+  return req.set('Cookie', `jwt=${token}`).set('X-CSRF-Token', csrfTokenFor(token));
 }
 
 // Upload is admin-only; every request below signs in as the admin unless the
 // test says otherwise.
 function upload(userId = ADMIN_ID) {
   const req = request(app).post('/api/upload');
-  return userId ? req.set('Cookie', sessionCookie(userId)) : req;
+  return userId ? session(req, userId) : req;
 }
 
 after(() => {

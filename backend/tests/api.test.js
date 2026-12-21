@@ -16,6 +16,7 @@ const { default: User } = await import('../models/userModel.js');
 const { default: Product } = await import('../models/productModel.js');
 const { default: Order } = await import('../models/orderModel.js');
 const { clearDb, startDb, stopDb } = await import('./helpers/db.js');
+const { csrfTokenFor } = await import('../utils/csrfToken.js');
 
 const shippingAddress = {
   address: '1 Main St',
@@ -75,8 +76,20 @@ async function createUser(overrides = {}) {
   });
 }
 
-async function login(email, password = 'password123') {
+// A browser with the shop's pages: it keeps the session cookie, and sends the
+// latest CSRF token the server gave (on signing in, registering or updating the
+// profile) with every request
+function browser() {
   const agent = request.agent(app);
+  return agent.use((req) =>
+    req.on('response', (res) => {
+      if (res.body?.csrfToken) agent.set('X-CSRF-Token', res.body.csrfToken);
+    })
+  );
+}
+
+async function login(email, password = 'password123') {
+  const agent = browser();
   const res = await agent.post('/api/users/auth').send({ email, password });
   assert.equal(res.status, 200);
   return { agent, res };
@@ -132,9 +145,80 @@ describe('HTTP API', () => {
     });
   });
 
+  describe('CSRF protection', () => {
+    const sessionOf = (res) =>
+      /jwt=([^;]+)/.exec(res.headers['set-cookie'][0])[1];
+
+    it("gives the session's token on signing in and registering", async () => {
+      const registered = await request(app).post('/api/users').send({
+        name: 'Sam',
+        email: 'sam@example.com',
+        password: 'password123',
+      });
+      assert.equal(registered.body.csrfToken, csrfTokenFor(sessionOf(registered)));
+
+      const { res } = await login('sam@example.com');
+      assert.equal(res.body.csrfToken, csrfTokenFor(sessionOf(res)));
+    });
+
+    it('refuses a change made with the session cookie alone, and changes nothing', async () => {
+      await createUser();
+      const { res } = await login('jane@example.com');
+      const cookie = `jwt=${sessionOf(res)}`;
+
+      for (const token of [undefined, csrfTokenFor('another-session')]) {
+        const req = request(app).put('/api/users/profile').set('Cookie', cookie);
+        const refused = await (token ? req.set('X-CSRF-Token', token) : req).send({
+          name: 'Mallory',
+        });
+        assert.equal(refused.status, 401);
+        assert.equal(refused.body.message, 'Not authorized, please sign in again');
+      }
+      assert.equal((await User.findOne({ email: 'jane@example.com' })).name, 'Jane Doe');
+
+      const allowed = await request(app)
+        .put('/api/users/profile')
+        .set('Cookie', cookie)
+        .set('X-CSRF-Token', res.body.csrfToken)
+        .send({ name: 'Jane Smith' });
+      assert.equal(allowed.status, 200);
+    });
+
+    it("keeps the profile page's token, and gives a new one with a new password", async () => {
+      await createUser();
+      const { agent, res } = await login('jane@example.com');
+
+      const renamed = await agent.put('/api/users/profile').send({ name: 'Jane Smith' });
+      assert.equal(renamed.body.csrfToken, res.body.csrfToken);
+
+      const changed = await agent.put('/api/users/profile').send({
+        currentPassword: 'password123',
+        password: 'a-new-password-456',
+      });
+      assert.equal(changed.status, 200);
+      assert.equal(changed.body.csrfToken, csrfTokenFor(sessionOf(changed)));
+      assert.notEqual(changed.body.csrfToken, res.body.csrfToken);
+    });
+
+    it('signs in, and out, with an old session cookie and no token', async () => {
+      await createUser();
+      const { res } = await login('jane@example.com');
+      const cookie = `jwt=${sessionOf(res)}`;
+
+      const again = await request(app)
+        .post('/api/users/auth')
+        .set('Cookie', cookie)
+        .send({ email: 'jane@example.com', password: 'password123' });
+      assert.equal(again.status, 200);
+
+      const out = await request(app).post('/api/users/logout').set('Cookie', cookie);
+      assert.equal(out.status, 200);
+    });
+  });
+
   describe('users', () => {
     it('registers a shopper and starts a session', async () => {
-      const agent = request.agent(app);
+      const agent = browser();
       const res = await agent.post('/api/users').send({
         name: 'Jane Doe',
         email: 'jane@example.com',
@@ -818,7 +902,7 @@ describe('HTTP API', () => {
     });
 
     it('never lets a shopper make themselves an admin', async () => {
-      const agent = request.agent(app);
+      const agent = browser();
       const registered = await agent.post('/api/users').send({
         name: 'Mallory',
         email: 'mallory@example.com',

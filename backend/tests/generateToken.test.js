@@ -49,6 +49,19 @@ describe('generateToken', () => {
     assert.equal(res.options.secure, true);
   });
 
+  it("returns the session's CSRF token", async () => {
+    process.env.JWT_SECRET = 'test-secret';
+    const { csrfTokenFor } = await import('../utils/csrfToken.js');
+    const res = {
+      cookie(name, token) {
+        this.token = token;
+      },
+    };
+
+    const csrfToken = generateToken(res, { _id: 'user-1' });
+    assert.equal(csrfToken, csrfTokenFor(res.token));
+  });
+
   it('records session 0 for a user without a sessionVersion', () => {
     process.env.JWT_SECRET = 'test-secret';
     const res = {

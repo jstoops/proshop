@@ -39,11 +39,16 @@ try {
 const { default: app } = await import('../app.js');
 const { default: User } = await import('../models/userModel.js');
 const { default: Image } = await import('../models/imageModel.js');
+const { csrfTokenFor } = await import('../utils/csrfToken.js');
 
+// The admin's session cookie, and its CSRF token, as the shop's pages send them
 let adminCookie;
+let adminCsrfToken;
+const asAdmin = (req) =>
+  req.set('Cookie', adminCookie).set('X-CSRF-Token', adminCsrfToken);
 
 function upload() {
-  return request(app).post('/api/upload').set('Cookie', adminCookie);
+  return asAdmin(request(app).post('/api/upload'));
 }
 
 describe('product images kept in MongoDB', () => {
@@ -57,7 +62,9 @@ describe('product images kept in MongoDB', () => {
       password: randomUUID(),
       isAdmin: true,
     });
-    adminCookie = `jwt=${jwt.sign({ userId: admin._id }, process.env.JWT_SECRET)}`;
+    const session = jwt.sign({ userId: admin._id }, process.env.JWT_SECRET);
+    adminCookie = `jwt=${session}`;
+    adminCsrfToken = csrfTokenFor(session);
   });
 
   after(async () => {
@@ -128,19 +135,12 @@ describe('product images kept in MongoDB', () => {
 
   it('keeps the image when its product is deleted, for the orders that show it', async () => {
     const { body: uploaded } = await upload().attach('image', images.png, 'pixel.png');
-    const { body: product } = await request(app)
-      .post('/api/products')
-      .set('Cookie', adminCookie);
-    await request(app)
-      .put(`/api/products/${product._id}`)
-      .set('Cookie', adminCookie)
+    const { body: product } = await asAdmin(request(app).post('/api/products'));
+    await asAdmin(request(app).put(`/api/products/${product._id}`))
       .send({ image: uploaded.image })
       .expect(200);
 
-    await request(app)
-      .delete(`/api/products/${product._id}`)
-      .set('Cookie', adminCookie)
-      .expect(200);
+    await asAdmin(request(app).delete(`/api/products/${product._id}`)).expect(200);
 
     const image = await request(app).get(uploaded.image);
     assert.equal(image.status, 200);

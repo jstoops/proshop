@@ -8,6 +8,7 @@ import uploadRoutes from './routes/uploadRoutes.js';
 import imageRoutes from './routes/imageRoutes.js';
 import { notFound, errorHandler } from './middleware/errorMiddleware.js';
 import securityHeaders from './middleware/securityHeaders.js';
+import csrfProtection from './middleware/csrfProtection.js';
 import proxyHops from './utils/proxyHops.js';
 import checkJwtSecret from './utils/checkJwtSecret.js';
 import imageStorage from './utils/imageStorage.js';
@@ -27,6 +28,8 @@ app.use(securityHeaders);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
+// Changes made with the session cookie need its CSRF token too
+app.use(csrfProtection);
 
 app.use('/api/products', productRoutes);
 app.use('/api/users', userRoutes);

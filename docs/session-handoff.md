@@ -326,6 +326,15 @@ Use these rather than formatting inline, so every page reads the same:
   tested on an app of its own (`uploadLimiter.test.js`). `upload.test.js` uses
   `disk` and runs anywhere; `upload.mongodb.test.js` needs MongoDB, so only runs
   in CI.
+- **Changes made with the session cookie need its CSRF token**
+  (`backend/middleware/csrfProtection.js`): any request but GET, HEAD and
+  OPTIONS, except signing in, registering and signing out, must send the
+  `X-CSRF-Token` header. The server gives the token with the user on signing
+  in, registering and updating the profile, and the frontend sends it from
+  `userInfo` (`prepareHeaders` in `apiSlice.js`). Without it the answer is 401,
+  which signs the page out. In backend tests, sign in with `login()` or use
+  `browser()` in `api.test.js`, which keep the token; a hand-made cookie needs
+  `csrfTokenFor(token)` too. In `e2e-qa`, `openShop`'s `api` sends it.
 - **`PROXY_HOPS` must match the proxies in front of the app.** It's how Express
   finds the visitor's address, which the sign-in limit counts by, and the
   server refuses to start in production without it. On Render it's 3, checked

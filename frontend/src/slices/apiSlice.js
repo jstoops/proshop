@@ -10,6 +10,15 @@ import { logout } from './authSlice'; // Import the logout action
 
 const baseQuery = fetchBaseQuery({
   baseUrl: BASE_URL,
+  // The session's CSRF token, which the server gives on signing in: it
+  // refuses changes made with the session cookie without it
+  prepareHeaders: (headers, { getState }) => {
+    const csrfToken = getState().auth?.userInfo?.csrfToken;
+    if (csrfToken) {
+      headers.set('X-CSRF-Token', csrfToken);
+    }
+    return headers;
+  },
 });
 
 async function baseQueryWithAuth(args, api, extra) {
