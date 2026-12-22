@@ -396,3 +396,62 @@ that a `.env` copied from it doesn't mark the sign-in cookie for HTTPS only.
 
 **Left for the maintainer:** check that the `.env` on your PC has
 `NODE_ENV=development`, and add it if it doesn't.
+
+### 8. Write the specification
+Add `docs/specification.md`: what the shop is for, what it must do, and how each
+requirement is tested.
+
+- **The problem** the app solves, who has it, and what is out of scope (such as
+  refunds, which are made in PayPal).
+- **Business requirements:** a short, high-level list, such as "shoppers can pay
+  securely online".
+- **Functional requirements** (what the shop does) and **non-functional
+  requirements** (how well: security, performance, reliability, accessibility,
+  browsers, maintainability). Each one traces back to a business requirement.
+- **A unique ID for each,** such as `BR-01`, `FR-01` and `NFR-01`. An ID never changes
+  and is never used again, so that tests, pull requests and other documents can refer
+  to it.
+- **How each is tested,** with a link to the test: an automated test in
+  `backend/tests`, `frontend/src`, `e2e` or `e2e-qa`, a step in the
+  [UAT script](uat-script.md), or a check in the [runbook](runbook.md) or
+  [security review](security-review.md). Link to the file and give the test's name, since
+  line numbers move.
+- **A traceability table** from business requirement to requirements to tests. Check
+  that no requirement is without a business reason, and none without a test.
+
+Write what the shop does now, from the code and the tests. Don't make up targets, such
+as response times or numbers of users: list the ones that need the maintainer to
+decide. A requirement with no test is marked "not tested" and listed as a follow-up,
+not left out. The repository is public, so a security weakness goes to the maintainer
+instead.
+
+**When it's done,** link to it from the README, and say in the handoff that a pull
+request that changes what the shop does also updates the specification.
+
+### 9. Write the architecture document
+Add `docs/architecture.md`, after the specification so that it can refer to its IDs.
+Diagrams are in Mermaid, which GitHub shows from the text in the file.
+
+- **Business architecture:** who uses the shop (shoppers, admins, the maintainer),
+  what they do, and the main processes, such as an order from cart to delivered,
+  cancelled or expired.
+- **Logical architecture:** the parts and how they fit together: the React app and its
+  state, the API's routes, middleware, controllers and models, the data model, and
+  PayPal. Include the sequences for signing in and for paying.
+- **Physical architecture:** what runs where, and how it's connected: the browser,
+  Render, MongoDB Atlas, PayPal, GitHub and CI, for each environment in the
+  [runbook](runbook.md#environments). Name the services, but never their addresses or
+  accounts.
+- **Design decision log:** a table with an ID (`DD-01`), date, decision, why, the other
+  options, what it means for the shop, its status, and a link to the pull request.
+  Start from the decisions already made, such as the session in an HTTP-only cookie,
+  stock taken when the order is placed, late payments refused rather than reopening the
+  order, and Vite in place of Create React App. Where the reason wasn't recorded, say so
+  rather than guess. List the open ones too, such as where production keeps images.
+
+Check that every diagram shows correctly on GitHub, and give each a sentence or two
+that says the same in words. Link to the runbook and the implementation plan rather
+than repeating them.
+
+**When it's done,** link to it from the README, and say in the handoff that a design
+decision is added to the log in the pull request that makes it.

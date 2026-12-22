@@ -19,8 +19,9 @@ indexes.
 and the secrets are done, and the maintainer will finish the rest (the checklist
 of settings outside the code, and a decision for each item left open) later. The
 package upgrades that #41 listed wait until the review is finished, each in its
-own PR. Tasks 1 to 4, 6 and 7 are done. **Next: the rest of task 5,** which waits for
-the maintainer, then those upgrades. Done so far:
+own PR. Tasks 1 to 4, 6 and 7 are done. **Next: task 8,** the
+specification, then task 9, the architecture document. Neither is waiting for an
+answer. Done so far:
 
 - **Uploaded images (task 1):** done (#50). QA, demos and development keep them in
   MongoDB; `IMAGE_STORAGE=disk` keeps them in `UPLOADS_DIR` instead.
