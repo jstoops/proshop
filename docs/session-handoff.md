@@ -19,8 +19,8 @@ indexes.
 and the secrets are done, and the maintainer will finish the rest (the checklist
 of settings outside the code, and a decision for each item left open) later. The
 package upgrades that #41 listed wait until the review is finished, each in its
-own PR. Tasks 1 to 4 are done. **Next: task 6,** a small fix to the order page, which
-isn't waiting for an answer:
+own PR. Tasks 1 to 4 are done. **Next: task 6,** a small fix to the order page, then
+task 7, a setting missing from `.env.example`. Neither is waiting for an answer:
 
 - **Uploaded images (task 1):** done (#50). QA, demos and development keep them in
   MongoDB; `IMAGE_STORAGE=disk` keeps them in `UPLOADS_DIR` instead.

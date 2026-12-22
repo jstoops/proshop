@@ -390,3 +390,11 @@ Found while writing the UAT script. An admin can delete an account that has orde
 The order list still shows them, but opening one fails with an error page, since
 `OrderScreen.jsx` expects the order to have a user. Show the order without the name
 and email instead, with a test.
+
+### 7. Add `NODE_ENV` to `.env.example`
+`.env.example` doesn't list `NODE_ENV`, so a `.env` copied from it leaves it unset.
+The sign-in cookie is then marked for HTTPS only, which can stop sign-in working over
+plain HTTP in some browsers and tools. Add `NODE_ENV=development`, with a comment that
+a hosted site uses `production`. Then step 6 of the
+[implementation plan](implementation-plan.md#6-settings-environment-variables) no
+longer needs to say to add it.
