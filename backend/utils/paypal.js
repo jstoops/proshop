@@ -66,7 +66,7 @@ export async function checkIfNewTransaction(orderModel, paypalTransactionId) {
 
 // Asks PayPal for one of its orders
 function fetchPayPalOrder(id, accessToken) {
-  return fetch(`${PAYPAL_API_URL}/v2/checkout/orders/${id}`, {
+  return fetch(`${PAYPAL_API_URL}/v2/checkout/orders/${encodeURIComponent(id)}`, {
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${accessToken}`,

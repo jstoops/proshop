@@ -2714,6 +2714,18 @@ describe('HTTP API', () => {
         assert.equal(fetchMock.mock.callCount(), 0);
       });
 
+      it("refuses a transaction id that can't be one of PayPal's, without calling PayPal", async (t) => {
+        const { agent, orderId } = await unpaidOrder();
+        const fetchMock = mockPayPal(t, { orderId });
+
+        for (const id of ['../../../v1/x', 'PAY-1?x=1', 'PAY 1', 'A'.repeat(65)]) {
+          const res = await agent.put(`/api/orders/${orderId}/pay`).send(paypalBody(id));
+          assert.equal(res.status, 400);
+          assert.equal(res.body.message, 'Invalid PayPal transaction id');
+        }
+        assert.equal(fetchMock.mock.callCount(), 0);
+      });
+
       it('reports a database failure instead of calling the transaction used', async (t) => {
         const { agent, orderId } = await unpaidOrder();
         mockPayPal(t, { orderId });

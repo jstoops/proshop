@@ -284,6 +284,11 @@ const updateOrderToPaid = asyncHandler(async (req, res) => {
     res.status(400);
     throw new Error('Missing PayPal transaction id');
   }
+  // It becomes part of the address the server asks at PayPal
+  if (!isPayPalOrderId(transactionId)) {
+    res.status(400);
+    throw new Error('Invalid PayPal transaction id');
+  }
 
   // NOTE: here we need to verify the payment was made to PayPal before marking
   // the order as paid
