@@ -412,8 +412,8 @@ problem and the business requirements are right. They were worked out from the c
 physical architecture, with nine Mermaid diagrams, and a log of 27 design decisions. A pull
 request that makes a design decision adds it to the log.
 
-**Left for the maintainer:** add the reasons marked "Not recorded" in the log, if you
-remember them, such as why MongoDB and PayPal were chosen.
+The maintainer gave the reasons for the stack and for PayPal on 2026-12-22. The log still
+says "Not recorded" where nobody wrote a reason down.
 
 ### 10. Close the gaps found by the specification
 Each in its own pull request, with a test. The details are under
