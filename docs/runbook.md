@@ -76,17 +76,19 @@ Do every step for each production database, on the commit being released.
 1. The PR checks pass on the commit.
 2. `npm run test:qa` passes on the same commit (see
    [Run the real-database tests](#run-the-real-database-tests)).
-3. The security review has been done for the release (see "Security review before
+3. A person has done the [UAT script](uat-script.md) on the hosted QA site, running
+   the same commit, and it's approved (see [Run the UAT script](#run-the-uat-script)).
+4. The security review has been done for the release (see "Security review before
    any release to production" in the plan), and nothing critical or high is open.
-4. Read "Before deploying" in the [release notes](release-notes.md) for everything
+5. Read "Before deploying" in the [release notes](release-notes.md) for everything
    since the last release, and do what it says: new settings, migrations, indexes.
-5. If the release changes the database schema or existing data, its migration has
+6. If the release changes the database schema or existing data, its migration has
    had a dry run against **each** production database, then been run there for
    real (see [Run a data migration](#run-a-data-migration)). A clean result on one
    database says nothing about the others.
-6. If the release adds a unique index, each database has been checked for
+7. If the release adds a unique index, each database has been checked for
    duplicates (see [Add a unique index](#add-a-unique-index)).
-7. Before the first release: it's decided where production keeps uploaded images,
+8. Before the first release: it's decided where production keeps uploaded images,
    and its `IMAGE_STORAGE` is set (see
    [Where production keeps images](#where-production-keeps-images)).
 
@@ -147,6 +149,23 @@ They create their own accounts, products and orders, and remove them at the end.
 **Never** point `QA_MONGO_URI` at a production database. A run that was killed
 leaves its data behind; the next run removes it once it's an hour old. More in
 "Testing against a real database" in the plan.
+
+### Run the UAT script
+
+**When:** before each release to production, on the commit being released, after the
+real-database tests pass.
+
+A tester follows the [UAT script](uat-script.md) on the hosted QA site. For them:
+
+1. Deploy the commit being released to the QA site, and tell the tester which it is.
+2. Give them, privately, an admin account for QA, a PayPal sandbox buyer account
+   (PayPal's developer dashboard: Testing Tools, Sandbox Accounts) and a sandbox test
+   card (Testing Tools, Credit Card Generator).
+3. When they reach step 25, redeploy the same commit (Render: Manual Deploy).
+4. Decide the result with them, and **log** it, with the commit.
+
+It checks uploaded images the way QA keeps them. If production keeps them elsewhere
+(`IMAGE_STORAGE`), check one there too after the first release and its next deploy.
 
 ### Run a data migration
 
