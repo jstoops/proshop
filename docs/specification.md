@@ -239,6 +239,7 @@ decision to accept it.
 | Requirement | Gap |
 |---|---|
 | FR-53 | The page only offers "Mark As Delivered" for a paid order, but the server doesn't check: it lets an admin mark an unpaid one delivered, and a test does so. Decided 2026-12-22: the server refuses it until the order is paid, unless the admin overrides that with a written justification. Planned as task 10 in the [maintenance plan](maintenance-plan.md) |
+| FR-31 | If the page closes after PayPal takes the money and before it tells the server, the order stays unpaid and later expires, though the shopper has paid. Nobody is told. Found while drawing [how paying works](architecture.md#paying) |
 | NFR-25 | Backups haven't been checked or restored. They are on the checklist in the [security review](security-review.md#4-settings-outside-the-code) |
 | NFR-33 | The bin button and the quantity list in the cart have no label, so a screen reader can't say what they are. No test covers accessibility as a whole, such as contrast and using only the keyboard |
 | NFR-41 | Nothing measures speed. The search reads every product, and the admin's order and user lists load every record (accepted for now, see [the index check](maintenance-plan.md#check-the-databases-indexes)) |

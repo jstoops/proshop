@@ -19,9 +19,9 @@ indexes.
 and the secrets are done, and the maintainer will finish the rest (the checklist
 of settings outside the code, and a decision for each item left open) later. The
 package upgrades that #41 listed wait until the review is finished, each in its
-own PR. Tasks 1 to 4 and 6 to 8 are done. **Next: task 9,** the architecture
-document, then the cart labels and the delivery rule in task 10. Only the part about
-returned orders is waiting for an answer. Done so far:
+own PR. Tasks 1 to 4 and 6 to 9 are done. **Next: task 10,** the gaps found by the
+specification: the lost payments first, then the delivery rule and the cart labels. Only
+the part about returned orders is waiting for an answer. Done so far:
 
 - **Uploaded images (task 1):** done (#50). QA, demos and development keep them in
   MongoDB; `IMAGE_STORAGE=disk` keeps them in `UPLOADS_DIR` instead.
@@ -33,6 +33,7 @@ returned orders is waiting for an answer. Done so far:
 - **The UAT script (task 4):** done, in [uat-script.md](uat-script.md). Update it when
   a change to the shop alters a step or its wording.
 - **The specification (task 8):** done, in [specification.md](specification.md).
+- **The architecture document (task 9):** done, in [architecture.md](architecture.md).
 
 **Not decided yet:** whether production keeps images on a disk, in an outside service
 or in MongoDB. The maintainer has to choose before the first release to production:
@@ -89,6 +90,9 @@ data:import` now gives them new random passwords, which it prints once.
 - **Specification:** a PR that changes what the shop does also updates
   [specification.md](specification.md). Requirement IDs never change and are never used
   again. Renaming a test it names means changing the name there too.
+- **Design decisions:** a PR that makes one adds it to the log in
+  [architecture.md](architecture.md#design-decision-log), and changes its diagrams if the
+  parts, data or flows change. Check that a changed diagram still shows on GitHub.
 - **Release notes:** each PR that changes more than documentation adds its
   entries under "Unreleased" in [release-notes.md](release-notes.md). The PR
   number is only known once it's open, so add them in a commit after opening it.
