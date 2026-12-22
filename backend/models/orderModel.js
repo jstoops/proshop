@@ -54,6 +54,21 @@ const orderSchema = mongoose.Schema(
       update_time: { type: String },
       email_address: { type: String },
     },
+    // The PayPal orders the order page created for this order, one for each
+    // time the shopper pressed PayPal's button. Saved before PayPal can take
+    // any money, so that the server can look for a payment itself
+    paypalOrderIds: {
+      type: [String],
+      default: undefined,
+    },
+    // Whether one of them may have been paid without the server knowing. Set
+    // when a payment is started; cleared once the order is paid, or once
+    // they've been checked after it closed
+    checkPayments: {
+      type: Boolean,
+      required: true,
+      default: false,
+    },
     itemsPrice: {
       type: Number,
       required: true,

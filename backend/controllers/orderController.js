@@ -4,14 +4,26 @@ import Order from '../models/orderModel.js';
 import Product from '../models/productModel.js';
 import { calcPrices } from '../utils/calcPrices.js';
 import toNumber from '../utils/toNumber.js';
-import { verifyPayPalPayment, checkIfNewTransaction } from '../utils/paypal.js';
 import {
   OPEN_AND_UNPAID,
+  paymentMismatch,
+  recordPayment,
+} from '../utils/orderPayments.js';
+import {
+  verifyPayPalPayment,
+  checkIfNewTransaction,
+  isPayPalOrderId,
+} from '../utils/paypal.js';
+import {
   closeOrder,
   expireUnpaidOrders,
   expiresAt,
   releaseStock,
+  settleOrder,
 } from '../utils/unpaidOrders.js';
+
+// Each PayPal order is looked up when the order is opened or closed
+const MAX_PAYMENT_ATTEMPTS = 20;
 
 // Shoppers may only see and pay their own orders; admins can see any order.
 // `order.user` may be an ObjectId or a populated user document.
@@ -184,20 +196,58 @@ const getMyOrders = asyncHandler(async (req, res) => {
 // @route   GET /api/orders/:id
 // @access  Private
 const getOrderById = asyncHandler(async (req, res) => {
-  await expireUnpaidOrders({ filter: { _id: req.params.id } });
-  const order = await Order.findById(req.params.id).populate(
-    'user',
-    'name email'
-  );
+  const order = await Order.findById(req.params.id);
 
   // Answer 404 rather than 403 for other users' orders so their ids can't be
   // probed
-  if (order && canAccessOrder(order, req.user)) {
-    res.json(orderView(order));
-  } else {
+  if (!order || !canAccessOrder(order, req.user)) {
     res.status(404);
     throw new Error('Order not found');
   }
+
+  await settleOrder(order._id);
+  res.json(
+    orderView(await Order.findById(order._id).populate('user', 'name email'))
+  );
+});
+
+// @desc    Save the PayPal order created for an order, before it's paid
+// @route   PUT /api/orders/:id/paypal-order
+// @access  Private
+const addPayPalOrder = asyncHandler(async (req, res) => {
+  const order = await Order.findById(req.params.id);
+  if (!order || !canAccessOrder(order, req.user)) {
+    res.status(404);
+    throw new Error('Order not found');
+  }
+
+  const paypalOrderId = req.body.id;
+  if (!isPayPalOrderId(paypalOrderId)) {
+    res.status(400);
+    throw new Error('Invalid PayPal order id');
+  }
+
+  const saved = await Order.findOneAndUpdate(
+    {
+      _id: order._id,
+      ...OPEN_AND_UNPAID,
+      [`paypalOrderIds.${MAX_PAYMENT_ATTEMPTS - 1}`]: { $exists: false },
+    },
+    {
+      $addToSet: { paypalOrderIds: paypalOrderId },
+      $set: { checkPayments: true },
+    }
+  );
+  if (!saved) {
+    const current = await Order.findById(order._id);
+    res.status(400);
+    if (current.isPaid) throw new Error('Order is already paid');
+    if (current.closedAt) throw new Error(closedMessage(current));
+    throw new Error(
+      'Too many attempts to pay for this order. Cancel it and place a new one'
+    );
+  }
+  res.json({ message: 'PayPal order saved' });
 });
 
 // @desc    Update order to paid
@@ -213,7 +263,14 @@ const updateOrderToPaid = asyncHandler(async (req, res) => {
     throw new Error('Order not found');
   }
 
+  const transactionId = req.body.id;
+
   if (order.isPaid) {
+    // The server may have found this payment before the page told it
+    if (transactionId && transactionId === order.paymentResult?.id) {
+      res.json(order);
+      return;
+    }
     res.status(400);
     throw new Error('Order is already paid');
   }
@@ -223,7 +280,6 @@ const updateOrderToPaid = asyncHandler(async (req, res) => {
     throw new Error(closedMessage(order));
   }
 
-  const transactionId = req.body.id;
   if (typeof transactionId !== 'string' || transactionId === '') {
     res.status(400);
     throw new Error('Missing PayPal transaction id');
@@ -239,45 +295,29 @@ const updateOrderToPaid = asyncHandler(async (req, res) => {
     res.status(502);
     throw new Error('Could not verify payment with PayPal');
   }
-  const { verified, value, currency, orderId } = payment;
 
-  if (!verified) {
+  if (!payment.verified) {
     res.status(400);
     throw new Error('Payment not verified');
   }
 
-  // check if this transaction has been used before
+  // check if this transaction has been used before, other than for this order:
+  // the server may have found the payment itself in the meantime
   const isNewTransaction = await checkIfNewTransaction(Order, transactionId);
-  if (!isNewTransaction) {
+  if (
+    !isNewTransaction &&
+    !(await Order.exists({ _id: order._id, 'paymentResult.id': transactionId }))
+  ) {
     res.status(400);
     throw new Error('Transaction has been used before');
   }
 
-  // The order page names the order in the PayPal order it creates. Without
-  // this, any of the shop's payments for the same total that no order has
-  // recorded yet could pay for this one
-  if (orderId !== order._id.toString()) {
+  const mismatch = paymentMismatch(order, payment);
+  if (mismatch) {
     res.status(400);
-    throw new Error('Payment is for a different order');
+    throw new Error(mismatch);
   }
 
-  // check the correct amount was paid, in the store's currency. The PayPal
-  // order is created in the browser, so "56.00" could be in any currency.
-  // PayPal returns a 2-decimal string ("10.00"); Mongoose stores a number
-  // whose default string form ("10") would never match that value.
-  const paidCorrectAmount =
-    currency === 'USD' &&
-    Number(order.totalPrice).toFixed(2) === Number(value).toFixed(2);
-  if (!paidCorrectAmount) {
-    res.status(400);
-    throw new Error('Incorrect amount paid');
-  }
-
-  // Two requests can get this far at the same moment, for the same order or
-  // with the same transaction, or while the order is cancelled or expires.
-  // Mark the order paid in one step that only matches while it's unpaid and
-  // open; the unique index on paymentResult.id refuses a transaction that
-  // another order took in the meantime.
   const text = (value) => (typeof value === 'string' ? value : undefined);
   const paymentResult = {
     id: transactionId,
@@ -285,13 +325,12 @@ const updateOrderToPaid = asyncHandler(async (req, res) => {
     update_time: text(req.body.update_time),
     email_address: text(req.body.payer?.email_address),
   };
-  let updatedOrder;
+
+  // Two requests can get this far at the same moment, for the same order or
+  // with the same transaction, or while the order is cancelled or expires
+  let recorded;
   try {
-    updatedOrder = await Order.findOneAndUpdate(
-      { _id: order._id, ...OPEN_AND_UNPAID },
-      { $set: { isPaid: true, paidAt: Date.now(), paymentResult } },
-      { returnDocument: 'after' }
-    );
+    recorded = await recordPayment(order._id, paymentResult);
   } catch (err) {
     if (err.code === 11000) {
       res.status(400);
@@ -300,30 +339,18 @@ const updateOrderToPaid = asyncHandler(async (req, res) => {
     throw err;
   }
 
-  if (!updatedOrder) {
-    const current = await Order.findById(order._id);
-    if (current?.isPaid) {
-      res.status(400);
-      throw new Error('Order is already paid');
-    }
-
-    // Closed while the payment was being made: PayPal has the money, but the
-    // order's stock may have gone to someone else. Keep the payment's details
-    // on the order, for an admin to refund it in PayPal
-    await Order.updateOne(
-      { _id: order._id, isPaid: false, 'paymentResult.id': null },
-      { $set: { paymentResult, refundDue: true } }
-    );
-    console.error(
-      `A payment arrived for closed order ${order._id}: refund it in PayPal`
-    );
+  if (recorded.outcome === 'already paid') {
+    res.status(400);
+    throw new Error('Order is already paid');
+  }
+  if (recorded.outcome === 'closed') {
     res.status(409);
     throw new Error(
-      `${closedMessage(current)} before your payment arrived. Your payment will be refunded`
+      `${closedMessage(recorded.order)} before your payment arrived. Your payment will be refunded`
     );
   }
 
-  res.json(updatedOrder);
+  res.json(recorded.order);
 });
 
 // @desc    Update order to delivered
@@ -356,13 +383,15 @@ const updateOrderToDelivered = asyncHandler(async (req, res) => {
 // @route   PUT /api/orders/:id/cancel
 // @access  Private: the shopper who placed it, or an admin
 const cancelOrder = asyncHandler(async (req, res) => {
-  await expireUnpaidOrders({ filter: { _id: req.params.id } });
   const order = await Order.findById(req.params.id);
 
   if (!order || !canAccessOrder(order, req.user)) {
     res.status(404);
     throw new Error('Order not found');
   }
+
+  // It may have been paid without the server knowing
+  await settleOrder(order._id);
 
   const cancelled = await closeOrder({ _id: order._id }, 'cancelled', req.user._id);
   if (cancelled) {
@@ -391,6 +420,7 @@ export {
   addOrderItems,
   getMyOrders,
   getOrderById,
+  addPayPalOrder,
   updateOrderToPaid,
   updateOrderToDelivered,
   cancelOrder,
