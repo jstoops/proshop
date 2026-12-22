@@ -52,6 +52,8 @@ to production yet: there is no production database.
 
 ### Security
 
+- **PayPal transaction ids are checked** before the server asks PayPal about them.
+  Found by CodeQL. ([#60](https://github.com/jstoops/proshop/pull/60))
 - **Order requests are rate-limited:** one address can make 600 in 15 minutes,
   since each reads the database and closes expired orders. Found by CodeQL on
   [#52](https://github.com/jstoops/proshop/pull/52).
