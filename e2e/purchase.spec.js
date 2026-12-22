@@ -148,3 +148,49 @@ test('a new shopper registers, checks out and pays with PayPal', async ({ page }
   await expect(paid.locator('svg title')).toHaveCount(0);
   await expect(delivered.locator('svg title')).toHaveText('Not delivered');
 });
+
+test('a payment still counts when the shop never hears of it from the page', async ({ page }) => {
+  // Register and place an order through the API, then sign the page in
+  const api = page.request;
+  const registered = await api.post('/api/users', {
+    data: {
+      name: 'Pat Payer',
+      email: `payer-${Date.now()}@example.com`,
+      password: 's3cret-pass',
+    },
+  });
+  expect(registered.status()).toBe(201);
+  const userInfo = await registered.json();
+  const { products } = await (await api.get('/api/products')).json();
+  const product = products.find((p) => p.countInStock > 0);
+  const placed = await api.post('/api/orders', {
+    headers: { 'X-CSRF-Token': userInfo.csrfToken },
+    data: {
+      orderItems: [{ _id: product._id, qty: 1 }],
+      shippingAddress: {
+        address: '1 Main St',
+        city: 'Boston',
+        postalCode: '02101',
+        country: 'USA',
+      },
+      paymentMethod: 'PayPal',
+    },
+  });
+  expect(placed.status()).toBe(201);
+  const { _id: orderId } = await placed.json();
+  await page.addInitScript(
+    (info) => localStorage.setItem('userInfo', info),
+    JSON.stringify(userInfo)
+  );
+
+  // PayPal takes the money, but the page's message to the shop is lost
+  await page.route(`**/api/orders/${orderId}/pay`, (route) => route.abort());
+  await page.goto(`/order/${orderId}`);
+  await page.getByRole('button', { name: 'Pay with PayPal' }).click();
+  await expect(page.getByText(/^PayPal took your payment/)).toBeVisible();
+  await expect(page.getByText('Not Paid')).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByText(/^Paid on /)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Pay with PayPal' })).toHaveCount(0);
+});
