@@ -12,7 +12,7 @@ and start a new "Unreleased" above it.
 ## Unreleased
 
 Merged 2026-12-19 to 2026-12-22 ([#3](https://github.com/jstoops/proshop/pull/3)
-to [#57](https://github.com/jstoops/proshop/pull/57)). Nothing has been released
+to [#60](https://github.com/jstoops/proshop/pull/60)). Nothing has been released
 to production yet: there is no production database.
 
 ### Before deploying
@@ -186,6 +186,11 @@ to production yet: there is no production database.
 
 ### Fixed
 
+- **A payment counts even if the order page closes before it tells the shop.** The
+  order used to stay unpaid and expire, though the shopper had paid. The server now
+  asks PayPal about it when the order is opened, before it's cancelled or expires, and
+  every hour. This covers payments started after it's deployed.
+  ([#60](https://github.com/jstoops/proshop/pull/60))
 - **Orders of a deleted account couldn't be opened:** the order page crashed. It now
   says that the account was deleted, and shows the rest of the order.
   ([#56](https://github.com/jstoops/proshop/pull/56))
