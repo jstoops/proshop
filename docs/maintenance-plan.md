@@ -429,6 +429,20 @@ Each in its own pull request, with a test. The details are under
   - "Refund due" only if it was paid. The page's words for it are about late payments
     today, so they need to fit a return too.
   - The order keeps when it was returned and by whom, and shows it in both order lists.
+
+  To watch for in the code:
+  - `returnStock` in `unpaidOrders.js`, and the hourly check for stock still held, only match
+    closed orders (`closedAt`). A returned order isn't closed, so they need to match it too.
+  - `PaidStatus.jsx` shows a paid order's date before it looks at `refundDue`, so a returned,
+    paid order wouldn't say "Refund due".
+  - An order delivered unpaid and then returned must no longer be payable: it still matches
+    `OPEN_AND_UNPAID`, and PayPal's button shows. A payment that arrives anyway is due for a
+    refund.
+  - Record it in one step that only matches a delivered order that isn't returned yet, as
+    paying and closing do.
+  - Orders from before #52 have no `stockReserved`, and give no stock back.
+  - Update FR-56 and its gap, DD-29, the order diagram, the runbook, and the UAT script if its
+    steps change.
 - **NFR-33:** label the bin button and the quantity list in the cart, for screen readers.
   Then add an automated accessibility check, once the maintainer has chosen a standard.
 - **Lost payments: done** (2026-12-22, FR-35). The server now finds a payment by itself when
