@@ -132,7 +132,7 @@ describe('API slices', () => {
     ['getPaypalClientId', orderApiSlice.endpoints.getPaypalClientId, undefined, '/api/config/paypal', 'GET'],
     ['getMyOrders', orderApiSlice.endpoints.getMyOrders, undefined, '/api/orders/mine', 'GET'],
     ['getOrders', orderApiSlice.endpoints.getOrders, undefined, '/api/orders', 'GET'],
-    ['deliverOrder', orderApiSlice.endpoints.deliverOrder, 'order-1', '/api/orders/order-1/deliver', 'PUT'],
+    ['deliverOrder', orderApiSlice.endpoints.deliverOrder, { orderId: 'order-1' }, '/api/orders/order-1/deliver', 'PUT'],
   ])('%s hits the right endpoint', async (_name, endpoint, arg, expectedUrl, method) => {
     const result = await send(endpoint.initiate(arg));
 
