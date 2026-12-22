@@ -408,32 +408,12 @@ the shop does also updates it.
 problem and the business requirements are right. They were worked out from the code.
 
 ### 9. Write the architecture document
-Add `docs/architecture.md`, after the specification so that it can refer to its IDs.
-Diagrams are in Mermaid, which GitHub shows from the text in the file.
+**Done** (2026-12-22). [architecture.md](architecture.md) has the business, logical and
+physical architecture, with nine Mermaid diagrams, and a log of 27 design decisions. A pull
+request that makes a design decision adds it to the log.
 
-- **Business architecture:** who uses the shop (shoppers, admins, the maintainer),
-  what they do, and the main processes, such as an order from cart to delivered,
-  cancelled or expired.
-- **Logical architecture:** the parts and how they fit together: the React app and its
-  state, the API's routes, middleware, controllers and models, the data model, and
-  PayPal. Include the sequences for signing in and for paying.
-- **Physical architecture:** what runs where, and how it's connected: the browser,
-  Render, MongoDB Atlas, PayPal, GitHub and CI, for each environment in the
-  [runbook](runbook.md#environments). Name the services, but never their addresses or
-  accounts.
-- **Design decision log:** a table with an ID (`DD-01`), date, decision, why, the other
-  options, what it means for the shop, its status, and a link to the pull request.
-  Start from the decisions already made, such as the session in an HTTP-only cookie,
-  stock taken when the order is placed, late payments refused rather than reopening the
-  order, and Vite in place of Create React App. Where the reason wasn't recorded, say so
-  rather than guess. List the open ones too, such as where production keeps images.
-
-Check that every diagram shows correctly on GitHub, and give each a sentence or two
-that says the same in words. Link to the runbook and the implementation plan rather
-than repeating them.
-
-**When it's done,** link to it from the README, and say in the handoff that a design
-decision is added to the log in the pull request that makes it.
+The maintainer gave the reasons for the stack and for PayPal on 2026-12-22. The log still
+says "Not recorded" where nobody wrote a reason down.
 
 ### 10. Close the gaps found by the specification
 Each in its own pull request, with a test. The details are under
@@ -451,6 +431,11 @@ Each in its own pull request, with a test. The details are under
   - Update the specification, and the UAT script if its steps change.
 - **NFR-33:** label the bin button and the quantity list in the cart, for screen readers.
   Then add an automated accessibility check, once the maintainer has chosen a standard.
+- **FR-31:** a payment is lost from sight if the order page closes after PayPal takes the
+  money and before it tells the server. Let the server find out by itself: for example,
+  remember the PayPal payment when it's created and check it before the order expires, or
+  have PayPal notify the shop (a webhook). Do this before the first release, since it's a
+  shopper's money.
 - **NFR-25 and NFR-41,** backups and speed, wait for the maintainer's targets.
 
 ## Decisions for the maintainer

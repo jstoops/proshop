@@ -53,6 +53,8 @@ More documentation:
 
 - [Specification](docs/specification.md): the problem the shop solves, what it must do,
   and how each requirement is tested
+- [Architecture](docs/architecture.md): how the shop fits together, where it runs, and
+  the design decisions behind it
 - [Release notes](docs/release-notes.md): what changed, and what to do before
   deploying it
 - [Runbook](docs/runbook.md): releasing to production, the settings, tasks run
