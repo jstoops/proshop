@@ -6,70 +6,53 @@ What changed is in [release-notes.md](release-notes.md). Releasing to production
 tasks run against a database and common problems are in [runbook.md](runbook.md):
 add a line to its log for anything done by hand to a hosted site or a database.
 
-## Where things stand (2026-12-22)
+## Where things stand (end of 2026-12-22)
 
-All finished work is merged, and all tests pass in CI. There is no production
-database yet. Since the last handoff, the review of the code for task 5 found and
-fixed ten security problems (#31 to #40), and the plan gained "Regular
-maintenance": keeping the packages up to date, and checking the database's
-indexes.
+All finished work is merged, up to #61, and no other pull request was open. There is no
+production database yet.
 
-**Task 5,** the first security review recorded in
-[security-review.md](security-review.md), is on hold: the code, the packages (#41)
-and the secrets are done, and the maintainer will finish the rest (the checklist
-of settings outside the code, and a decision for each item left open) later. The
-package upgrades that #41 listed wait until the review is finished, each in its
-own PR. Tasks 1 to 4 and 6 to 9 are done. **Next: task 10,** the gaps found by the
-specification. The lost payments and the delivery rule are done; next are
-returned orders, which the maintainer has now decided, and then the cart labels. Done so far:
+**Start here: returned orders,** the next part of
+[task 10](maintenance-plan.md#10-close-the-gaps-found-by-the-specification) (FR-56,
+DD-29). The maintainer has decided what it does, and the plan has the details and what to
+watch for in the code. They saw the suggested details in chat and haven't objected or
+confirmed them, so say in the report which ones you used.
 
-- **Uploaded images (task 1):** done (#50). QA, demos and development keep them in
-  MongoDB; `IMAGE_STORAGE=disk` keeps them in `UPLOADS_DIR` instead.
-- **Unpaid orders (task 2):** done (#52). The shopper or an admin can cancel one,
-  and it expires after `UNPAID_ORDER_HOURS` (24). Order requests are limited to
-  600 per address in 15 minutes.
-- **The implementation plan (task 3):** done. It's now an ordered guide to building
-  the shop, and links to the code.
-- **The UAT script (task 4):** done, in [uat-script.md](uat-script.md). Update it when
-  a change to the shop alters a step or its wording.
-- **The specification (task 8):** done, in [specification.md](specification.md).
-- **The architecture document (task 9):** done, in [architecture.md](architecture.md).
-- **Lost payments (task 10):** done (#60). The order page saves each PayPal order on the shop's
-  order before it can be paid, and the server asks PayPal about them
-  (`backend/utils/orderPayments.js`).
-- **The delivery rule (task 10):** done (#61). An unpaid order needs a justification
-  (`unpaidDelivery` on the order). Queries leave that field out unless they ask for it,
-  and only an admin's order page does.
+**Then:** the cart labels (NFR-33, also in task 10). After that, everything left waits for the
+maintainer: the rest of task 5, the package upgrades, and the
+[open decisions](maintenance-plan.md#decisions-for-the-maintainer).
 
-**Not decided yet:** whether production keeps images on a disk, in an outside service
-or in MongoDB. The maintainer has to choose before the first release to production:
-see "Where production keeps images" in the [runbook](runbook.md).
+| Task | State |
+|---|---|
+| 1. Uploaded images | done (#50). Kept in MongoDB, or in `UPLOADS_DIR` with `IMAGE_STORAGE=disk` |
+| 2. Unpaid orders | done (#52). Cancelled by hand, or expire after `UNPAID_ORDER_HOURS` (24) |
+| 3. Implementation plan | done (#54), an ordered guide to building the shop |
+| 4. UAT script | done (#55), in [uat-script.md](uat-script.md). Update it when a change alters a step or its wording |
+| 5. First security review | on hold, in [security-review.md](security-review.md). The code, packages (#41) and secrets are done. The settings outside the code, and a decision for each item left open, are the maintainer's. The package upgrades wait for it, each in its own PR |
+| 6. A deleted account's orders | done (#56) |
+| 7. `NODE_ENV` in `.env.example` | done (#57) |
+| 8. Specification | done (#58), in [specification.md](specification.md) |
+| 9. Architecture | done (#59), in [architecture.md](architecture.md) |
+| 10. Gaps in the specification | lost payments (#60) and the delivery rule (#61) done; returned orders next, then the cart labels |
 
-Most tests for tasks 1 and 2 need a database, so in a cloud session they only run in CI.
+**Only the maintainer can do these.** Ask whether they're done, and log them in the
+[runbook](runbook.md#log):
 
-**Only the maintainer can do these,** so ask when the time comes:
-
-- **For task 5:** go through "Settings outside the code" in
-  [security-review.md](security-review.md), and decide each item left open.
+- **Run `npm run test:qa`** on their PC. It last passed on 2026-12-20, before #50, #52 and
+  #60 added tests: uploading an image, cancelling and expiring an order, and finding a payment
+  that the page never reported.
+- **On the QA site, after #60 and #61:** pay once with a PayPal sandbox buyer account, since no
+  automated test uses PayPal's own window, and #60 adds a step just before it opens. Then
+  try **Deliver Without Payment** on a test order: it can't be undone.
+- **Upload the images again** for products added before #50.
+- **Check that the `.env` on their PC has `NODE_ENV=development`** (#57).
+- **Confirm the late-payment decision** (decision 10 in the plan, DD-25): a payment for a
+  cancelled or expired order is refused and marked "Refund due".
+- **Before the first release:** finish task 5, choose where production keeps images, and do
+  the UAT script once on the QA site (see "Run the UAT script" in the
+  [runbook](runbook.md)).
 - **Before deploying to a new Render service, such as production:** set
   `PROXY_HOPS` to `3`, and make sure `JWT_SECRET` is at least 32 bytes. Without
   either, the server won't start. Changing `JWT_SECRET` signs everyone out.
-- **After tasks 1 and 2 (#50, #52):** run `npm run test:qa` again. It now uploads
-  an image, and cancels and expires an order.
-- **After task 2 (#52), confirm the late-payment decision:** a payment that arrives
-  after its order was cancelled or expired is refused (409), and the order keeps
-  the payment's details and shows "Refund due", for an admin to refund in PayPal
-  (see the payment rows in the [runbook](runbook.md)). If that's not what you want,
-  say what should happen instead, and it gets its own PR.
-- **After task 1:** upload the images again for products added before the fix.
-  `npm run test:qa` now uploads an image as well.
-
-- **After task 4:** do the UAT script once on the QA site before the first release (see
-  "Run the UAT script" in the [runbook](runbook.md)), and correct what isn't clear.
-- **Open decisions:** they're listed in "Decisions for the maintainer" at the end of the
-  [plan](maintenance-plan.md#decisions-for-the-maintainer). Add new ones there.
-- **After task 7 (#57):** check that the `.env` on your PC has `NODE_ENV=development`,
-  and add it if it doesn't.
 
 Done by the maintainer on 2026-12-20, and logged in the runbook: `PROXY_HOPS` and
 `JWT_SECRET` on the QA site, `npm run test:qa`, the newest Node.js 24 on Render
@@ -373,6 +356,18 @@ Use these rather than formatting inline, so every page reads the same:
   Closing also skips a delivered order: an admin can deliver one that isn't paid.
   Tests make an order look older with `Order.collection.updateOne`: the model
   doesn't let `createdAt` change.
+- **The server asks PayPal about payments by itself** (`settleOrder` and
+  `sweepUnpaidOrders` in `backend/utils/unpaidOrders.js`), for orders with `checkPayments`
+  set. An order isn't closed while PayPal can't be reached. In `api.test.js`, use
+  `payPalWith()` to play PayPal with several orders, or one that's down.
+- **`unpaidDelivery` is left out of queries** unless they ask for it (`select: false`), so
+  that shoppers never see an admin's justification. Only an admin's order page asks.
+- **A test that needs a built page uses `loadBuiltApp()`** (`backend/tests/helpers/builtApp.js`).
+  Test files run at the same time, so they mustn't share `frontend/build`.
+- **CodeQL only runs on a pull request and on `main`,** not on a branch, so look at its result
+  after opening one. Its comments are at `pulls/<number>/comments`.
+- **GitHub sometimes shows "Unable to render rich display"** for a few of the diagrams in
+  `architecture.md` on a phone. Reloading the page fixes it: the diagrams are fine.
 - **`PROXY_HOPS` must match the proxies in front of the app.** It's how Express
   finds the visitor's address, which the sign-in limit counts by, and the
   server refuses to start in production without it. On Render it's 3, checked
