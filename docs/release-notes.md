@@ -12,7 +12,7 @@ and start a new "Unreleased" above it.
 ## Unreleased
 
 Merged 2026-12-19 to 2026-12-22 ([#3](https://github.com/jstoops/proshop/pull/3)
-to [#56](https://github.com/jstoops/proshop/pull/56)). Nothing has been released
+to [#57](https://github.com/jstoops/proshop/pull/57)). Nothing has been released
 to production yet: there is no production database.
 
 ### Before deploying
@@ -155,6 +155,9 @@ to production yet: there is no production database.
 
 ### Changed
 
+- **`.env.example` sets `NODE_ENV=development`,** so that sign-in works over plain HTTP
+  in development. Check that your own `.env` has it. Hosted sites aren't affected.
+  ([#57](https://github.com/jstoops/proshop/pull/57))
 - **Dates, prices and errors read the same on every page,** for example "May 1,
   2024" and "$1,234.50", and a readable message when the server can't be reached.
   ([#18](https://github.com/jstoops/proshop/pull/18))

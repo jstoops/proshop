@@ -19,8 +19,8 @@ indexes.
 and the secrets are done, and the maintainer will finish the rest (the checklist
 of settings outside the code, and a decision for each item left open) later. The
 package upgrades that #41 listed wait until the review is finished, each in its
-own PR. Tasks 1 to 4 and 6 are done. **Next: task 7,** a setting missing from
-`.env.example`, which isn't waiting for an answer:
+own PR. Tasks 1 to 4, 6 and 7 are done. **Next: the rest of task 5,** which waits for
+the maintainer, then those upgrades. Done so far:
 
 - **Uploaded images (task 1):** done (#50). QA, demos and development keep them in
   MongoDB; `IMAGE_STORAGE=disk` keeps them in `UPLOADS_DIR` instead.
@@ -57,6 +57,8 @@ Most tests for tasks 1 and 2 need a database, so in a cloud session they only ru
 
 - **After task 4:** do the UAT script once on the QA site before the first release (see
   "Run the UAT script" in the [runbook](runbook.md)), and correct what isn't clear.
+- **After task 7 (#57):** check that the `.env` on your PC has `NODE_ENV=development`,
+  and add it if it doesn't.
 
 Done by the maintainer on 2026-12-20, and logged in the runbook: `PROXY_HOPS` and
 `JWT_SECRET` on the QA site, `npm run test:qa`, the newest Node.js 24 on Render
