@@ -344,41 +344,15 @@ are listed only in the README, and hosting settings only in the
 [runbook](runbook.md).
 
 ### 4. Write a UAT script for a QA tester
-Add `docs/uat-script.md`: the steps a person follows on the hosted QA site before
-a release to production is approved. It's a smoke test, short enough to finish in
-one sitting, and doesn't repeat every case the automated tests cover.
+**Done** (2026-12-22). [uat-script.md](uat-script.md) has the steps a person follows
+on the hosted QA site before a release to production is approved, and "Releasing to
+production" in the [runbook](runbook.md) asks for it. It makes its own product, so the
+demo data stays as it was. Update it when a change to the shop alters a step or its
+wording.
 
-**What it covers:**
-
-- **Major features and anything that would be a priority 1 incident if it
-  broke:** the site loads; browse, search and open a product; register, sign in
-  and sign out; cart and checkout; pay, and the order shows as paid; an admin
-  edits a product and its stock, sees the order and marks it delivered.
-- **What the automated tests can't check:**
-  - PayPal's own window: sign in with a sandbox buyer account and pay, pay by
-    card, and cancel part-way. The tests use a stand-in button and pay through
-    PayPal's API
-  - an uploaded product image shows on the hosted site, and is still there after
-    a redeploy (needs task 1)
-  - the hosted site itself: HTTPS, its settings, and that it runs the version
-    being released
-  - how it looks and works on a phone, and in Safari, Firefox and Edge. The
-    tests only use Chromium
-
-**How it's written:**
-
-- Numbered steps for someone who doesn't know the code, each with what to do,
-  what should happen, and a pass/fail box. Mark which steps are priority 1.
-- At the top, space for the date, tester, site address, version (commit) and
-  browser. At the end, the result and who approved it.
-- If a priority 1 step fails, the release isn't approved. Say how to report it.
-- Say which accounts to use and who to ask for the passwords, never the passwords
-  themselves: the repository is public. Use only the PayPal sandbox.
-- Finish by putting the demo data back, such as a product's stock. The shop has
-  no way to delete an order, so test orders stay.
-
-**When it's done,** add it to "Releasing to production" in the runbook, after
-`npm run test:qa`.
+**Left for the maintainer:** have it done once before the first release, and correct
+any step that isn't clear, and the time it takes. It was written from the code, and
+hasn't been tried on the hosted site yet.
 
 ### 5. Finish the first security review
 Follow "Security review before any release to production" above, and record it
@@ -410,3 +384,17 @@ in `docs/security-review.md`.
 4. **`docs/security-review.md`:** started 2026-12-20, with the findings and the
    results so far. Finish it after step 3, with a decision for anything left
    open.
+
+### 6. Orders of a deleted account can't be opened
+Found while writing the UAT script. An admin can delete an account that has orders.
+The order list still shows them, but opening one fails with an error page, since
+`OrderScreen.jsx` expects the order to have a user. Show the order without the name
+and email instead, with a test.
+
+### 7. Add `NODE_ENV` to `.env.example`
+`.env.example` doesn't list `NODE_ENV`, so a `.env` copied from it leaves it unset.
+The sign-in cookie is then marked for HTTPS only, which can stop sign-in working over
+plain HTTP in some browsers and tools. Add `NODE_ENV=development`, with a comment that
+a hosted site uses `production`. Then step 6 of the
+[implementation plan](implementation-plan.md#6-settings-environment-variables) no
+longer needs to say to add it.

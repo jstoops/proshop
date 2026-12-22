@@ -55,6 +55,8 @@ More documentation:
   deploying it
 - [Runbook](docs/runbook.md): releasing to production, the settings, tasks run
   by hand against a database, common problems, and a log of what was run
+- [UAT script](docs/uat-script.md): what a person checks on the QA site before a
+  release to production
 - [Maintenance plan](docs/maintenance-plan.md): how the shop is tested and
   secured, the regular maintenance, and what's next
 - [Session handoff](docs/session-handoff.md): practical notes for working on the code

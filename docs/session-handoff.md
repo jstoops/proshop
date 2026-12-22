@@ -19,8 +19,8 @@ indexes.
 and the secrets are done, and the maintainer will finish the rest (the checklist
 of settings outside the code, and a decision for each item left open) later. The
 package upgrades that #41 listed wait until the review is finished, each in its
-own PR. Meanwhile, go on with tasks 1 to 4, in order. **Next: task 4.** None of
-them is waiting for an answer:
+own PR. Tasks 1 to 4 are done. **Next: task 6,** a small fix to the order page, then
+task 7, a setting missing from `.env.example`. Neither is waiting for an answer:
 
 - **Uploaded images (task 1):** done (#50). QA, demos and development keep them in
   MongoDB; `IMAGE_STORAGE=disk` keeps them in `UPLOADS_DIR` instead.
@@ -29,6 +29,8 @@ them is waiting for an answer:
   600 per address in 15 minutes.
 - **The implementation plan (task 3):** done. It's now an ordered guide to building
   the shop, and links to the code.
+- **The UAT script (task 4):** done, in [uat-script.md](uat-script.md). Update it when
+  a change to the shop alters a step or its wording.
 
 **Not decided yet:** whether production keeps images on a disk, in an outside service
 or in MongoDB. The maintainer has to choose before the first release to production:
@@ -52,6 +54,9 @@ Most tests for tasks 1 and 2 need a database, so in a cloud session they only ru
   say what should happen instead, and it gets its own PR.
 - **After task 1:** upload the images again for products added before the fix.
   `npm run test:qa` now uploads an image as well.
+
+- **After task 4:** do the UAT script once on the QA site before the first release (see
+  "Run the UAT script" in the [runbook](runbook.md)), and correct what isn't clear.
 
 Done by the maintainer on 2026-12-20, and logged in the runbook: `PROXY_HOPS` and
 `JWT_SECRET` on the QA site, `npm run test:qa`, the newest Node.js 24 on Render
