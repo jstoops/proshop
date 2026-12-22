@@ -1644,6 +1644,32 @@ describe('HTTP API', () => {
       assert.equal(adminView.body.user.email, 'jane@example.com');
     });
 
+    it('shows an admin the order of an account that has been deleted', async () => {
+      const { product, agent } = await seedShopperAndProduct(40);
+      const created = await agent.post('/api/orders').send(orderPayload(product));
+      const orderId = created.body._id;
+
+      await createUser({
+        name: 'Admin',
+        email: 'admin@example.com',
+        isAdmin: true,
+      });
+      const admin = await login('admin@example.com');
+      const removed = await admin.agent.delete(`/api/users/${created.body.user}`);
+      assert.equal(removed.status, 200);
+
+      // The order page relies on the null to say that the account is gone
+      const order = await admin.agent.get(`/api/orders/${orderId}`);
+      assert.equal(order.status, 200);
+      assert.equal(order.body.user, null);
+      assert.equal(order.body.totalPrice, created.body.totalPrice);
+
+      // Another shopper still can't see it
+      await createUser({ name: 'Other', email: 'other@example.com' });
+      const other = await login('other@example.com');
+      assert.equal((await other.agent.get(`/api/orders/${orderId}`)).status, 404);
+    });
+
     it("refuses to pay another shopper's order without contacting PayPal", async (t) => {
       const { product, agent } = await seedShopperAndProduct(40);
       const created = await agent.post('/api/orders').send(orderPayload(product));

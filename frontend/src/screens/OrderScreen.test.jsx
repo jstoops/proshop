@@ -161,6 +161,23 @@ describe('OrderScreen details', () => {
     expect(screen.getByText('$111.26')).toBeInTheDocument();
   });
 
+  test('shows the order of an account that has been deleted, which can still be delivered', async () => {
+    // The server has no account to fill in, and answers with a null user
+    const order = makeOrder({ user: null, isPaid: true, paidAt: '2024-05-01T10:00:00.000Z' });
+    ({ api } = serveOrder(order));
+    renderOrder({ userInfo: admin });
+
+    expect(await screen.findByRole('heading', { name: 'Order order-1' })).toBeInTheDocument();
+    expect(screen.getByText('The account that placed this order has been deleted.')).toBeInTheDocument();
+    expect(screen.queryByText('Name:')).not.toBeInTheDocument();
+    expect(screen.queryByText('Email:')).not.toBeInTheDocument();
+    expect(screen.getByText(/1 Main St, Boston 02101, USA/)).toBeInTheDocument();
+    expect(screen.getByText('$111.26')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mark As Delivered' }));
+    expect(await screen.findByText(/^Delivered on/)).toBeInTheDocument();
+  });
+
   test('shows an unpaid, undelivered order with the PayPal buttons', async () => {
     ({ api } = serveOrder(makeOrder()));
     renderOrder();

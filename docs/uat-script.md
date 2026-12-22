@@ -157,7 +157,8 @@ Do this even if steps failed or you stopped early.
 | 33 | | Sign out in both windows | The Sign In page shows in each | ☐ | ☐ |
 
 **These stay:** the test orders, since the shop can't delete an order, and the
-shopper's account. Don't delete the account: the admin can't open its orders without it.
+shopper's account. Don't delete the account: its orders would no longer say whose they
+are.
 
 If you changed a demo product by mistake, change it back, or tell the maintainer what it
 was before.

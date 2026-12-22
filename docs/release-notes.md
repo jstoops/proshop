@@ -11,8 +11,8 @@ and start a new "Unreleased" above it.
 
 ## Unreleased
 
-Merged 2026-12-19 to 2026-12-21 ([#3](https://github.com/jstoops/proshop/pull/3)
-to [#52](https://github.com/jstoops/proshop/pull/52)). Nothing has been released
+Merged 2026-12-19 to 2026-12-22 ([#3](https://github.com/jstoops/proshop/pull/3)
+to [#56](https://github.com/jstoops/proshop/pull/56)). Nothing has been released
 to production yet: there is no production database.
 
 ### Before deploying
@@ -183,6 +183,9 @@ to production yet: there is no production database.
 
 ### Fixed
 
+- **Orders of a deleted account couldn't be opened:** the order page crashed. It now
+  says that the account was deleted, and shows the rest of the order.
+  ([#56](https://github.com/jstoops/proshop/pull/56))
 - **Uploaded images didn't show in production:** they were saved where they
   weren't served from, on a Render service with no disk. Now kept in MongoDB, or
   on a disk, and an image that isn't there answers 404 rather than the shop's
