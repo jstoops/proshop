@@ -1,6 +1,25 @@
 import mongoose from 'mongoose';
 import maxLength from '../utils/maxLength.js';
 
+// An admin marked the order delivered before it was paid: why, and who
+const unpaidDeliverySchema = mongoose.Schema(
+  {
+    justification: {
+      type: String,
+      required: true,
+      maxlength: maxLength('Justification', 500),
+    },
+    by: {
+      type: mongoose.Schema.Types.ObjectId,
+      required: true,
+      ref: 'User',
+    },
+    // Copied, so that it stays when the account is deleted
+    name: { type: String, required: true },
+  },
+  { _id: false }
+);
+
 const orderSchema = mongoose.Schema(
   {
     user: {
@@ -104,6 +123,12 @@ const orderSchema = mongoose.Schema(
     },
     deliveredAt: {
       type: Date,
+    },
+    // For admins only: left out of every query that doesn't ask for it, so
+    // that shoppers never see it
+    unpaidDelivery: {
+      type: unpaidDeliverySchema,
+      select: false,
     },
     // Whether the order still holds stock it took when it was placed. Orders
     // from before this was recorded took none, and have none to give back

@@ -55,9 +55,11 @@ export const orderApiSlice = apiSlice.injectEndpoints({
       keepUnusedDataFor: 5,
     }),
     deliverOrder: builder.mutation({
-      query: (orderId) => ({
+      // justification: why, for an order that isn't paid
+      query: ({ orderId, justification }) => ({
         url: `${ORDERS_URL}/${orderId}/deliver`,
         method: 'PUT',
+        body: { justification },
       }),
     }),
   }),

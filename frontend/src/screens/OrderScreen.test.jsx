@@ -417,6 +417,58 @@ describe('OrderScreen delivery', () => {
     expect(screen.queryByRole('button', { name: 'Mark As Delivered' })).not.toBeInTheDocument();
   });
 
+  test('lets an admin deliver an unpaid order, with a justification', async () => {
+    ({ api } = serveOrder(makeOrder()));
+    renderOrder({ userInfo: admin });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Deliver Without Payment' }));
+    const submit = screen.getByRole('button', { name: 'Mark As Delivered Unpaid' });
+    const field = screen.getByLabelText('Why is it delivered without being paid?');
+    expect(submit).toBeDisabled();
+    fireEvent.change(field, { target: { value: '   ' } });
+    expect(submit).toBeDisabled();
+    expect(field).toHaveAttribute('maxlength', '500');
+    fireEvent.change(field, { target: { value: 'Paid in cash' } });
+    fireEvent.click(submit);
+
+    expect(await screen.findByText(/^Delivered on/)).toBeInTheDocument();
+    const call = api.calls.find((c) => c.path === '/api/orders/order-1/deliver');
+    expect(call.body).toEqual({ justification: 'Paid in cash' });
+    // It can still be paid, but not cancelled or delivered again
+    expect(screen.getByTestId('paypal-buttons')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cancel Order' })).not.toBeInTheDocument();
+    expect(submit).not.toBeInTheDocument();
+  });
+
+  test('shows why an order was delivered unpaid, when the server says', async () => {
+    ({ api } = serveOrder(
+      makeOrder({
+        isDelivered: true,
+        deliveredAt: '2024-05-02T10:00:00.000Z',
+        unpaidDelivery: { justification: 'Paid in cash', by: 'a1', name: 'Ada' },
+      })
+    ));
+    renderOrder({ userInfo: admin });
+
+    expect(
+      await screen.findByText('Marked delivered before it was paid, by Ada: Paid in cash')
+    ).toBeInTheDocument();
+  });
+
+  test.each([
+    ['a shopper', shopper, {}],
+    ['a paid order', admin, { isPaid: true, paidAt: '2024-05-01T10:00:00.000Z' }],
+    ['a closed order', admin, { closedAt: '2024-05-02T10:00:00.000Z', closedReason: 'expired' }],
+  ])("offers no delivery without payment: %s", async (_, userInfo, overrides) => {
+    ({ api } = serveOrder(makeOrder(overrides)));
+    renderOrder({ userInfo });
+
+    await screen.findByText('Not Delivered');
+    expect(
+      screen.queryByRole('button', { name: 'Deliver Without Payment' })
+    ).not.toBeInTheDocument();
+  });
+
   test('hides the delivery button once the order is delivered', async () => {
     ({ api } = serveOrder(
       makeOrder({

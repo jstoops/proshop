@@ -1580,7 +1580,7 @@ describe('HTTP API', () => {
       assert.equal(missing.body.message, 'Order not found');
     });
 
-    it('lets an admin list orders and mark one delivered', async () => {
+    it('lets an admin list orders and mark a paid one delivered', async (t) => {
       const shopper = await createUser();
       await createUser({
         name: 'Admin',
@@ -1602,10 +1602,21 @@ describe('HTTP API', () => {
       const shopperList = await shopperAgent.agent.get('/api/orders');
       assert.equal(shopperList.status, 401);
 
+      mockPayPal(t, { orderId: created.body._id });
+      const paid = await shopperAgent.agent
+        .put(`/api/orders/${created.body._id}/pay`)
+        .send(paypalBody());
+      assert.equal(paid.status, 200);
+
       const delivered = await agent.put(`/api/orders/${created.body._id}/deliver`);
       assert.equal(delivered.status, 200);
       assert.equal(delivered.body.isDelivered, true);
       assert.ok(delivered.body.deliveredAt);
+
+      // Once only, so the date it was delivered stays
+      const again = await agent.put(`/api/orders/${created.body._id}/deliver`);
+      assert.equal(again.status, 400);
+      assert.equal(again.body.message, 'Order is already delivered');
 
       const shopperDeliver = await shopperAgent.agent.put(
         `/api/orders/${created.body._id}/deliver`
@@ -2230,6 +2241,149 @@ describe('HTTP API', () => {
         assert.equal((await Order.findById(orderId)).stockReserved, false);
         await sweepUnpaidOrders();
         assert.equal(await stockOf(product), 5);
+      });
+    });
+
+    describe('delivering an order that is not paid', () => {
+      const HOUR = 60 * 60 * 1000;
+      const REFUSED =
+        "This order isn't paid. To mark it delivered anyway, give a justification";
+
+      // An unpaid order for one of 5, an admin, and how they deliver it
+      async function unpaidOrder() {
+        const { product, agent: shopper } = await seedShopperAndProduct(40);
+        const placed = await shopper.post('/api/orders').send(orderPayload(product));
+        const orderId = placed.body._id;
+        const ada = await createUser({
+          name: 'Ada',
+          email: 'ada@example.com',
+          isAdmin: true,
+        });
+        const { agent: admin } = await login('ada@example.com');
+        const deliver = (justification) =>
+          admin.put(`/api/orders/${orderId}/deliver`).send({ justification });
+        return { product, shopper, admin, ada, orderId, deliver };
+      }
+
+      async function change(orderId, $set) {
+        await Order.collection.updateOne(
+          { _id: new mongoose.Types.ObjectId(orderId) },
+          { $set }
+        );
+      }
+
+      const justificationOf = async (orderId) =>
+        (await Order.findById(orderId).select('+unpaidDelivery')).unpaidDelivery;
+
+      it('refuses without a justification', async () => {
+        const { orderId, deliver } = await unpaidOrder();
+
+        for (const [given, message] of [
+          [undefined, REFUSED],
+          ['   ', REFUSED],
+          [{ $ne: '' }, 'Justification must be text'],
+          ['x'.repeat(501), 'Justification must be at most 500 characters'],
+        ]) {
+          const res = await deliver(given);
+          assert.equal(res.status, 400);
+          assert.equal(res.body.message, message);
+        }
+        assert.equal((await Order.findById(orderId)).isDelivered, false);
+      });
+
+      it('keeps the justification and who gave it, for admins only', async () => {
+        const { shopper, admin, ada, orderId, deliver } = await unpaidOrder();
+
+        const res = await deliver('  Paid in cash at the door  ');
+
+        assert.equal(res.status, 200);
+        assert.equal(res.body.isDelivered, true);
+        assert.equal(res.body.isPaid, false);
+        assert.ok(Date.now() - new Date(res.body.deliveredAt) < 60 * 1000);
+        const seen = await admin.get(`/api/orders/${orderId}`);
+        assert.deepEqual(seen.body.unpaidDelivery, {
+          justification: 'Paid in cash at the door',
+          by: ada._id.toString(),
+          name: 'Ada',
+        });
+
+        const own = await shopper.get(`/api/orders/${orderId}`);
+        assert.equal(own.body.isDelivered, true);
+        assert.equal(own.body.unpaidDelivery, undefined);
+        const [mine] = (await shopper.get('/api/orders/mine')).body;
+        assert.equal(mine.isDelivered, true);
+        assert.equal(mine.unpaidDelivery, undefined);
+      });
+
+      it('never expires or cancels it afterwards, since its items are gone', async () => {
+        const { product, shopper, orderId, deliver } = await unpaidOrder();
+        await deliver('Paid in cash');
+        await change(orderId, { createdAt: new Date(Date.now() - 25 * HOUR) });
+
+        assert.equal(await sweepUnpaidOrders(), 0);
+        const page = await shopper.get(`/api/orders/${orderId}`);
+        assert.equal(page.body.closedAt, undefined);
+        assert.equal(page.body.expiresAt, undefined);
+        const cancel = await shopper.put(`/api/orders/${orderId}/cancel`);
+        assert.equal(cancel.status, 400);
+        assert.equal(cancel.body.message, "A delivered order can't be cancelled");
+        assert.equal((await Product.findById(product._id)).countInStock, 4);
+      });
+
+      it('can still be paid afterwards, without showing the shopper why', async (t) => {
+        const { shopper, orderId, deliver } = await unpaidOrder();
+        await deliver('Will pay on Friday');
+        mockPayPal(t, { orderId });
+
+        const res = await shopper.put(`/api/orders/${orderId}/pay`).send(paypalBody());
+
+        assert.equal(res.status, 200);
+        assert.equal(res.body.isPaid, true);
+        assert.equal(res.body.isDelivered, true);
+        assert.equal(res.body.unpaidDelivery, undefined);
+        assert.equal((await justificationOf(orderId)).justification, 'Will pay on Friday');
+      });
+
+      it('records no justification for an order that turns out to be paid', async (t) => {
+        const { shopper, orderId, deliver } = await unpaidOrder();
+        await shopper.put(`/api/orders/${orderId}/paypal-order`).send({ id: 'PP-1' });
+        // PayPal has the payment, but the order page never reported it
+        mockPayPal(t, { orderId });
+
+        const res = await deliver('They say they paid');
+
+        assert.equal(res.status, 200);
+        assert.equal(res.body.isPaid, true);
+        assert.equal(res.body.isDelivered, true);
+        assert.equal(await justificationOf(orderId), undefined);
+      });
+
+      it("can't deliver a closed order, with a justification either", async () => {
+        const { product, orderId, deliver } = await unpaidOrder();
+        await change(orderId, { createdAt: new Date(Date.now() - 25 * HOUR) });
+
+        const res = await deliver('Paid in cash');
+
+        assert.equal(res.status, 400);
+        assert.equal(res.body.message, 'This order has expired');
+        assert.equal((await Order.findById(orderId)).isDelivered, false);
+        assert.equal((await Product.findById(product._id)).countInStock, 5);
+      });
+
+      it('is either delivered or cancelled, never both, at the same moment', async () => {
+        const { product, shopper, orderId, deliver } = await unpaidOrder();
+
+        const [delivered, cancelled] = await Promise.all([
+          deliver('Paid in cash'),
+          shopper.put(`/api/orders/${orderId}/cancel`),
+        ]);
+
+        assert.deepEqual([delivered.status, cancelled.status].sort(), [200, 400]);
+        const stored = await Order.findById(orderId);
+        assert.equal(stored.isDelivered, delivered.status === 200);
+        assert.equal(Boolean(stored.closedAt), cancelled.status === 200);
+        const { countInStock } = await Product.findById(product._id);
+        assert.equal(countInStock, stored.isDelivered ? 4 : 5);
       });
     });
 

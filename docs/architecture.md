@@ -82,6 +82,7 @@ stateDiagram-v2
   state "In the cart" as Cart
   state "Unpaid, items reserved" as Unpaid
   state "Refund due" as Refund
+  state "Delivered, not paid" as DeliveredUnpaid
 
   [*] --> Cart: shopper adds products
   Cart --> Unpaid: shopper places the order
@@ -89,6 +90,8 @@ stateDiagram-v2
   Unpaid --> Cancelled: shopper or admin cancels
   Unpaid --> Expired: not paid within 24 hours
   Paid --> Delivered: admin marks it delivered
+  Unpaid --> DeliveredUnpaid: admin delivers it with a justification
+  DeliveredUnpaid --> Delivered: PayPal confirms the payment
   Cancelled --> Refund: a payment arrives late
   Expired --> Refund: a payment arrives late
   Delivered --> [*]
@@ -104,8 +107,9 @@ payment still arrives for one, the order stays closed and says "Refund due". It 
 saying so after the refund, since the shop isn't told about it.
 
 - The 24 hours are a setting, `UNPAID_ORDER_HOURS`.
-- Today the server also lets an admin mark an unpaid order delivered, though the page
-  doesn't offer it. That will change (DD-26).
+- An admin can also mark an unpaid order delivered, by giving a justification, which only
+  admins see (DD-26). It can still be paid, but it no longer expires and can't be cancelled,
+  since its items have gone out.
 
 ## Logical architecture
 
@@ -249,6 +253,7 @@ erDiagram
     array paypalOrderIds "payments started"
     boolean checkPayments "one may be unreported"
     boolean isDelivered
+    object unpaidDelivery "why, and who"
     boolean stockReserved
     date closedAt
     string closedReason "cancelled or expired"
@@ -508,9 +513,10 @@ wrote it down at the time, and it isn't guessed here.
 | DD-23 | 2026-12-21 | A CSRF token that is a signature of the session | The cookie's own protection doesn't cover another site on the same domain, or old browsers | Relying on the cookie's `SameSite=Strict` alone, as before | No new package or setting. Tools that use the API must send the token too | In use | [#51](https://github.com/jstoops/proshop/pull/51) |
 | DD-24 | 2026-12-21 | Unpaid orders expire after 24 hours. This is checked when orders are used, and every hour | They kept their items out of stock for ever | Only a timer, which a stopped server would miss | A closed order is kept, not deleted | In use | [#52](https://github.com/jstoops/proshop/pull/52) |
 | DD-25 | 2026-12-21 | A payment for a closed order is refused, and marked "Refund due" | Its items may have been sold to someone else | Reopening the order | An admin has to refund it by hand | To confirm | [#52](https://github.com/jstoops/proshop/pull/52) |
-| DD-26 | 2026-12-22 | An unpaid order can't be marked delivered, unless an admin gives a justification | Decided by the maintainer. The reason wasn't recorded | Leaving it to the page, as now | The justification is kept on the order. Returned orders are still to be decided | Planned | [#58](https://github.com/jstoops/proshop/pull/58), [plan, task 10](maintenance-plan.md#10-close-the-gaps-found-by-the-specification) |
+| DD-26 | 2026-12-22 | An unpaid order can't be marked delivered, unless an admin gives a justification | Decided by the maintainer. The reason wasn't recorded | Leaving it to the page, as before | The justification is kept on the order, for admins only. An order delivered unpaid never expires or gets cancelled, which would put items that have gone out back in stock. Returned orders: DD-29 | In use | [#58](https://github.com/jstoops/proshop/pull/58), [#61](https://github.com/jstoops/proshop/pull/61) |
 | DD-27 | | Where production keeps its pictures | | MongoDB, a Render disk or an outside service: compared in the [runbook](runbook.md#where-production-keeps-images) | To decide before the first release, since pictures aren't moved when the setting changes | Open | [Decisions](maintenance-plan.md#decisions-for-the-maintainer) |
 | DD-28 | 2026-12-22 | The page saves each PayPal payment on the order before it can be paid, and the server asks PayPal about them | A shopper could pay and still have the order expire, if the page closed at the wrong moment | PayPal notifying the shop (a webhook), which needs setting up in PayPal for each site and can also be missed. Creating and taking payments on the server, a bigger change | No new setting. Opening or cancelling an unpaid order that has payments started waits for PayPal, for up to about 20 seconds if it doesn't answer. An unpaid order may have 20 payments started | In use | [#60](https://github.com/jstoops/proshop/pull/60) |
+| DD-29 | 2026-12-22 | The shop records a returned order: its items go back in stock, and it's marked "Refund due" | Decided by the maintainer. The reason wasn't recorded | Leaving returns outside the shop, as now | An admin refunds it by hand in PayPal, as for a late payment (DD-25) | Planned | [#61](https://github.com/jstoops/proshop/pull/61), [plan, task 10](maintenance-plan.md#10-close-the-gaps-found-by-the-specification) |
 
 The other open questions, such as targets for speed and backups, are under
 [Decisions for the maintainer](maintenance-plan.md#decisions-for-the-maintainer) in the plan.

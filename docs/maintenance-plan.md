@@ -419,16 +419,16 @@ says "Not recorded" where nobody wrote a reason down.
 Each in its own pull request, with a test. The details are under
 [Gaps](specification.md#gaps) in the specification, which is updated as each one closes.
 
-- **FR-53:** the server lets an admin mark an unpaid order delivered, though the page
-  doesn't offer it. Decided by the maintainer on 2026-12-22:
-  - The server refuses it until the order is paid.
-  - An admin can override that by giving a justification, which is required. Keep it on
-    the order with who gave it and when, and show it to admins on the order page.
-  - A cancelled or expired order still can't be delivered (FR-44): its items are back in
-    stock.
-  - The maintainer's answer also named orders that are **returned**. The shop has no
-    returns, so ask what should happen before building that part (decision 2 below).
-  - Update the specification, and the UAT script if its steps change.
+- **The delivery rule: done** (2026-12-22, FR-53). An admin has to give a justification to
+  mark an unpaid order delivered ([#61](https://github.com/jstoops/proshop/pull/61)).
+- **Returned orders (FR-56):** decided by the maintainer on 2026-12-22: the shop records a
+  return, which puts the items back in stock and marks the order "Refund due". Not decided,
+  so suggested here:
+  - An admin records it, on the order page, for the whole order and only once it's delivered.
+  - The stock goes back once, like a cancelled order's (`stockReserved`).
+  - "Refund due" only if it was paid. The page's words for it are about late payments
+    today, so they need to fit a return too.
+  - The order keeps when it was returned and by whom, and shows it in both order lists.
 - **NFR-33:** label the bin button and the quantity list in the cart, for screen readers.
   Then add an automated accessibility check, once the maintainer has chosen a standard.
 - **Lost payments: done** (2026-12-22, FR-35). The server now finds a payment by itself when
@@ -443,16 +443,15 @@ move the answer to the document it belongs to, and remove it from here.
 | # | Decision | Needed for |
 |---|---|---|
 | 1 | Are the problem and the business requirements in the [specification](specification.md) right? To be reviewed later | the specification |
-| 2 | Returned orders: should the shop record a return, and what should it do to the order's delivery, stock and refund? | the "returned" part of FR-53, task 10 |
-| 3 | Speed and size: how fast should pages open, and for how many products, orders and shoppers at once? | NFR-41 |
-| 4 | Failures: how long may the shop be down, and how much data may be lost? | NFR-25, and the backups |
-| 5 | Accessibility: which standard, such as WCAG 2.2 level AA? | NFR-33, and an automated check |
-| 6 | Browsers: how old a version should still work? | NFR-32, and the UAT script |
-| 7 | Personal data: how long are accounts and orders kept, and how does a shopper get or delete theirs? | the first release |
-| 8 | Tax and shipping: are 15% tax and $10 shipping right for where the shop will sell? | FR-25, the first release |
-| 9 | Does production need anything that's out of scope first, such as resetting a forgotten password or order emails? | the first release |
-| 10 | Where does production keep uploaded images? See the [runbook](runbook.md#where-production-keeps-images) | the first release |
-| 11 | Late payments: refuse them and mark the order "Refund due", as now, or something else? | confirming task 2 |
+| 2 | Speed and size: how fast should pages open, and for how many products, orders and shoppers at once? | NFR-41 |
+| 3 | Failures: how long may the shop be down, and how much data may be lost? | NFR-25, and the backups |
+| 4 | Accessibility: which standard, such as WCAG 2.2 level AA? | NFR-33, and an automated check |
+| 5 | Browsers: how old a version should still work? | NFR-32, and the UAT script |
+| 6 | Personal data: how long are accounts and orders kept, and how does a shopper get or delete theirs? | the first release |
+| 7 | Tax and shipping: are 15% tax and $10 shipping right for where the shop will sell? | FR-25, the first release |
+| 8 | Does production need anything that's out of scope first, such as resetting a forgotten password or order emails? | the first release |
+| 9 | Where does production keep uploaded images? See the [runbook](runbook.md#where-production-keeps-images) | the first release |
+| 10 | Late payments: refuse them and mark the order "Refund due", as now, or something else? | confirming task 2 |
 
 The settings still to decide for the security review are in
 [its own checklist](security-review.md#4-settings-outside-the-code).
