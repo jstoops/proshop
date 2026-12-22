@@ -135,6 +135,7 @@ The UAT script hasn't been done yet, so what only it tests hasn't been confirmed
 | FR-32 | A payment can pay for one order only, and an order can be paid once only | BR-04 | [api][api]: “lets one transaction pay for only one order, even at the same moment”<br>[api][api]: “rejects paying an order that is already paid, without calling PayPal”<br>[models][models]: “lets each PayPal transaction pay for one order only” |
 | FR-33 | Leaving PayPal's window without paying changes nothing, and the shopper can try again | BR-04 | [UAT](uat-script.md#4-pay): step 15 |
 | FR-34 | A payment that arrives after the order was cancelled or expired is refused, kept on the order and shown as "Refund due", for an admin to refund in PayPal | BR-04, BR-06 | [api][api]: “keeps a payment that arrives for a closed order, to refund it”<br>[order page][order page]: “says when a payment arrived too late and is to be refunded”<br>[order page][order page]: “checks again before PayPal takes the money” |
+| FR-35 | A payment that PayPal took counts even if the order page closes or loses its connection before it tells the shop: the server finds it when the order is opened, before it's cancelled or expires, and every hour | BR-04, BR-06 | [api][api]: “marks the order paid when it is opened again”<br>[api][api]: “marks the order paid in the hourly check, without anyone opening it”<br>[api][api]: “marks an overdue order paid instead of expiring it”<br>[api][api]: “waits to expire an order while PayPal cannot be reached”<br>[api][api]: “doesn't cancel an order that has been paid”<br>[api][api]: “marks a payment taken while the order closed as due for a refund”<br>[browser][browser]: “a payment still counts when the shop never hears of it from the page”<br>[QA orders][QA orders]: “finds a PayPal payment that the order page never reported” |
 
 ### Orders
 
@@ -223,9 +224,9 @@ tables above.
 | BR-01 | FR-01, FR-02, FR-03, FR-04, FR-05 | — | none |
 | BR-02 | FR-10, FR-11, FR-12, FR-13, FR-14, FR-15, FR-16, FR-22 | — | none |
 | BR-03 | FR-20, FR-21, FR-22, FR-23, FR-24, FR-25, FR-26 | NFR-20 | none |
-| BR-04 | FR-26, FR-30, FR-31, FR-32, FR-33, FR-34, FR-44 | NFR-20, NFR-21, NFR-22 | none |
+| BR-04 | FR-26, FR-30, FR-31, FR-32, FR-33, FR-34, FR-35, FR-44 | NFR-20, NFR-21, NFR-22 | none |
 | BR-05 | FR-27, FR-42, FR-43 | NFR-21 | none |
-| BR-06 | FR-34, FR-40, FR-41, FR-42, FR-43, FR-44, FR-52, FR-53 | — | FR-53 |
+| BR-06 | FR-34, FR-35, FR-40, FR-41, FR-42, FR-43, FR-44, FR-52, FR-53 | — | FR-53 |
 | BR-07 | FR-50, FR-51, FR-52, FR-53, FR-54, FR-55 | NFR-24 | FR-53 |
 | BR-08 | FR-12, FR-14, FR-15, FR-16, FR-40, FR-55 | NFR-01, NFR-02, NFR-03, NFR-04, NFR-05, NFR-06, NFR-07, NFR-08, NFR-09, NFR-10, NFR-11, NFR-12, NFR-23, NFR-53 | none |
 | BR-09 | — | NFR-09, NFR-22, NFR-24, NFR-25, NFR-30, NFR-31, NFR-32, NFR-33, NFR-40, NFR-41 | NFR-25, NFR-33, NFR-41 |
@@ -239,7 +240,6 @@ decision to accept it.
 | Requirement | Gap |
 |---|---|
 | FR-53 | The page only offers "Mark As Delivered" for a paid order, but the server doesn't check: it lets an admin mark an unpaid one delivered, and a test does so. Decided 2026-12-22: the server refuses it until the order is paid, unless the admin overrides that with a written justification. Planned as task 10 in the [maintenance plan](maintenance-plan.md) |
-| FR-31 | If the page closes after PayPal takes the money and before it tells the server, the order stays unpaid and later expires, though the shopper has paid. Nobody is told. Found while drawing [how paying works](architecture.md#paying) |
 | NFR-25 | Backups haven't been checked or restored. They are on the checklist in the [security review](security-review.md#4-settings-outside-the-code) |
 | NFR-33 | The bin button and the quantity list in the cart have no label, so a screen reader can't say what they are. No test covers accessibility as a whole, such as contrast and using only the keyboard |
 | NFR-41 | Nothing measures speed. The search reads every product, and the admin's order and user lists load every record (accepted for now, see [the index check](maintenance-plan.md#check-the-databases-indexes)) |
