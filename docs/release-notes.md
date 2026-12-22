@@ -12,7 +12,7 @@ and start a new "Unreleased" above it.
 ## Unreleased
 
 Merged 2026-12-19 to 2026-12-22 ([#3](https://github.com/jstoops/proshop/pull/3)
-to [#60](https://github.com/jstoops/proshop/pull/60)). Nothing has been released
+to [#61](https://github.com/jstoops/proshop/pull/61)). Nothing has been released
 to production yet: there is no production database.
 
 ### Before deploying
@@ -157,6 +157,10 @@ to production yet: there is no production database.
 
 ### Changed
 
+- **An unpaid order needs a justification to be marked delivered.** The order keeps it
+  with the admin's name, for admins only. It can still be paid, but it no longer
+  expires and can't be cancelled, since its items have gone out. An order can be marked
+  delivered only once. ([#61](https://github.com/jstoops/proshop/pull/61))
 - **`.env.example` sets `NODE_ENV=development`,** so that sign-in works over plain HTTP
   in development. Check that your own `.env` has it. Hosted sites aren't affected.
   ([#57](https://github.com/jstoops/proshop/pull/57))

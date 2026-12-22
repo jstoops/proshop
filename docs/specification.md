@@ -44,7 +44,7 @@ The shop doesn't do these today:
 - **Refunds.** An admin makes them in PayPal.
 - **Emails,** such as order confirmations, and checking that an email address is real.
 - **Resetting a forgotten password.**
-- **Shipping:** couriers, tracking, parts of an order, and returns. An order is only
+- **Shipping:** couriers, tracking, and parts of an order. An order is only
   marked delivered.
 - **Other currencies, languages, and tax or shipping prices by country.**
 - **Product options** such as sizes, and discounts or vouchers.
@@ -157,6 +157,7 @@ The UAT script hasn't been done yet, so what only it tests hasn't been confirmed
 | FR-53 | Admins can mark a paid order as delivered. One that isn't paid needs a justification, which is kept on the order with who gave it, for admins only. It can still be paid, but no longer expires or is cancelled | BR-05, BR-06, BR-07 | [api][api]: “lets an admin list orders and mark a paid one delivered”<br>[api][api]: “refuses without a justification”<br>[api][api]: “keeps the justification and who gave it, for admins only”<br>[api][api]: “never expires or cancels it afterwards, since its items are gone”<br>[api][api]: “can still be paid afterwards, without showing the shopper why”<br>[order page][order page]: “lets an admin mark a paid order as delivered”<br>[order page][order page]: “lets an admin deliver an unpaid order, with a justification”<br>[UAT](uat-script.md#5-deliver-and-redeploy): step 24 |
 | FR-54 | Admins can list accounts, change their name and email, and make one an admin or stop it being one | BR-07 | [api][api]: “lets an admin list, read, update, and delete shoppers”<br>[admin pages][admin pages]: “lists users, marks admins, and only offers edit or delete for shoppers” |
 | FR-55 | Admins can delete a shopper's account, but not an admin's | BR-07, BR-08 | [api][api]: “refuses to delete an admin account”<br>[api][api]: “rejects the session of an account that has been deleted”<br>[admin pages][admin pages]: “deletes a shopper after confirming, then reloads the list” |
+| FR-56 | Admins can record that a delivered order was returned, which puts its items back in stock and marks it "Refund due" | BR-05, BR-06, BR-07 | **Not built yet** (see [Gaps](#gaps)) |
 
 ## Non-functional requirements
 
@@ -225,9 +226,9 @@ tables above.
 | BR-02 | FR-10, FR-11, FR-12, FR-13, FR-14, FR-15, FR-16, FR-22 | — | none |
 | BR-03 | FR-20, FR-21, FR-22, FR-23, FR-24, FR-25, FR-26 | NFR-20 | none |
 | BR-04 | FR-26, FR-30, FR-31, FR-32, FR-33, FR-34, FR-35, FR-44 | NFR-20, NFR-21, NFR-22 | none |
-| BR-05 | FR-27, FR-42, FR-43, FR-53 | NFR-21 | none |
-| BR-06 | FR-34, FR-35, FR-40, FR-41, FR-42, FR-43, FR-44, FR-52, FR-53 | — | none |
-| BR-07 | FR-50, FR-51, FR-52, FR-53, FR-54, FR-55 | NFR-24 | none |
+| BR-05 | FR-27, FR-42, FR-43, FR-53, FR-56 | NFR-21 | FR-56 |
+| BR-06 | FR-34, FR-35, FR-40, FR-41, FR-42, FR-43, FR-44, FR-52, FR-53, FR-56 | — | FR-56 |
+| BR-07 | FR-50, FR-51, FR-52, FR-53, FR-54, FR-55, FR-56 | NFR-24 | FR-56 |
 | BR-08 | FR-12, FR-14, FR-15, FR-16, FR-40, FR-55 | NFR-01, NFR-02, NFR-03, NFR-04, NFR-05, NFR-06, NFR-07, NFR-08, NFR-09, NFR-10, NFR-11, NFR-12, NFR-23, NFR-53 | none |
 | BR-09 | — | NFR-09, NFR-22, NFR-24, NFR-25, NFR-30, NFR-31, NFR-32, NFR-33, NFR-40, NFR-41 | NFR-25, NFR-33, NFR-41 |
 | BR-10 | — | NFR-12, NFR-23, NFR-50, NFR-51, NFR-52, NFR-53, NFR-54 | none |
@@ -239,6 +240,7 @@ decision to accept it.
 
 | Requirement | Gap |
 |---|---|
+| FR-56 | Admins can't record that an order was returned. Decided 2026-12-22: the shop records it, puts the items back in stock and marks the order "Refund due". Planned as task 10 in the [maintenance plan](maintenance-plan.md) |
 | NFR-25 | Backups haven't been checked or restored. They are on the checklist in the [security review](security-review.md#4-settings-outside-the-code) |
 | NFR-33 | The bin button and the quantity list in the cart have no label, so a screen reader can't say what they are. No test covers accessibility as a whole, such as contrast and using only the keyboard |
 | NFR-41 | Nothing measures speed. The search reads every product, and the admin's order and user lists load every record (accepted for now, see [the index check](maintenance-plan.md#check-the-databases-indexes)) |

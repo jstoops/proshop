@@ -20,8 +20,8 @@ and the secrets are done, and the maintainer will finish the rest (the checklist
 of settings outside the code, and a decision for each item left open) later. The
 package upgrades that #41 listed wait until the review is finished, each in its
 own PR. Tasks 1 to 4 and 6 to 9 are done. **Next: task 10,** the gaps found by the
-specification. The lost payments and the delivery rule are done; next are the cart labels.
-Only the part about returned orders is waiting for an answer. Done so far:
+specification. The lost payments and the delivery rule are done; next are
+returned orders, which the maintainer has now decided, and then the cart labels. Done so far:
 
 - **Uploaded images (task 1):** done (#50). QA, demos and development keep them in
   MongoDB; `IMAGE_STORAGE=disk` keeps them in `UPLOADS_DIR` instead.
@@ -37,7 +37,7 @@ Only the part about returned orders is waiting for an answer. Done so far:
 - **Lost payments (task 10):** done (#60). The order page saves each PayPal order on the shop's
   order before it can be paid, and the server asks PayPal about them
   (`backend/utils/orderPayments.js`).
-- **The delivery rule (task 10):** done. An unpaid order needs a justification
+- **The delivery rule (task 10):** done (#61). An unpaid order needs a justification
   (`unpaidDelivery` on the order). Queries leave that field out unless they ask for it,
   and only an admin's order page does.
 
