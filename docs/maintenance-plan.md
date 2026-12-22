@@ -398,35 +398,14 @@ that a `.env` copied from it doesn't mark the sign-in cookie for HTTPS only.
 `NODE_ENV=development`, and add it if it doesn't.
 
 ### 8. Write the specification
-Add `docs/specification.md`: what the shop is for, what it must do, and how each
-requirement is tested.
+**Done** (2026-12-22). [specification.md](specification.md) has the problem the shop
+solves, 10 business requirements, and the 36 functional and 29 non-functional ones that
+come from them, each with an ID and links to its tests. A pull request that changes what
+the shop does also updates it.
 
-- **The problem** the app solves, who has it, and what is out of scope (such as
-  refunds, which are made in PayPal).
-- **Business requirements:** a short, high-level list, such as "shoppers can pay
-  securely online".
-- **Functional requirements** (what the shop does) and **non-functional
-  requirements** (how well: security, performance, reliability, accessibility,
-  browsers, maintainability). Each one traces back to a business requirement.
-- **A unique ID for each,** such as `BR-01`, `FR-01` and `NFR-01`. An ID never changes
-  and is never used again, so that tests, pull requests and other documents can refer
-  to it.
-- **How each is tested,** with a link to the test: an automated test in
-  `backend/tests`, `frontend/src`, `e2e` or `e2e-qa`, a step in the
-  [UAT script](uat-script.md), or a check in the [runbook](runbook.md) or
-  [security review](security-review.md). Link to the file and give the test's name, since
-  line numbers move.
-- **A traceability table** from business requirement to requirements to tests. Check
-  that no requirement is without a business reason, and none without a test.
-
-Write what the shop does now, from the code and the tests. Don't make up targets, such
-as response times or numbers of users: list the ones that need the maintainer to
-decide. A requirement with no test is marked "not tested" and listed as a follow-up,
-not left out. The repository is public, so a security weakness goes to the maintainer
-instead.
-
-**When it's done,** link to it from the README, and say in the handoff that a pull
-request that changes what the shop does also updates the specification.
+**Left for the maintainer:** answer its
+[questions](specification.md#for-the-maintainer-to-decide), first of all whether the
+problem and the business requirements are right. They were worked out from the code.
 
 ### 9. Write the architecture document
 Add `docs/architecture.md`, after the specification so that it can refer to its IDs.
@@ -455,3 +434,13 @@ than repeating them.
 
 **When it's done,** link to it from the README, and say in the handoff that a design
 decision is added to the log in the pull request that makes it.
+
+### 10. Close the gaps found by the specification
+Each in its own pull request, with a test. The details are under
+[Gaps](specification.md#gaps) in the specification, which is updated as each one closes.
+
+- **FR-53:** the server lets an admin mark an unpaid order delivered, though the page
+  doesn't offer it. Refuse it, unless the maintainer wants it allowed.
+- **NFR-33:** label the bin button and the quantity list in the cart, for screen readers.
+  Then add an automated accessibility check, once the maintainer has chosen a standard.
+- **NFR-25 and NFR-41,** backups and speed, wait for the maintainer's targets.

@@ -51,6 +51,8 @@ random passwords each time, printed once at the end: save them.
 
 More documentation:
 
+- [Specification](docs/specification.md): the problem the shop solves, what it must do,
+  and how each requirement is tested
 - [Release notes](docs/release-notes.md): what changed, and what to do before
   deploying it
 - [Runbook](docs/runbook.md): releasing to production, the settings, tasks run

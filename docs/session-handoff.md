@@ -19,9 +19,9 @@ indexes.
 and the secrets are done, and the maintainer will finish the rest (the checklist
 of settings outside the code, and a decision for each item left open) later. The
 package upgrades that #41 listed wait until the review is finished, each in its
-own PR. Tasks 1 to 4, 6 and 7 are done. **Next: task 8,** the
-specification, then task 9, the architecture document. Neither is waiting for an
-answer. Done so far:
+own PR. Tasks 1 to 4 and 6 to 8 are done. **Next: task 9,** the architecture
+document, then the cart labels in task 10. Neither is waiting for an answer. Done so
+far:
 
 - **Uploaded images (task 1):** done (#50). QA, demos and development keep them in
   MongoDB; `IMAGE_STORAGE=disk` keeps them in `UPLOADS_DIR` instead.
@@ -32,6 +32,7 @@ answer. Done so far:
   the shop, and links to the code.
 - **The UAT script (task 4):** done, in [uat-script.md](uat-script.md). Update it when
   a change to the shop alters a step or its wording.
+- **The specification (task 8):** done, in [specification.md](specification.md).
 
 **Not decided yet:** whether production keeps images on a disk, in an outside service
 or in MongoDB. The maintainer has to choose before the first release to production:
@@ -58,6 +59,9 @@ Most tests for tasks 1 and 2 need a database, so in a cloud session they only ru
 
 - **After task 4:** do the UAT script once on the QA site before the first release (see
   "Run the UAT script" in the [runbook](runbook.md)), and correct what isn't clear.
+- **After task 8:** answer "For the maintainer to decide" in
+  [specification.md](specification.md), and say whether an unpaid order may be marked
+  delivered (FR-53 in its gaps).
 - **After task 7 (#57):** check that the `.env` on your PC has `NODE_ENV=development`,
   and add it if it doesn't.
 
@@ -83,6 +87,9 @@ data:import` now gives them new random passwords, which it prints once.
 - **PR descriptions** cover what changed, the bugs found, how the tests were
   checked against the old code, behaviour changes and coverage. When
   coverage goes up, raise the minimums.
+- **Specification:** a PR that changes what the shop does also updates
+  [specification.md](specification.md). Requirement IDs never change and are never used
+  again. Renaming a test it names means changing the name there too.
 - **Release notes:** each PR that changes more than documentation adds its
   entries under "Unreleased" in [release-notes.md](release-notes.md). The PR
   number is only known once it's open, so add them in a commit after opening it.
