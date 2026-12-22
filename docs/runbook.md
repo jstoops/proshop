@@ -304,6 +304,12 @@ The deploy log ends with one of these, and Render shows the deploy as failed:
 | `Transaction has been used before` | the payment already paid an order | as above |
 | `This order was cancelled` or `This order has expired` | the order was closed before they paid; nothing was taken | they order again |
 | `... before your payment arrived. Your payment will be refunded` (log: `A payment arrived for closed order ...: refund it in PayPal`) | the order was cancelled or expired while they were paying, so PayPal took the money but the order's items may have been sold | refund the transaction in PayPal (the order page shows its id, and the admin order list says "Refund due"), and log it. The order stays closed |
+| `PayPal took your payment, but the shop couldn't confirm it yet. Don't pay again ...` | the page couldn't reach the server, or the server couldn't reach PayPal, after PayPal took the money | nothing, usually: the server finds the payment when the order is opened, or within the hour (log: `Found the payment for order ...`). If the order still isn't paid, look for `Could not look for payments` in the log |
+| `Too many attempts to pay for this order. Cancel it and place a new one` | PayPal's button was pressed 20 times for one order | cancel the order, and order again |
+
+**An unpaid order doesn't expire** if the log says `Could not look for payments of order ...`:
+PayPal can't be reached, and the shopper may have paid. It's checked again every hour, and
+when it's opened.
 
 A refund is made in PayPal; the shop has no refunds.
 

@@ -66,6 +66,7 @@ function serveOrder(order, extraRoutes = {}) {
   const api = mockApi({
     'GET /api/orders/order-1': () => ({ body: state.order }),
     'GET /api/config/paypal': { body: { clientId: 'paypal-client-id' } },
+    'PUT /api/orders/order-1/paypal-order': { body: { message: 'PayPal order saved' } },
     'PUT /api/orders/order-1/pay': ({ body }) => {
       state.order = {
         ...state.order,
@@ -278,6 +279,25 @@ describe('OrderScreen PayPal payment', () => {
         { custom_id: 'order-1', amount: { currency_code: 'USD', value: '56.00' } },
       ],
     });
+    // The server can look for the payment even if this page closes
+    const saved = api.calls.find((c) => c.method === 'PUT');
+    expect(saved.path).toBe('/api/orders/order-1/paypal-order');
+    expect(saved.body).toEqual({ id: 'PAYPAL-ORDER-ID' });
+  });
+
+  test("doesn't let PayPal go on if the server can't save the PayPal order", async () => {
+    ({ api } = serveOrder(makeOrder(), {
+      'PUT /api/orders/order-1/paypal-order': {
+        status: 500,
+        body: { message: 'db down' },
+      },
+    }));
+    renderOrder();
+    await screen.findByTestId('paypal-buttons');
+
+    await expect(
+      mockPayPal.buttonProps.createOrder({}, paypalActions())
+    ).rejects.toThrow('db down');
   });
 
   test('records an approved payment and shows the order as paid', async () => {
@@ -318,6 +338,23 @@ describe('OrderScreen PayPal payment', () => {
     );
     expect(toast.success).not.toHaveBeenCalled();
     expect(screen.getByText('Not Paid')).toBeInTheDocument();
+  });
+
+  test.each([
+    [502, { message: 'Could not verify payment with PayPal' }],
+    [500, { message: 'db down' }],
+  ])("says not to pay again when the shop can't confirm the payment (%i)", async (status, body) => {
+    ({ api } = serveOrder(makeOrder(), {
+      'PUT /api/orders/order-1/pay': { status, body },
+    }));
+    renderOrder();
+    await screen.findByTestId('paypal-buttons');
+
+    await mockPayPal.buttonProps.onApprove({}, paypalActions());
+
+    expect(toast.error).toHaveBeenCalledWith(
+      expect.stringMatching(/^PayPal took your payment.*Don't pay again/)
+    );
   });
 
   test('reports a PayPal error', async () => {

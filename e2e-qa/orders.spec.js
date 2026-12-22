@@ -195,10 +195,38 @@ test('accepts only a completed PayPal payment of the full amount for the order, 
 
   const payment = await paypal.payUsd(total, order._id);
   expect(await pay(order._id, payment)).toEqual([200, undefined]);
-  expect(await pay(order._id, payment)).toEqual([400, 'Order is already paid']);
+  // Told again of the same payment, the shop still says it's paid
+  expect(await pay(order._id, payment)).toEqual([200, undefined]);
+  const second = await paypal.payUsd(total, order._id);
+  expect(await pay(order._id, second)).toEqual([400, 'Order is already paid']);
 
   expect(await pay(another._id, payment)).toEqual([400, 'Transaction has been used before']);
   expect((await Order.findById(another._id)).isPaid).toBe(false);
+});
+
+test('finds a PayPal payment that the order page never reported', async ({
+  admin,
+  openShop,
+  paypal,
+}) => {
+  const product = await createProduct(admin);
+  const { page, api } = await openShop('Ann');
+  const order = await placeOrder(api, product, 1);
+  const total = order.totalPrice.toFixed(2);
+  const start = async (payment) => {
+    const response = await api.put(`/api/orders/${order._id}/paypal-order`, {
+      data: { id: payment.id },
+    });
+    expect(response.status(), await response.text()).toBe(200);
+  };
+
+  await start(await paypal.createUnpaid(total, order._id));
+  await page.goto(`/order/${order._id}`);
+  await expect(page.getByText(/^Not Paid/)).toBeVisible();
+
+  await start(await paypal.payUsd(total, order._id));
+  await page.reload();
+  await expect(page.getByText(/^Paid on /)).toBeVisible();
 });
 
 test("keeps a shopper's order from other shoppers", async ({ admin, openShop, request }) => {

@@ -2,6 +2,10 @@ import dotenv from 'dotenv';
 dotenv.config();
 const { PAYPAL_CLIENT_ID, PAYPAL_APP_SECRET, PAYPAL_API_URL } = process.env;
 
+// Placing, opening and cancelling an order can wait for PayPal, so don't wait
+// for long
+const TIMEOUT_MS = 10 * 1000;
+
 /**
  * Fetches an access token from the PayPal API.
  * @see {@link https://developer.paypal.com/reference/get-an-access-token/#link-getanaccesstoken}
@@ -29,6 +33,7 @@ async function getPayPalAccessToken() {
     method: 'POST',
     headers,
     body,
+    signal: AbortSignal.timeout(TIMEOUT_MS),
   });
 
   if (!response.ok) throw new Error('Failed to get access token');
@@ -59,6 +64,29 @@ export async function checkIfNewTransaction(orderModel, paypalTransactionId) {
   return orders.length === 0;
 }
 
+// Asks PayPal for one of its orders
+function fetchPayPalOrder(id, accessToken) {
+  return fetch(`${PAYPAL_API_URL}/v2/checkout/orders/${encodeURIComponent(id)}`, {
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${accessToken}`,
+    },
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+}
+
+// What the shop needs to know about a PayPal order
+function paymentOf(paypalData) {
+  const unit = paypalData.purchase_units?.[0] ?? {};
+  const amount = unit.amount ?? {};
+  return {
+    verified: paypalData.status === 'COMPLETED',
+    value: amount.value,
+    currency: amount.currency_code,
+    orderId: unit.custom_id,
+  };
+}
+
 /**
  * Verifies a PayPal payment by making a request to the PayPal API.
  * @see {@link https://developer.paypal.com/docs/api/orders/v2/#orders_get}
@@ -70,24 +98,43 @@ export async function checkIfNewTransaction(orderModel, paypalTransactionId) {
  */
 export async function verifyPayPalPayment(paypalTransactionId) {
   const accessToken = await getPayPalAccessToken();
-  const paypalResponse = await fetch(
-    `${PAYPAL_API_URL}/v2/checkout/orders/${paypalTransactionId}`,
-    {
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${accessToken}`,
-      },
-    }
-  );
+  const paypalResponse = await fetchPayPalOrder(paypalTransactionId, accessToken);
   if (!paypalResponse.ok) throw new Error('Failed to verify payment');
 
-  const paypalData = await paypalResponse.json();
-  const unit = paypalData.purchase_units?.[0] ?? {};
-  const amount = unit.amount ?? {};
-  return {
-    verified: paypalData.status === 'COMPLETED',
-    value: amount.value,
-    currency: amount.currency_code,
-    orderId: unit.custom_id,
-  };
+  return paymentOf(await paypalResponse.json());
+}
+
+/** Whether it can be the id of a PayPal order. */
+export function isPayPalOrderId(id) {
+  return typeof id === 'string' && /^[A-Za-z0-9-]{1,64}$/.test(id);
+}
+
+/**
+ * Looks up several PayPal orders at once.
+ *
+ * @param {string[]} ids
+ * @returns {Promise<Object[]>} For each order PayPal knows, what
+ *   verifyPayPalPayment returns, with its 'id', 'updateTime' and the payer's
+ *   'email'. PayPal forgets the ones nobody paid, so those are left out.
+ * @throws {Error} If PayPal can't be reached or doesn't answer the question.
+ */
+export async function findPayPalPayments(ids) {
+  const accessToken = await getPayPalAccessToken();
+  const payments = await Promise.all(
+    ids.map(async (id) => {
+      const response = await fetchPayPalOrder(id, accessToken);
+      // Not an order of this shop's PayPal account
+      if ([400, 403, 404, 422].includes(response.status)) return null;
+      if (!response.ok) throw new Error('Failed to look up payment');
+
+      const paypalData = await response.json();
+      return {
+        ...paymentOf(paypalData),
+        id,
+        updateTime: paypalData.update_time,
+        email: paypalData.payer?.email_address,
+      };
+    })
+  );
+  return payments.filter(Boolean);
 }

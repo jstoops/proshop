@@ -16,6 +16,13 @@ export const orderApiSlice = apiSlice.injectEndpoints({
       }),
       keepUnusedDataFor: 5,
     }),
+    savePayPalOrder: builder.mutation({
+      query: ({ orderId, paypalOrderId }) => ({
+        url: `${ORDERS_URL}/${orderId}/paypal-order`,
+        method: 'PUT',
+        body: { id: paypalOrderId },
+      }),
+    }),
     payOrder: builder.mutation({
       query: ({ orderId, details }) => ({
         url: `${ORDERS_URL}/${orderId}/pay`,
@@ -60,6 +67,7 @@ export const {
   useCreateOrderMutation,
   useGetOrderDetailsQuery,
   usePayOrderMutation,
+  useSavePayPalOrderMutation,
   useCancelOrderMutation,
   useGetPaypalClientIdQuery,
   useGetMyOrdersQuery,

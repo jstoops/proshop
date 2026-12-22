@@ -14,6 +14,7 @@ import {
   useGetOrderDetailsQuery,
   useGetPaypalClientIdQuery,
   usePayOrderMutation,
+  useSavePayPalOrderMutation,
 } from '../slices/ordersApiSlice';
 import { errorMessage } from '../utils/errorMessage';
 import { formatPrice } from '../utils/formatPrice';
@@ -28,6 +29,8 @@ const OrderScreen = () => {
     isLoading,
     error,
   } = useGetOrderDetailsQuery(orderId);
+
+  const [savePayPalOrder] = useSavePayPalOrderMutation();
 
   const [payOrder, { isLoading: loadingPay }] = usePayOrderMutation();
 
@@ -89,7 +92,14 @@ const OrderScreen = () => {
         refetch();
         toast.success('Order is paid');
       } catch (err) {
-        toast.error(errorMessage(err));
+        // PayPal has the money. Unless the server refused the payment, it
+        // will find it by itself
+        const refused = err.status >= 400 && err.status < 500;
+        toast.error(
+          refused
+            ? errorMessage(err)
+            : "PayPal took your payment, but the shop couldn't confirm it yet. Don't pay again: open this order again in a few minutes."
+        );
       }
     });
   }
@@ -123,8 +133,15 @@ const OrderScreen = () => {
           },
         ],
       })
-      .then((orderID) => {
-        return orderID;
+      .then(async (paypalOrderId) => {
+        // Before PayPal can take any money, so that the server can find the
+        // payment even if this page closes. If this fails, PayPal takes nothing
+        try {
+          await savePayPalOrder({ orderId, paypalOrderId }).unwrap();
+        } catch (err) {
+          throw new Error(errorMessage(err), { cause: err });
+        }
+        return paypalOrderId;
       });
   }
 

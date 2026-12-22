@@ -2233,6 +2233,290 @@ describe('HTTP API', () => {
       });
     });
 
+    describe('payments the order page never reported', () => {
+      const HOUR = 60 * 60 * 1000;
+
+      // PayPal as the server sees it: its orders by id, and whether it answers
+      function payPalWith(t, orders, { down = false } = {}) {
+        const paypal = { orders, down, calls: 0 };
+        t.mock.method(globalThis, 'fetch', async (url) => {
+          paypal.calls += 1;
+          if (paypal.down) throw new TypeError('fetch failed');
+          if (String(url).includes('/v1/oauth2/token')) {
+            return jsonResponse({ access_token: 'token-123' });
+          }
+          const found = paypal.orders[String(url).split('/').pop()];
+          if (typeof found === 'number') return jsonResponse({}, found);
+          return found ? jsonResponse(found) : jsonResponse({}, 404);
+        });
+        return paypal;
+      }
+
+      function payPalOrder(orderId, { status = 'COMPLETED', value = '56.00' } = {}) {
+        return {
+          status,
+          update_time: '2024-01-01T00:00:00Z',
+          payer: { email_address: 'buyer@example.com' },
+          purchase_units: [
+            { custom_id: orderId, amount: { value, currency_code: 'USD' } },
+          ],
+        };
+      }
+
+      // An unpaid order for one of 5, whose page has started these payments
+      async function startedOrder(...paypalOrderIds) {
+        const { product, agent } = await seedShopperAndProduct(40);
+        const placed = await agent.post('/api/orders').send(orderPayload(product));
+        const orderId = placed.body._id;
+        for (const id of paypalOrderIds) {
+          const res = await start(agent, orderId, id);
+          assert.equal(res.status, 200);
+        }
+        return { product, agent, orderId };
+      }
+
+      function start(agent, orderId, id) {
+        return agent.put(`/api/orders/${orderId}/paypal-order`).send({ id });
+      }
+
+      async function change(orderId, $set) {
+        await Order.collection.updateOne(
+          { _id: new mongoose.Types.ObjectId(orderId) },
+          { $set }
+        );
+      }
+
+      const hoursAgo = (hours) => new Date(Date.now() - hours * HOUR);
+      const stockOf = async (product) =>
+        (await Product.findById(product._id)).countInStock;
+
+      it('marks the order paid when it is opened again', async (t) => {
+        const { product, agent, orderId } = await startedOrder('PP-1', 'PP-2');
+        // The shopper gave up the first time, and paid the second
+        payPalWith(t, { 'PP-2': payPalOrder(orderId) });
+
+        const res = await agent.get(`/api/orders/${orderId}`);
+
+        assert.equal(res.status, 200);
+        assert.equal(res.body.isPaid, true);
+        assert.ok(res.body.paidAt);
+        assert.deepEqual(res.body.paymentResult, {
+          id: 'PP-2',
+          status: 'COMPLETED',
+          update_time: '2024-01-01T00:00:00Z',
+          email_address: 'buyer@example.com',
+        });
+        assert.equal(res.body.user.email, 'jane@example.com');
+        assert.equal(await stockOf(product), 4);
+      });
+
+      it('marks the order paid in the hourly check, without anyone opening it', async (t) => {
+        const { orderId } = await startedOrder('PP-1');
+        payPalWith(t, { 'PP-1': payPalOrder(orderId) });
+
+        assert.equal(await sweepUnpaidOrders(), 0);
+
+        const stored = await Order.findById(orderId);
+        assert.equal(stored.isPaid, true);
+        assert.equal(stored.checkPayments, false);
+      });
+
+      it('marks an overdue order paid instead of expiring it', async (t) => {
+        const { product, agent, orderId } = await startedOrder('PP-1');
+        await change(orderId, { createdAt: hoursAgo(25) });
+        payPalWith(t, { 'PP-1': payPalOrder(orderId) });
+
+        // Placing another order expires the overdue ones
+        const next = await agent.post('/api/orders').send(orderPayload(product));
+
+        assert.equal(next.status, 201);
+        const stored = await Order.findById(orderId);
+        assert.equal(stored.isPaid, true);
+        assert.equal(stored.closedAt, undefined);
+        assert.equal(await stockOf(product), 3);
+      });
+
+      it('expires an overdue order whose payments were never completed', async (t) => {
+        const { product, orderId } = await startedOrder('PP-1', 'PP-GONE');
+        await change(orderId, { createdAt: hoursAgo(25) });
+        payPalWith(t, { 'PP-1': payPalOrder(orderId, { status: 'APPROVED' }) });
+
+        assert.equal(await sweepUnpaidOrders(), 1);
+
+        assert.equal((await Order.findById(orderId)).closedReason, 'expired');
+        assert.equal(await stockOf(product), 5);
+      });
+
+      it('waits to expire an order while PayPal cannot be reached', async (t) => {
+        const errors = t.mock.method(console, 'error', () => {});
+        const { product, agent, orderId } = await startedOrder('PP-1');
+        const second = await agent.post('/api/orders').send(orderPayload(product));
+        await start(agent, second.body._id, 'PP-2');
+        const plain = await agent.post('/api/orders').send(orderPayload(product));
+        await Order.collection.updateMany({}, { $set: { createdAt: hoursAgo(25) } });
+        const paypal = payPalWith(t, { 'PP-1': payPalOrder(orderId) }, { down: true });
+
+        // Only the order that can't have been paid expires, and PayPal is asked
+        // once, not once for each order
+        assert.equal(await sweepUnpaidOrders(), 1);
+        assert.equal(paypal.calls, 1);
+        assert.equal(errors.mock.callCount(), 1);
+        assert.equal((await Order.findById(plain.body._id)).closedReason, 'expired');
+        assert.equal((await Order.findById(orderId)).closedAt, undefined);
+
+        // The page still opens
+        const page = await agent.get(`/api/orders/${orderId}`);
+        assert.equal(page.status, 200);
+        assert.equal(page.body.isPaid, false);
+
+        // PayPal answers with an error for one of them: that isn't "not paid"
+        paypal.down = false;
+        paypal.orders['PP-2'] = 503;
+        await agent.get(`/api/orders/${second.body._id}`);
+        assert.equal((await Order.findById(second.body._id)).closedAt, undefined);
+
+        delete paypal.orders['PP-2'];
+        assert.equal(await sweepUnpaidOrders(), 1);
+        assert.equal((await Order.findById(orderId)).isPaid, true);
+        assert.equal((await Order.findById(second.body._id)).closedReason, 'expired');
+      });
+
+      it("doesn't cancel an order that has been paid", async (t) => {
+        const { product, agent, orderId } = await startedOrder('PP-1');
+        payPalWith(t, { 'PP-1': payPalOrder(orderId) });
+
+        const res = await agent.put(`/api/orders/${orderId}/cancel`);
+
+        assert.equal(res.status, 400);
+        assert.equal(res.body.message, "A paid order can't be cancelled");
+        assert.equal((await Order.findById(orderId)).isPaid, true);
+        assert.equal(await stockOf(product), 4);
+      });
+
+      it('marks a payment taken while the order closed as due for a refund', async (t) => {
+        const errors = t.mock.method(console, 'error', () => {});
+        const { product, agent, orderId } = await startedOrder('PP-1');
+        const paypal = payPalWith(t, {
+          'PP-1': payPalOrder(orderId, { status: 'APPROVED' }),
+        });
+        assert.equal((await agent.put(`/api/orders/${orderId}/cancel`)).status, 200);
+        // PayPal was taking the money at that moment
+        paypal.orders['PP-1'] = payPalOrder(orderId);
+
+        // Too soon to be sure, and then PayPal is down: it's checked later
+        await sweepUnpaidOrders();
+        assert.equal((await Order.findById(orderId)).checkPayments, true);
+        await change(orderId, { closedAt: hoursAgo(1) });
+        paypal.down = true;
+        await sweepUnpaidOrders();
+        assert.equal((await Order.findById(orderId)).checkPayments, true);
+        paypal.down = false;
+        await sweepUnpaidOrders();
+
+        const stored = await Order.findById(orderId);
+        assert.equal(stored.refundDue, true);
+        assert.equal(stored.isPaid, false);
+        assert.equal(stored.paymentResult.id, 'PP-1');
+        assert.equal(stored.checkPayments, false);
+        assert.equal(await stockOf(product), 5);
+        assert.match(errors.mock.calls.at(-1).arguments[0], /refund it in PayPal/);
+
+        // Once is enough
+        const { calls } = paypal;
+        await sweepUnpaidOrders();
+        assert.equal(paypal.calls, calls);
+      });
+
+      it('accepts the page reporting a payment the server already found', async (t) => {
+        const { agent, orderId } = await startedOrder('PP-1');
+        payPalWith(t, { 'PP-1': payPalOrder(orderId) });
+        await agent.get(`/api/orders/${orderId}`);
+
+        const res = await agent.put(`/api/orders/${orderId}/pay`).send(paypalBody('PP-1'));
+        assert.equal(res.status, 200);
+        assert.equal(res.body.isPaid, true);
+
+        const other = await agent.put(`/api/orders/${orderId}/pay`).send(paypalBody('PP-9'));
+        assert.equal(other.status, 400);
+        assert.equal(other.body.message, 'Order is already paid');
+      });
+
+      it('records one payment once, however many times it is found at the same moment', async (t) => {
+        const { agent, orderId } = await startedOrder('PP-1');
+        payPalWith(t, { 'PP-1': payPalOrder(orderId) });
+
+        const [pay, page] = await Promise.all([
+          agent.put(`/api/orders/${orderId}/pay`).send(paypalBody('PP-1')),
+          agent.get(`/api/orders/${orderId}`),
+          sweepUnpaidOrders(),
+        ]);
+
+        // The page is told it's paid whichever of them recorded it
+        assert.equal(pay.status, 200);
+        assert.equal(page.body.isPaid, true);
+        const stored = await Order.findById(orderId);
+        assert.equal(stored.isPaid, true);
+        assert.equal(stored.refundDue, false);
+      });
+
+      it("ignores a payment of the wrong amount, or for another order", async (t) => {
+        const { agent, orderId } = await startedOrder('PP-CHEAP', 'PP-OTHER');
+        payPalWith(t, {
+          'PP-CHEAP': payPalOrder(orderId, { value: '1.00' }),
+          'PP-OTHER': payPalOrder('65f0c0ffee0000000000abcd'),
+        });
+
+        const res = await agent.get(`/api/orders/${orderId}`);
+
+        assert.equal(res.body.isPaid, false);
+        assert.equal(res.body.paymentResult, undefined);
+      });
+
+      it("only lets the order's shopper start a payment, and asks PayPal only for them", async (t) => {
+        const { agent, orderId } = await startedOrder('PP-1');
+        const paypal = payPalWith(t, { 'PP-1': payPalOrder(orderId) });
+        await createUser({ name: 'Sam', email: 'sam@example.com' });
+        const sam = await login('sam@example.com');
+
+        assert.equal((await start(sam.agent, orderId, 'PP-2')).status, 404);
+        assert.equal((await sam.agent.get(`/api/orders/${orderId}`)).status, 404);
+        assert.equal((await sam.agent.put(`/api/orders/${orderId}/cancel`)).status, 404);
+        assert.equal(paypal.calls, 0);
+        const missing = await start(agent, '65f0c0ffee0000000000abcd', 'PP-2');
+        assert.equal(missing.status, 404);
+        assert.deepEqual((await Order.findById(orderId)).paypalOrderIds, ['PP-1']);
+      });
+
+      it('refuses to start a payment that could not be found again', async (t) => {
+        const { product, agent, orderId } = await startedOrder();
+        for (const id of [undefined, '', '../../v1/x', { $ne: 1 }, 'A'.repeat(65)]) {
+          const res = await start(agent, orderId, id);
+          assert.equal(res.status, 400);
+          assert.equal(res.body.message, 'Invalid PayPal order id');
+        }
+
+        // At most 20 for each order
+        for (let i = 1; i <= 20; i++) {
+          assert.equal((await start(agent, orderId, `PP-${i}`)).status, 200);
+        }
+        const tooMany = await start(agent, orderId, 'PP-21');
+        assert.equal(tooMany.status, 400);
+        assert.match(tooMany.body.message, /^Too many attempts to pay/);
+
+        payPalWith(t, { 'PP-20': payPalOrder(orderId) });
+        await agent.get(`/api/orders/${orderId}`);
+        const paid = await start(agent, orderId, 'PP-22');
+        assert.equal(paid.status, 400);
+        assert.equal(paid.body.message, 'Order is already paid');
+
+        const other = await agent.post('/api/orders').send(orderPayload(product));
+        await agent.put(`/api/orders/${other.body._id}/cancel`);
+        const closed = await start(agent, other.body._id, 'PP-23');
+        assert.equal(closed.status, 400);
+        assert.equal(closed.body.message, 'This order was cancelled');
+      });
+    });
+
     describe('payment money checks', () => {
       async function unpaidOrder() {
         const { product, agent } = await seedShopperAndProduct(40);
@@ -2427,6 +2711,18 @@ describe('HTTP API', () => {
 
         assert.equal(res.status, 400);
         assert.equal(res.body.message, 'Missing PayPal transaction id');
+        assert.equal(fetchMock.mock.callCount(), 0);
+      });
+
+      it("refuses a transaction id that can't be one of PayPal's, without calling PayPal", async (t) => {
+        const { agent, orderId } = await unpaidOrder();
+        const fetchMock = mockPayPal(t, { orderId });
+
+        for (const id of ['../../../v1/x', 'PAY-1?x=1', 'PAY 1', 'A'.repeat(65)]) {
+          const res = await agent.put(`/api/orders/${orderId}/pay`).send(paypalBody(id));
+          assert.equal(res.status, 400);
+          assert.equal(res.body.message, 'Invalid PayPal transaction id');
+        }
         assert.equal(fetchMock.mock.callCount(), 0);
       });
 

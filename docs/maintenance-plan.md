@@ -431,11 +431,8 @@ Each in its own pull request, with a test. The details are under
   - Update the specification, and the UAT script if its steps change.
 - **NFR-33:** label the bin button and the quantity list in the cart, for screen readers.
   Then add an automated accessibility check, once the maintainer has chosen a standard.
-- **FR-31:** a payment is lost from sight if the order page closes after PayPal takes the
-  money and before it tells the server. Let the server find out by itself: for example,
-  remember the PayPal payment when it's created and check it before the order expires, or
-  have PayPal notify the shop (a webhook). Do this before the first release, since it's a
-  shopper's money.
+- **Lost payments: done** (2026-12-22, FR-35). The server now finds a payment by itself when
+  the order page closes before reporting it.
 - **NFR-25 and NFR-41,** backups and speed, wait for the maintainer's targets.
 
 ## Decisions for the maintainer

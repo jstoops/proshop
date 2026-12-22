@@ -128,7 +128,7 @@ flowchart TB
     utils["Rules: prices, unpaid orders, passwords, payments"]
     images["Image storage"]
     models["Models (Mongoose)"]
-    sweep["Hourly check for unpaid orders"]
+    sweep["Hourly check of unpaid orders"]
   end
 
   db[("MongoDB")]
@@ -246,6 +246,8 @@ erDiagram
     number totalPrice
     boolean isPaid
     object paymentResult "its PayPal id is unique"
+    array paypalOrderIds "payments started"
+    boolean checkPayments "one may be unreported"
     boolean isDelivered
     boolean stockReserved
     date closedAt
@@ -330,11 +332,14 @@ sequenceDiagram
   Page->>Server: can the order still be paid?
   Server-->>Page: yes
   Page->>PayPal: create a payment: order id, exact total, USD
+  PayPal-->>Page: payment id
+  Page->>Server: PUT /api/orders/:id/paypal-order
+  Server->>DB: save the payment id on the order
   Shopper->>PayPal: approve it
   Page->>Server: can the order still be paid?
   Server-->>Page: yes
   Page->>PayPal: take the money
-  PayPal-->>Page: payment id
+  PayPal-->>Page: done
   Page->>Server: PUT /api/orders/:id/pay
   Server->>PayPal: look up the payment
   PayPal-->>Server: status, amount, currency, order id
@@ -355,9 +360,16 @@ payment was made, and the server asks PayPal whether it's true before it marks t
 (FR-31). Marking it is one step in the database that only matches an unpaid, open order, so two
 payments, or a payment and a cancellation, can't both succeed (NFR-21).
 
-If the page closes after PayPal takes the money and before the server is told, the order stays
-unpaid, and nothing tells the shop. It then expires as usual. Such a payment can only be found
-in PayPal. This is one of the [gaps](specification.md#gaps) in the specification.
+The page may close, or lose its connection, after PayPal takes the money and before it tells
+the server. So it saves each PayPal payment on the order before any money can be taken, and the
+server asks PayPal about them itself (FR-35):
+
+- when the order is opened, and before it's cancelled or expires
+- every hour
+- once more after the order has closed, in case PayPal was taking the money at that moment. That
+  payment is marked "Refund due"
+
+While PayPal can't be reached, an order that may have been paid waits instead of expiring.
 
 ## Physical architecture
 
@@ -498,6 +510,7 @@ wrote it down at the time, and it isn't guessed here.
 | DD-25 | 2026-12-21 | A payment for a closed order is refused, and marked "Refund due" | Its items may have been sold to someone else | Reopening the order | An admin has to refund it by hand | To confirm | [#52](https://github.com/jstoops/proshop/pull/52) |
 | DD-26 | 2026-12-22 | An unpaid order can't be marked delivered, unless an admin gives a justification | Decided by the maintainer. The reason wasn't recorded | Leaving it to the page, as now | The justification is kept on the order. Returned orders are still to be decided | Planned | [#58](https://github.com/jstoops/proshop/pull/58), [plan, task 10](maintenance-plan.md#10-close-the-gaps-found-by-the-specification) |
 | DD-27 | | Where production keeps its pictures | | MongoDB, a Render disk or an outside service: compared in the [runbook](runbook.md#where-production-keeps-images) | To decide before the first release, since pictures aren't moved when the setting changes | Open | [Decisions](maintenance-plan.md#decisions-for-the-maintainer) |
+| DD-28 | 2026-12-22 | The page saves each PayPal payment on the order before it can be paid, and the server asks PayPal about them | A shopper could pay and still have the order expire, if the page closed at the wrong moment | PayPal notifying the shop (a webhook), which needs setting up in PayPal for each site and can also be missed. Creating and taking payments on the server, a bigger change | No new setting. Opening or cancelling an unpaid order that has payments started waits for PayPal, for up to about 20 seconds if it doesn't answer. An unpaid order may have 20 payments started | In use | [#60](https://github.com/jstoops/proshop/pull/60) |
 
 The other open questions, such as targets for speed and backups, are under
 [Decisions for the maintainer](maintenance-plan.md#decisions-for-the-maintainer) in the plan.

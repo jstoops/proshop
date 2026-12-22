@@ -5,9 +5,8 @@ process.env.PAYPAL_CLIENT_ID = 'client-id';
 process.env.PAYPAL_APP_SECRET = 'app-secret';
 process.env.PAYPAL_API_URL = 'https://paypal.example';
 
-const { checkIfNewTransaction, verifyPayPalPayment } = await import(
-  '../utils/paypal.js'
-);
+const { checkIfNewTransaction, findPayPalPayments, verifyPayPalPayment } =
+  await import('../utils/paypal.js');
 
 function jsonResponse(body, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -129,6 +128,53 @@ describe('verifyPayPalPayment', () => {
     });
 
     await assert.rejects(verifyPayPalPayment('TX4'), /Failed to verify payment/);
+  });
+});
+
+describe('findPayPalPayments', () => {
+  it('looks up each PayPal order with one token, leaving out those unknown to PayPal', async (t) => {
+    const urls = [];
+    t.mock.method(globalThis, 'fetch', async (url, { signal }) => {
+      urls.push(String(url));
+      assert.ok(signal instanceof AbortSignal);
+      if (String(url).includes('/v1/oauth2/token')) {
+        return jsonResponse({ access_token: 'token-123' });
+      }
+      if (String(url).endsWith('/GONE')) return jsonResponse({}, 404);
+      return jsonResponse({
+        status: 'COMPLETED',
+        update_time: '2024-01-01T00:00:00Z',
+        payer: { email_address: 'buyer@example.com' },
+        purchase_units: [
+          { custom_id: 'order-1', amount: { value: '10.00', currency_code: 'USD' } },
+        ],
+      });
+    });
+
+    assert.deepEqual(await findPayPalPayments(['GONE', 'TX1']), [
+      {
+        id: 'TX1',
+        verified: true,
+        value: '10.00',
+        currency: 'USD',
+        orderId: 'order-1',
+        updateTime: '2024-01-01T00:00:00Z',
+        email: 'buyer@example.com',
+      },
+    ]);
+    assert.equal(urls.length, 3);
+  });
+
+  it("throws when PayPal can't say, rather than report no payment", async (t) => {
+    for (const status of [401, 429, 500]) {
+      t.mock.restoreAll();
+      t.mock.method(globalThis, 'fetch', async (url) =>
+        String(url).includes('/v1/oauth2/token')
+          ? jsonResponse({ access_token: 'token-123' })
+          : jsonResponse({}, status)
+      );
+      await assert.rejects(findPayPalPayments(['TX1']), /Failed to look up payment/);
+    }
   });
 });
 
