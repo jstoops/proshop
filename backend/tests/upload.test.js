@@ -7,12 +7,10 @@ import os from 'os';
 import path from 'path';
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
+import { loadBuiltApp } from './helpers/builtApp.js';
 import { images, tooLarge } from './helpers/images.js';
 
 const uploadsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'proshop-uploads-'));
-const buildDir = path.resolve('frontend/build');
-const indexPath = path.join(buildDir, 'index.html');
-const buildExisted = fs.existsSync(buildDir);
 
 process.env.NODE_ENV = 'production';
 process.env.PROXY_HOPS = '0';
@@ -23,18 +21,8 @@ process.env.PAYPAL_API_URL = 'https://paypal.test';
 process.env.IMAGE_STORAGE = 'disk';
 process.env.UPLOADS_DIR = uploadsDir;
 
-// The shop's page, which must never stand in for an image
-fs.mkdirSync(buildDir, { recursive: true });
-// Only if there isn't one, in a single step: a real build's page is left alone
-let indexExisted = false;
-try {
-  fs.writeFileSync(indexPath, '<html><body>proshop</body></html>', { flag: 'wx' });
-} catch (err) {
-  if (err.code !== 'EEXIST') throw err;
-  indexExisted = true;
-}
-
-const { default: app } = await import('../app.js');
+// Its page must never stand in for an image
+const { app, removeBuild } = await loadBuiltApp();
 const { default: User } = await import('../models/userModel.js');
 
 const ADMIN_ID = '507f1f77bcf86cd799439011';
@@ -61,11 +49,7 @@ function upload(userId = ADMIN_ID) {
 
 after(() => {
   fs.rmSync(uploadsDir, { recursive: true, force: true });
-  if (!buildExisted) {
-    fs.rmSync(buildDir, { recursive: true, force: true });
-  } else if (!indexExisted) {
-    fs.rmSync(indexPath, { force: true });
-  }
+  removeBuild();
 });
 
 const stored = () => fs.readdirSync(uploadsDir).sort();

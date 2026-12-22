@@ -1,12 +1,7 @@
 import { after, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'fs';
-import path from 'path';
 import request from 'supertest';
-
-const buildDir = path.resolve('frontend/build');
-const indexPath = path.join(buildDir, 'index.html');
-const buildExisted = fs.existsSync(buildDir);
+import { loadBuiltApp } from './helpers/builtApp.js';
 
 process.env.NODE_ENV = 'production';
 process.env.PROXY_HOPS = '0';
@@ -15,18 +10,11 @@ process.env.PAYPAL_CLIENT_ID = 'live-client';
 process.env.PAYPAL_APP_SECRET = 'live-secret';
 process.env.PAYPAL_API_URL = 'https://paypal.test';
 
-fs.mkdirSync(buildDir, { recursive: true });
-fs.writeFileSync(indexPath, '<html><body>proshop</body></html>');
-
-const { default: app } = await import('../app.js');
+const { app, removeBuild } = await loadBuiltApp();
 
 describe('production app', () => {
   after(() => {
-    if (!buildExisted) {
-      fs.rmSync(buildDir, { recursive: true, force: true });
-    } else {
-      fs.rmSync(indexPath, { force: true });
-    }
+    removeBuild();
   });
 
   it('serves the PayPal client id', async () => {

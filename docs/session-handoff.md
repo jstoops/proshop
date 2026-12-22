@@ -20,9 +20,8 @@ and the secrets are done, and the maintainer will finish the rest (the checklist
 of settings outside the code, and a decision for each item left open) later. The
 package upgrades that #41 listed wait until the review is finished, each in its
 own PR. Tasks 1 to 4 and 6 to 9 are done. **Next: task 10,** the gaps found by the
-specification. The lost payments are done; next are the delivery rule and the cart labels,
-and a backend test that sometimes fails. Only the part about returned orders is waiting for
-an answer. Done so far:
+specification. The lost payments are done; next are the delivery rule and the cart labels.
+Only the part about returned orders is waiting for an answer. Done so far:
 
 - **Uploaded images (task 1):** done (#50). QA, demos and development keep them in
   MongoDB; `IMAGE_STORAGE=disk` keeps them in `UPLOADS_DIR` instead.

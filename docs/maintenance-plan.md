@@ -433,10 +433,6 @@ Each in its own pull request, with a test. The details are under
   Then add an automated accessibility check, once the maintainer has chosen a standard.
 - **Lost payments: done** (2026-12-22, FR-35). The server now finds a payment by itself when
   the order page closes before reporting it.
-- **A backend test that sometimes fails** (found 2026-12-22): "still serves the shop's
-  pages" in `upload.test.js`. Three test files (`app.production`, `upload` and
-  `upload.mongodb`) create and delete the same `frontend/build/index.html` while they run
-  at the same time. Give each its own folder.
 - **NFR-25 and NFR-41,** backups and speed, wait for the maintainer's targets.
 
 ## Decisions for the maintainer
