@@ -391,9 +391,6 @@ order whose account an admin had deleted. It now says that the account was delet
 and shows the rest of the order.
 
 ### 7. Add `NODE_ENV` to `.env.example`
-`.env.example` doesn't list `NODE_ENV`, so a `.env` copied from it leaves it unset.
-The sign-in cookie is then marked for HTTPS only, which can stop sign-in working over
-plain HTTP in some browsers and tools. Add `NODE_ENV=development`, with a comment that
-a hosted site uses `production`. Then step 6 of the
-[implementation plan](implementation-plan.md#6-settings-environment-variables) no
-longer needs to say to add it.
+**Done** (see the [release notes](release-notes.md)). It's set to `development`, so
+that a `.env` copied from it doesn't mark the sign-in cookie for HTTPS only. A `.env`
+from before this may need it added.

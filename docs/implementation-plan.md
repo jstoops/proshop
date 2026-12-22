@@ -178,7 +178,7 @@ http://localhost:5000/api/products, so the proxy works.
 1. Run `npm install dotenv`. It's a normal dependency, not a development one: the
    server imports it in production too.
 2. Create `.env` in the project root, starting from
-   [`.env.example`](../.env.example). Add `NODE_ENV=development`: without it the
+   [`.env.example`](../.env.example). Keep `NODE_ENV=development`: without it the
    sign-in cookie is only for HTTPS.
 3. Call `dotenv.config()` at the top of `server.js`, and read settings from
    `process.env`.
