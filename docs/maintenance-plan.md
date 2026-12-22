@@ -396,3 +396,81 @@ that a `.env` copied from it doesn't mark the sign-in cookie for HTTPS only.
 
 **Left for the maintainer:** check that the `.env` on your PC has
 `NODE_ENV=development`, and add it if it doesn't.
+
+### 8. Write the specification
+**Done** (2026-12-22). [specification.md](specification.md) has the problem the shop
+solves, 10 business requirements, and the 36 functional and 29 non-functional ones that
+come from them, each with an ID and links to its tests. A pull request that changes what
+the shop does also updates it.
+
+**Left for the maintainer:** answer its
+[questions](specification.md#for-the-maintainer-to-decide), first of all whether the
+problem and the business requirements are right. They were worked out from the code.
+
+### 9. Write the architecture document
+Add `docs/architecture.md`, after the specification so that it can refer to its IDs.
+Diagrams are in Mermaid, which GitHub shows from the text in the file.
+
+- **Business architecture:** who uses the shop (shoppers, admins, the maintainer),
+  what they do, and the main processes, such as an order from cart to delivered,
+  cancelled or expired.
+- **Logical architecture:** the parts and how they fit together: the React app and its
+  state, the API's routes, middleware, controllers and models, the data model, and
+  PayPal. Include the sequences for signing in and for paying.
+- **Physical architecture:** what runs where, and how it's connected: the browser,
+  Render, MongoDB Atlas, PayPal, GitHub and CI, for each environment in the
+  [runbook](runbook.md#environments). Name the services, but never their addresses or
+  accounts.
+- **Design decision log:** a table with an ID (`DD-01`), date, decision, why, the other
+  options, what it means for the shop, its status, and a link to the pull request.
+  Start from the decisions already made, such as the session in an HTTP-only cookie,
+  stock taken when the order is placed, late payments refused rather than reopening the
+  order, and Vite in place of Create React App. Where the reason wasn't recorded, say so
+  rather than guess. List the open ones too, such as where production keeps images.
+
+Check that every diagram shows correctly on GitHub, and give each a sentence or two
+that says the same in words. Link to the runbook and the implementation plan rather
+than repeating them.
+
+**When it's done,** link to it from the README, and say in the handoff that a design
+decision is added to the log in the pull request that makes it.
+
+### 10. Close the gaps found by the specification
+Each in its own pull request, with a test. The details are under
+[Gaps](specification.md#gaps) in the specification, which is updated as each one closes.
+
+- **FR-53:** the server lets an admin mark an unpaid order delivered, though the page
+  doesn't offer it. Decided by the maintainer on 2026-12-22:
+  - The server refuses it until the order is paid.
+  - An admin can override that by giving a justification, which is required. Keep it on
+    the order with who gave it and when, and show it to admins on the order page.
+  - A cancelled or expired order still can't be delivered (FR-44): its items are back in
+    stock.
+  - The maintainer's answer also named orders that are **returned**. The shop has no
+    returns, so ask what should happen before building that part (decision 2 below).
+  - Update the specification, and the UAT script if its steps change.
+- **NFR-33:** label the bin button and the quantity list in the cart, for screen readers.
+  Then add an automated accessibility check, once the maintainer has chosen a standard.
+- **NFR-25 and NFR-41,** backups and speed, wait for the maintainer's targets.
+
+## Decisions for the maintainer
+
+Everything that waits for the maintainer to decide, in one place. When one is decided,
+move the answer to the document it belongs to, and remove it from here.
+
+| # | Decision | Needed for |
+|---|---|---|
+| 1 | Are the problem and the business requirements in the [specification](specification.md) right? To be reviewed later | the specification |
+| 2 | Returned orders: should the shop record a return, and what should it do to the order's delivery, stock and refund? | the "returned" part of FR-53, task 10 |
+| 3 | Speed and size: how fast should pages open, and for how many products, orders and shoppers at once? | NFR-41 |
+| 4 | Failures: how long may the shop be down, and how much data may be lost? | NFR-25, and the backups |
+| 5 | Accessibility: which standard, such as WCAG 2.2 level AA? | NFR-33, and an automated check |
+| 6 | Browsers: how old a version should still work? | NFR-32, and the UAT script |
+| 7 | Personal data: how long are accounts and orders kept, and how does a shopper get or delete theirs? | the first release |
+| 8 | Tax and shipping: are 15% tax and $10 shipping right for where the shop will sell? | FR-25, the first release |
+| 9 | Does production need anything that's out of scope first, such as resetting a forgotten password or order emails? | the first release |
+| 10 | Where does production keep uploaded images? See the [runbook](runbook.md#where-production-keeps-images) | the first release |
+| 11 | Late payments: refuse them and mark the order "Refund due", as now, or something else? | confirming task 2 |
+
+The settings still to decide for the security review are in
+[its own checklist](security-review.md#4-settings-outside-the-code).
