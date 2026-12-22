@@ -392,5 +392,7 @@ and shows the rest of the order.
 
 ### 7. Add `NODE_ENV` to `.env.example`
 **Done** (see the [release notes](release-notes.md)). It's set to `development`, so
-that a `.env` copied from it doesn't mark the sign-in cookie for HTTPS only. A `.env`
-from before this may need it added.
+that a `.env` copied from it doesn't mark the sign-in cookie for HTTPS only.
+
+**Left for the maintainer:** check that the `.env` on your PC has
+`NODE_ENV=development`, and add it if it doesn't.

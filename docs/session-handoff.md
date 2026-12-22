@@ -57,6 +57,8 @@ Most tests for tasks 1 and 2 need a database, so in a cloud session they only ru
 
 - **After task 4:** do the UAT script once on the QA site before the first release (see
   "Run the UAT script" in the [runbook](runbook.md)), and correct what isn't clear.
+- **After task 7 (#57):** check that the `.env` on your PC has `NODE_ENV=development`,
+  and add it if it doesn't.
 
 Done by the maintainer on 2026-12-20, and logged in the runbook: `PROXY_HOPS` and
 `JWT_SECRET` on the QA site, `npm run test:qa`, the newest Node.js 24 on Render
