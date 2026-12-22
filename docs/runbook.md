@@ -344,6 +344,13 @@ uploads in 15 minutes; wait, or restart the service, which clears the counts.
 With `Images only!`: the file isn't a PNG, JPEG or WebP image, whatever its name
 says.
 
+### An order went out without being paid in the shop
+
+For example, the shopper paid in cash. Open it as an admin, select **Deliver Without
+Payment**, and say why. The order keeps the reason and your name, which shoppers don't see.
+It goes on saying "Not Paid", and the shopper can still pay it with PayPal: the shop can't
+record a payment made another way. It can't be undone in the shop.
+
 ### A product shows out of stock with no sales
 
 Placing an order takes the stock. An unpaid order gives it back when it's

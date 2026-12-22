@@ -419,16 +419,9 @@ says "Not recorded" where nobody wrote a reason down.
 Each in its own pull request, with a test. The details are under
 [Gaps](specification.md#gaps) in the specification, which is updated as each one closes.
 
-- **FR-53:** the server lets an admin mark an unpaid order delivered, though the page
-  doesn't offer it. Decided by the maintainer on 2026-12-22:
-  - The server refuses it until the order is paid.
-  - An admin can override that by giving a justification, which is required. Keep it on
-    the order with who gave it and when, and show it to admins on the order page.
-  - A cancelled or expired order still can't be delivered (FR-44): its items are back in
-    stock.
-  - The maintainer's answer also named orders that are **returned**. The shop has no
-    returns, so ask what should happen before building that part (decision 2 below).
-  - Update the specification, and the UAT script if its steps change.
+- **The delivery rule: done** (2026-12-22, FR-53). An admin has to give a justification to
+  mark an unpaid order delivered. The maintainer's answer also named orders that are
+  **returned**. The shop has no returns, so that part waits for decision 2 below.
 - **NFR-33:** label the bin button and the quantity list in the cart, for screen readers.
   Then add an automated accessibility check, once the maintainer has chosen a standard.
 - **Lost payments: done** (2026-12-22, FR-35). The server now finds a payment by itself when

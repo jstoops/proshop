@@ -20,7 +20,7 @@ and the secrets are done, and the maintainer will finish the rest (the checklist
 of settings outside the code, and a decision for each item left open) later. The
 package upgrades that #41 listed wait until the review is finished, each in its
 own PR. Tasks 1 to 4 and 6 to 9 are done. **Next: task 10,** the gaps found by the
-specification. The lost payments are done; next are the delivery rule and the cart labels.
+specification. The lost payments and the delivery rule are done; next are the cart labels.
 Only the part about returned orders is waiting for an answer. Done so far:
 
 - **Uploaded images (task 1):** done (#50). QA, demos and development keep them in
@@ -37,6 +37,9 @@ Only the part about returned orders is waiting for an answer. Done so far:
 - **Lost payments (task 10):** done (#60). The order page saves each PayPal order on the shop's
   order before it can be paid, and the server asks PayPal about them
   (`backend/utils/orderPayments.js`).
+- **The delivery rule (task 10):** done. An unpaid order needs a justification
+  (`unpaidDelivery` on the order). Queries leave that field out unless they ask for it,
+  and only an admin's order page does.
 
 **Not decided yet:** whether production keeps images on a disk, in an outside service
 or in MongoDB. The maintainer has to choose before the first release to production:
@@ -365,8 +368,9 @@ Use these rather than formatting inline, so every page reads the same:
   `browser()` in `api.test.js`, which keep the token; a hand-made cookie needs
   `csrfTokenFor(token)` too. In `e2e-qa`, `openShop`'s `api` sends it.
 - **Closing an order and paying it each match only an unpaid, open order**
-  (`OPEN_AND_UNPAID` in `backend/utils/unpaidOrders.js`). A new change to an
+  (`OPEN_AND_UNPAID` in `backend/utils/orderPayments.js`). A new change to an
   order's payment or delivery must use it too, or it could act on a closed one.
+  Closing also skips a delivered order: an admin can deliver one that isn't paid.
   Tests make an order look older with `Order.collection.updateOne`: the model
   doesn't let `createdAt` change.
 - **`PROXY_HOPS` must match the proxies in front of the app.** It's how Express

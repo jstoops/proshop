@@ -154,7 +154,7 @@ The UAT script hasn't been done yet, so what only it tests hasn't been confirmed
 | FR-50 | Admins can create, change and delete products, including the price and the number in stock | BR-07 | [api][api]: “lets an admin create, update, and delete a product”<br>[admin pages][admin pages]: “saves the changes and returns to the product list”<br>[QA products][QA products]: “an admin creates, edits and deletes a product”<br>[UAT](uat-script.md#2-make-a-test-product): steps 6 to 9 and [step 32](uat-script.md#7-put-things-back) |
 | FR-51 | Admins can upload a product's picture: a PNG, JPEG or WebP image of up to 2 MB | BR-07 | [upload, MongoDB][upload, MongoDB]: “stores an image with who uploaded it, and serves it back”<br>[upload, disk][upload, disk]: “refuses an image larger than 2 MB, with a clear message”<br>[admin pages][admin pages]: “uploads an image and puts its path in the form”<br>[QA products][QA products]: “an admin uploads a product image, which the shop serves back”<br>[UAT](uat-script.md#2-make-a-test-product): step 8 |
 | FR-52 | Admins can list all orders and open any, also when its shopper's account has been deleted | BR-06, BR-07 | [admin pages][admin pages]: “lists every order with its customer, date, total, and status”<br>[api][api]: “shows an admin the order of an account that has been deleted”<br>[UAT](uat-script.md#5-deliver-and-redeploy): steps 22 and 23 |
-| FR-53 | Admins can mark a paid order as delivered | BR-06, BR-07 | [api][api]: “lets an admin list orders and mark one delivered”<br>[order page][order page]: “lets an admin mark a paid order as delivered”<br>[order page][order page]: “hides the delivery button until the order is paid”<br>[UAT](uat-script.md#5-deliver-and-redeploy): step 24<br>**Partly tested:** only the page checks that it's paid (see [Gaps](#gaps)) |
+| FR-53 | Admins can mark a paid order as delivered. One that isn't paid needs a justification, which is kept on the order with who gave it, for admins only. It can still be paid, but no longer expires or is cancelled | BR-05, BR-06, BR-07 | [api][api]: “lets an admin list orders and mark a paid one delivered”<br>[api][api]: “refuses without a justification”<br>[api][api]: “keeps the justification and who gave it, for admins only”<br>[api][api]: “never expires or cancels it afterwards, since its items are gone”<br>[api][api]: “can still be paid afterwards, without showing the shopper why”<br>[order page][order page]: “lets an admin mark a paid order as delivered”<br>[order page][order page]: “lets an admin deliver an unpaid order, with a justification”<br>[UAT](uat-script.md#5-deliver-and-redeploy): step 24 |
 | FR-54 | Admins can list accounts, change their name and email, and make one an admin or stop it being one | BR-07 | [api][api]: “lets an admin list, read, update, and delete shoppers”<br>[admin pages][admin pages]: “lists users, marks admins, and only offers edit or delete for shoppers” |
 | FR-55 | Admins can delete a shopper's account, but not an admin's | BR-07, BR-08 | [api][api]: “refuses to delete an admin account”<br>[api][api]: “rejects the session of an account that has been deleted”<br>[admin pages][admin pages]: “deletes a shopper after confirming, then reloads the list” |
 
@@ -225,9 +225,9 @@ tables above.
 | BR-02 | FR-10, FR-11, FR-12, FR-13, FR-14, FR-15, FR-16, FR-22 | — | none |
 | BR-03 | FR-20, FR-21, FR-22, FR-23, FR-24, FR-25, FR-26 | NFR-20 | none |
 | BR-04 | FR-26, FR-30, FR-31, FR-32, FR-33, FR-34, FR-35, FR-44 | NFR-20, NFR-21, NFR-22 | none |
-| BR-05 | FR-27, FR-42, FR-43 | NFR-21 | none |
-| BR-06 | FR-34, FR-35, FR-40, FR-41, FR-42, FR-43, FR-44, FR-52, FR-53 | — | FR-53 |
-| BR-07 | FR-50, FR-51, FR-52, FR-53, FR-54, FR-55 | NFR-24 | FR-53 |
+| BR-05 | FR-27, FR-42, FR-43, FR-53 | NFR-21 | none |
+| BR-06 | FR-34, FR-35, FR-40, FR-41, FR-42, FR-43, FR-44, FR-52, FR-53 | — | none |
+| BR-07 | FR-50, FR-51, FR-52, FR-53, FR-54, FR-55 | NFR-24 | none |
 | BR-08 | FR-12, FR-14, FR-15, FR-16, FR-40, FR-55 | NFR-01, NFR-02, NFR-03, NFR-04, NFR-05, NFR-06, NFR-07, NFR-08, NFR-09, NFR-10, NFR-11, NFR-12, NFR-23, NFR-53 | none |
 | BR-09 | — | NFR-09, NFR-22, NFR-24, NFR-25, NFR-30, NFR-31, NFR-32, NFR-33, NFR-40, NFR-41 | NFR-25, NFR-33, NFR-41 |
 | BR-10 | — | NFR-12, NFR-23, NFR-50, NFR-51, NFR-52, NFR-53, NFR-54 | none |
@@ -239,7 +239,6 @@ decision to accept it.
 
 | Requirement | Gap |
 |---|---|
-| FR-53 | The page only offers "Mark As Delivered" for a paid order, but the server doesn't check: it lets an admin mark an unpaid one delivered, and a test does so. Decided 2026-12-22: the server refuses it until the order is paid, unless the admin overrides that with a written justification. Planned as task 10 in the [maintenance plan](maintenance-plan.md) |
 | NFR-25 | Backups haven't been checked or restored. They are on the checklist in the [security review](security-review.md#4-settings-outside-the-code) |
 | NFR-33 | The bin button and the quantity list in the cart have no label, so a screen reader can't say what they are. No test covers accessibility as a whole, such as contrast and using only the keyboard |
 | NFR-41 | Nothing measures speed. The search reads every product, and the admin's order and user lists load every record (accepted for now, see [the index check](maintenance-plan.md#check-the-databases-indexes)) |
