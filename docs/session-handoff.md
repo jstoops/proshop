@@ -20,8 +20,8 @@ and the secrets are done, and the maintainer will finish the rest (the checklist
 of settings outside the code, and a decision for each item left open) later. The
 package upgrades that #41 listed wait until the review is finished, each in its
 own PR. Tasks 1 to 4 and 6 to 8 are done. **Next: task 9,** the architecture
-document, then the cart labels in task 10. Neither is waiting for an answer. Done so
-far:
+document, then the cart labels and the delivery rule in task 10. Only the part about
+returned orders is waiting for an answer. Done so far:
 
 - **Uploaded images (task 1):** done (#50). QA, demos and development keep them in
   MongoDB; `IMAGE_STORAGE=disk` keeps them in `UPLOADS_DIR` instead.
@@ -59,9 +59,8 @@ Most tests for tasks 1 and 2 need a database, so in a cloud session they only ru
 
 - **After task 4:** do the UAT script once on the QA site before the first release (see
   "Run the UAT script" in the [runbook](runbook.md)), and correct what isn't clear.
-- **After task 8:** answer "For the maintainer to decide" in
-  [specification.md](specification.md), and say whether an unpaid order may be marked
-  delivered (FR-53 in its gaps).
+- **Open decisions:** they're listed in "Decisions for the maintainer" at the end of the
+  [plan](maintenance-plan.md#decisions-for-the-maintainer). Add new ones there.
 - **After task 7 (#57):** check that the `.env` on your PC has `NODE_ENV=development`,
   and add it if it doesn't.
 
