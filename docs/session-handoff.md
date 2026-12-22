@@ -6,7 +6,7 @@ What changed is in [release-notes.md](release-notes.md). Releasing to production
 tasks run against a database and common problems are in [runbook.md](runbook.md):
 add a line to its log for anything done by hand to a hosted site or a database.
 
-## Where things stand (2026-12-20)
+## Where things stand (2026-12-22)
 
 All finished work is merged, and all tests pass in CI. There is no production
 database yet. Since the last handoff, the review of the code for task 5 found and
@@ -19,7 +19,7 @@ indexes.
 and the secrets are done, and the maintainer will finish the rest (the checklist
 of settings outside the code, and a decision for each item left open) later. The
 package upgrades that #41 listed wait until the review is finished, each in its
-own PR. Meanwhile, go on with tasks 1 to 4, in order. **Next: task 3.** None of
+own PR. Meanwhile, go on with tasks 1 to 4, in order. **Next: task 4.** None of
 them is waiting for an answer:
 
 - **Uploaded images (task 1):** done (#50). QA, demos and development keep them in
@@ -27,6 +27,8 @@ them is waiting for an answer:
 - **Unpaid orders (task 2):** done (#52). The shopper or an admin can cancel one,
   and it expires after `UNPAID_ORDER_HOURS` (24). Order requests are limited to
   600 per address in 15 minutes.
+- **The implementation plan (task 3):** done. It's now an ordered guide to building
+  the shop, and links to the code.
 
 **Not decided yet:** whether production keeps images on a disk, in an outside service
 or in MongoDB. The maintainer has to choose before the first release to production:

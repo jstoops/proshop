@@ -58,8 +58,8 @@ More documentation:
 - [Maintenance plan](docs/maintenance-plan.md): how the shop is tested and
   secured, the regular maintenance, and what's next
 - [Session handoff](docs/session-handoff.md): practical notes for working on the code
-- [Implementation plan](docs/implementation-plan.md): the original notes on building
-  and hosting the shop, out of date in places
+- [Implementation plan](docs/implementation-plan.md): how the shop is built, step
+  by step, with links to the code, troubleshooting and JavaScript tips
 
 ## Technologies
 

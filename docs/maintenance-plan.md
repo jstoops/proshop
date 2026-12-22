@@ -336,29 +336,12 @@ date, gives its stock back once, and can't be paid or delivered. The code is in
   order "Refund due", rather than reopening it. Anything else gets its own PR.
 
 ### 3. Clean up `docs/implementation-plan.md`
-The maintainer's notes on building the site from scratch: about 960 lines, hard
-to follow, and out of date in places.
-
-- **Fix the Markdown.** Headings have no space after the `#`, so they show as
-  plain text. No code is in a code block, so GitHub hides JSX such as `<Form>`.
-  Use one title, `##` sections, a table of contents and real lists; some
-  numbering skips steps.
-- **Make it concise.** Put the steps in the order they're done, with the general
-  JavaScript and React tips in a section at the end or removed. Link to the code
-  instead of repeating long examples. The tools list is already in the README:
-  keep it in one place. Give every troubleshooting entry the same layout
-  (problem, cause, fix).
-- **Match the code as it is now**, or say what changed since:
-  - Vite, not Create React App; its proxy is in `vite.config.js`
-  - React Router 7 without `react-router-bootstrap` (`LinkContainer`)
-  - no `defaultProps`; `dotenv` is a normal dependency, not a dev one
-  - the addresses are `POST /api/users` and `/api/upload`, not
-    `/api/users/register` and `/api/uploads`
-  - sign-in lasts 30 days, not 30 minutes
-  - the payment, search and upload examples are from before the fixes in #5 and
-    #6
-- **Keep passwords, keys and database addresses out of it.** The repository is
-  public. None were found when it was added (2026-12-19).
+**Done** (2026-12-22). [implementation-plan.md](implementation-plan.md) is now a
+guide to building the shop in order, about 600 lines instead of 960, that links to
+the code instead of repeating it and matches the code as it is. Update it when a
+change makes a step wrong, such as an upgrade to a new major version. The packages
+are listed only in the README, and hosting settings only in the
+[runbook](runbook.md).
 
 ### 4. Write a UAT script for a QA tester
 Add `docs/uat-script.md`: the steps a person follows on the hosted QA site before
