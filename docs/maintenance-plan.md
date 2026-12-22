@@ -10,8 +10,8 @@ work up in a new session (environment quirks, commands, test helpers), see
 
 | | Tests | Coverage (lines / branches / functions) | CI minimum |
 |---|---|---|---|
-| Backend (`node --test`) | 301 | 99.6% / 98.5% / 100% | 99 / 98 / 100 |
-| Frontend (Vitest, Vite) | 246 | 98.0% / 98.0% / 96.2% | 97 / 97 / 96 (statements 98), plus ESLint |
+| Backend (`node --test`) | 302 | 99.6% / 98.5% / 100% | 99 / 98 / 100 |
+| Frontend (Vitest, Vite) | 247 | 98.0% / 98.0% / 96.2% | 97 / 97 / 96 (statements 98), plus ESLint |
 | Browser (Playwright) | 1 | full purchase, from browsing to paid | must pass |
 | Real database (Playwright) | 19 | accounts, sessions, orders, cancelling and expiring them, payments, products and image uploads | not in CI: run by hand before a release |
 
@@ -386,10 +386,9 @@ in `docs/security-review.md`.
    open.
 
 ### 6. Orders of a deleted account can't be opened
-Found while writing the UAT script. An admin can delete an account that has orders.
-The order list still shows them, but opening one fails with an error page, since
-`OrderScreen.jsx` expects the order to have a user. Show the order without the name
-and email instead, with a test.
+**Done** (see the [release notes](release-notes.md)). The order page crashed for an
+order whose account an admin had deleted. It now says that the account was deleted,
+and shows the rest of the order.
 
 ### 7. Add `NODE_ENV` to `.env.example`
 `.env.example` doesn't list `NODE_ENV`, so a `.env` copied from it leaves it unset.
