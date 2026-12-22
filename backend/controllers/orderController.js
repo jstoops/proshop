@@ -61,11 +61,10 @@ function closedMessage(order) {
     : 'This order was cancelled';
 }
 
-// An order as the order page shows it: an unpaid, open order with when it
-// expires
+// An order as the order page shows it: one that can expire with when it does
 function orderView(order) {
   const view = order.toJSON();
-  if (!order.isPaid && !order.closedAt) {
+  if (!order.isPaid && !order.closedAt && !order.isDelivered) {
     view.expiresAt = expiresAt(order.createdAt);
   }
   return view;
@@ -206,9 +205,9 @@ const getOrderById = asyncHandler(async (req, res) => {
   }
 
   await settleOrder(order._id);
-  res.json(
-    orderView(await Order.findById(order._id).populate('user', 'name email'))
-  );
+  const query = Order.findById(order._id).populate('user', 'name email');
+  if (req.user.isAdmin) query.select('+unpaidDelivery');
+  res.json(orderView(await query));
 });
 
 // @desc    Save the PayPal order created for an order, before it's paid
@@ -358,17 +357,47 @@ const updateOrderToPaid = asyncHandler(async (req, res) => {
   res.json(recorded.order);
 });
 
-// @desc    Update order to delivered
-// @route   GET /api/orders/:id/deliver
+// @desc    Update order to delivered. One that isn't paid needs a justification
+// @route   PUT /api/orders/:id/deliver
 // @access  Private/Admin
 const updateOrderToDelivered = asyncHandler(async (req, res) => {
-  // In one step that only matches an open order, so it can't be delivered
-  // while it's cancelled or expires
-  const updatedOrder = await Order.findOneAndUpdate(
-    { _id: req.params.id, closedAt: null },
-    { $set: { isDelivered: true, deliveredAt: Date.now() } },
-    { returnDocument: 'after' }
-  );
+  const { justification: given = '' } = req.body;
+  if (typeof given !== 'string') {
+    res.status(400);
+    throw new Error('Justification must be text');
+  }
+  const justification = given.trim();
+
+  // It may have been paid without the server knowing, or be overdue
+  await settleOrder(req.params.id);
+
+  // Each step only matches an open order that isn't delivered yet, so it
+  // can't be delivered while it's cancelled or expires. If it's paid between
+  // the two, the second one matches, and no justification is recorded
+  const undelivered = { _id: req.params.id, isDelivered: { $ne: true } };
+  const delivered = { isDelivered: true, deliveredAt: Date.now() };
+  const options = { returnDocument: 'after', runValidators: true };
+  const updatedOrder =
+    (justification &&
+      (await Order.findOneAndUpdate(
+        { ...undelivered, ...OPEN_AND_UNPAID },
+        {
+          $set: {
+            ...delivered,
+            unpaidDelivery: {
+              justification,
+              by: req.user._id,
+              name: req.user.name,
+            },
+          },
+        },
+        options
+      ))) ||
+    (await Order.findOneAndUpdate(
+      { ...undelivered, closedAt: null, isPaid: true },
+      { $set: delivered },
+      options
+    ));
 
   if (updatedOrder) {
     res.json(updatedOrder);
@@ -376,12 +405,16 @@ const updateOrderToDelivered = asyncHandler(async (req, res) => {
   }
 
   const order = await Order.findById(req.params.id);
-  if (order) {
-    res.status(400);
-    throw new Error(closedMessage(order));
+  if (!order) {
+    res.status(404);
+    throw new Error('Order not found');
   }
-  res.status(404);
-  throw new Error('Order not found');
+  res.status(400);
+  if (order.closedAt) throw new Error(closedMessage(order));
+  if (order.isDelivered) throw new Error('Order is already delivered');
+  throw new Error(
+    "This order isn't paid. To mark it delivered anyway, give a justification"
+  );
 });
 
 // @desc    Cancel an unpaid order, and give its stock back
@@ -408,7 +441,11 @@ const cancelOrder = asyncHandler(async (req, res) => {
   const current = await Order.findById(order._id);
   res.status(400);
   throw new Error(
-    current.isPaid ? "A paid order can't be cancelled" : closedMessage(current)
+    current.isPaid
+      ? "A paid order can't be cancelled"
+      : current.closedAt
+        ? closedMessage(current)
+        : "A delivered order can't be cancelled"
   );
 });
 

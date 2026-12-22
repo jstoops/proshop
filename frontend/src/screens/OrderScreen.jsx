@@ -1,6 +1,6 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Row, Col, ListGroup, Image, Card, Button } from 'react-bootstrap';
+import { Row, Col, ListGroup, Image, Card, Button, Form } from 'react-bootstrap';
 import { PayPalButtons, usePayPalScriptReducer } from '@paypal/react-paypal-js';
 import { useSelector } from 'react-redux';
 import { toast } from 'react-toastify';
@@ -40,6 +40,10 @@ const OrderScreen = () => {
   const [cancelOrder, { isLoading: loadingCancel }] = useCancelOrderMutation();
 
   const { userInfo } = useSelector((state) => state.auth);
+
+  // The form for delivering an order that isn't paid
+  const [showUnpaidDelivery, setShowUnpaidDelivery] = useState(false);
+  const [justification, setJustification] = useState('');
 
   const [{ isPending }, paypalDispatch] = usePayPalScriptReducer();
 
@@ -156,9 +160,13 @@ const OrderScreen = () => {
     }
   };
 
-  const deliverHandler = async () => {
+  const deliverHandler = async (e) => {
+    e.preventDefault();
     try {
-      await deliverOrder(orderId).unwrap();
+      await deliverOrder({
+        orderId,
+        ...(!order.isPaid && { justification }),
+      }).unwrap();
       refetch();
       toast.success('Order delivered');
     } catch (err) {
@@ -204,6 +212,14 @@ const OrderScreen = () => {
                 </Message>
               ) : (
                 <Message variant='danger'>Not Delivered</Message>
+              )}
+              {/* The server sends this to admins only */}
+              {order.unpaidDelivery && (
+                <Message variant='warning'>
+                  Marked delivered before it was paid, by{' '}
+                  {order.unpaidDelivery.name}:{' '}
+                  {order.unpaidDelivery.justification}
+                </Message>
               )}
             </ListGroup.Item>
 
@@ -328,7 +344,7 @@ const OrderScreen = () => {
                 </ListGroup.Item>
               )}
 
-              {!whyNotPayable(order) && (
+              {!whyNotPayable(order) && !order.isDelivered && (
                 <ListGroup.Item>
                   {loadingCancel && <Loader />}
                   <Button
@@ -357,6 +373,49 @@ const OrderScreen = () => {
                     >
                       Mark As Delivered
                     </Button>
+                  </ListGroup.Item>
+                )}
+
+              {userInfo?.isAdmin &&
+                !whyNotPayable(order) &&
+                !order.isDelivered && (
+                  <ListGroup.Item>
+                    {showUnpaidDelivery ? (
+                      <Form onSubmit={deliverHandler}>
+                        <Form.Group controlId='justification' className='mb-2'>
+                          <Form.Label>
+                            Why is it delivered without being paid?
+                          </Form.Label>
+                          <Form.Control
+                            as='textarea'
+                            rows={3}
+                            required
+                            maxLength={500}
+                            value={justification}
+                            onChange={(e) => setJustification(e.target.value)}
+                          />
+                          <Form.Text>
+                            Kept on the order with your name, for admins only.
+                          </Form.Text>
+                        </Form.Group>
+                        <Button
+                          type='submit'
+                          className='btn btn-block'
+                          disabled={loadingDeliver || !justification.trim()}
+                        >
+                          Mark As Delivered Unpaid
+                        </Button>
+                      </Form>
+                    ) : (
+                      <Button
+                        type='button'
+                        variant='outline-secondary'
+                        className='btn btn-block'
+                        onClick={() => setShowUnpaidDelivery(true)}
+                      >
+                        Deliver Without Payment
+                      </Button>
+                    )}
                   </ListGroup.Item>
                 )}
             </ListGroup>

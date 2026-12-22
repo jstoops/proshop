@@ -9,6 +9,11 @@ const HOUR = 60 * 60 * 1000;
 // that PayPal was taking at that moment has finished by then
 const LAST_CHECK_AFTER = 10 * 60 * 1000;
 
+// An order that an admin marked delivered before it was paid can still be
+// paid, but its items are gone: it's never closed, which would put them back
+// in stock
+const NOT_DELIVERED = { isDelivered: { $ne: true } };
+
 /** Puts the lines' quantities back in stock. */
 export async function releaseStock(lines) {
   for (const line of lines) {
@@ -35,17 +40,17 @@ async function returnStock(orderId) {
 }
 
 /**
- * Cancels or expires one order, if it's still unpaid and open, and gives its
- * stock back.
+ * Cancels or expires one order, if it's still unpaid, open and not delivered,
+ * and gives its stock back.
  *
  * @param {object} filter Which order, such as `{ _id }`
  * @param {'cancelled' | 'expired'} reason
  * @param {import('mongoose').Types.ObjectId} [by] Who cancelled it
- * @returns The closed order, or null if it wasn't open and unpaid
+ * @returns The closed order, or null if it couldn't be closed
  */
 export async function closeOrder(filter, reason, by) {
   const closed = await Order.findOneAndUpdate(
-    { ...filter, ...OPEN_AND_UNPAID },
+    { ...filter, ...OPEN_AND_UNPAID, ...NOT_DELIVERED },
     {
       $set: {
         closedAt: new Date(),
@@ -126,7 +131,10 @@ export async function settleOrder(orderId) {
  * @returns {Promise<number>} How many orders expired
  */
 export async function expireUnpaidOrders({ filter = {}, now = new Date() } = {}) {
-  return settleOrders({ ...filter, createdAt: { $lt: expiryCutoff(now) } }, now);
+  return settleOrders(
+    { ...filter, ...NOT_DELIVERED, createdAt: { $lt: expiryCutoff(now) } },
+    now
+  );
 }
 
 // Looks one last time for payments of orders that have closed, which are then
@@ -154,7 +162,12 @@ async function checkClosedOrders(now) {
  */
 export async function sweepUnpaidOrders({ now = new Date() } = {}) {
   const expired = await settleOrders(
-    { $or: [{ createdAt: { $lt: expiryCutoff(now) } }, { checkPayments: true }] },
+    {
+      $or: [
+        { ...NOT_DELIVERED, createdAt: { $lt: expiryCutoff(now) } },
+        { checkPayments: true },
+      ],
+    },
     now
   );
   await checkClosedOrders(now);
