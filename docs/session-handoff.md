@@ -8,11 +8,12 @@ add a line to its log for anything done by hand to a hosted site or a database.
 
 ## Where things stand (2026-12-31)
 
-Everything up to #63 is merged. The labels for screen readers (NFR-33), the last part of
-[task 10](maintenance-plan.md#10-close-the-gaps-found-by-the-specification) that could be
-built without a decision, are in #64. There is no production database yet.
+Everything up to #64 is merged. The accessibility check (WCAG 2.2 level AA, NFR-33) is in
+#65. There is no production database yet.
 
-**Start here:** check that #64 is merged. Everything left waits for the maintainer:
+**Start here:** check that #65 is merged. Then give every
+page a title of its own, in
+[task 10](maintenance-plan.md#10-close-the-gaps-found-by-the-specification). Everything else waits for the maintainer:
 the rest of task 5, the package upgrades, and the
 [open decisions](maintenance-plan.md#decisions-for-the-maintainer). Ask which to take first.
 
@@ -27,7 +28,7 @@ the rest of task 5, the package upgrades, and the
 | 7. `NODE_ENV` in `.env.example` | done (#57) |
 | 8. Specification | done (#58), in [specification.md](specification.md) |
 | 9. Architecture | done (#59), in [architecture.md](architecture.md) |
-| 10. Gaps in the specification | lost payments (#60), the delivery rule (#61) and returned orders (#63) and the labels for screen readers (#64) done. Backups, speed and an accessibility check wait for the maintainer |
+| 10. Gaps in the specification | lost payments (#60), the delivery rule (#61) and returned orders (#63) and the labels for screen readers (#64) done. The accessibility check (#65) is done; page titles are left. Backups and speed wait for the maintainer |
 
 **Only the maintainer can do these.** Ask whether they're done, and log them in the
 [runbook](runbook.md#log):
@@ -278,6 +279,11 @@ Coverage minimums are in two places: `frontend/vite.config.js`
   failed requests, 4xx/5xx responses with their bodies) to the CI log.
   Screenshots are uploaded as an artifact, but artifacts can't be downloaded
   from a cloud session, so the log is what to read.
+- **`e2e/accessibility.spec.js` checks every page** against WCAG 2.2 level AA with axe, on a
+  computer and a phone. Its data is in the file, so it needs no database: in a cloud session,
+  serve `frontend/build` on port 5055 with anything that answers `/api/config/paypal`, and
+  run it. Add each new page, or state that looks different, to its list. It can't judge
+  text over a picture, or the contrast of icons and borders.
 - **Locally with a different Chromium:** set `CHROMIUM_PATH` (in a cloud
   session, `/opt/pw-browsers/chromium`).
 - **Lint runs as its own CI step** (`npm run lint` in `frontend/`). Vite

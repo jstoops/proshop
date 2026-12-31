@@ -425,8 +425,12 @@ Each in its own pull request, with a test. The details are under
   order came back. Its items go back in stock, and it says "Refund due" if it was paid. Whole
   orders only, and it can't be undone ([#63](https://github.com/jstoops/proshop/pull/63)).
 - **NFR-33: labels done.** Screen readers can now say what the cart's bin buttons and
-  quantity lists, the product page's quantity list and the search box are ([#64](https://github.com/jstoops/proshop/pull/64)). An automated
-  accessibility check waits for the maintainer to choose a standard (decision 4 below).
+  quantity lists, the product page's quantity list and the search box are ([#64](https://github.com/jstoops/proshop/pull/64)).
+- **NFR-33: automated check done.** CI checks every page against WCAG 2.2 level AA, the
+  standard the maintainer chose on 2026-12-31 (DD-30, [#65](https://github.com/jstoops/proshop/pull/65)).
+  Left to do:
+  - Give every page a title of its own. Only the product page has one.
+  - Use the shop with only a keyboard, and with a screen reader, by hand.
 - **Lost payments: done** (2026-12-22, FR-35). The server now finds a payment by itself when
   the order page closes before reporting it.
 - **NFR-25 and NFR-41,** backups and speed, wait for the maintainer's targets.
@@ -434,14 +438,14 @@ Each in its own pull request, with a test. The details are under
 ## Decisions for the maintainer
 
 Everything that waits for the maintainer to decide, in one place. When one is decided,
-move the answer to the document it belongs to, and remove it from here.
+move the answer to the document it belongs to, and remove it from here. The others keep
+their numbers.
 
 | # | Decision | Needed for |
 |---|---|---|
 | 1 | Are the problem and the business requirements in the [specification](specification.md) right? To be reviewed later | the specification |
 | 2 | Speed and size: how fast should pages open, and for how many products, orders and shoppers at once? | NFR-41 |
 | 3 | Failures: how long may the shop be down, and how much data may be lost? | NFR-25, and the backups |
-| 4 | Accessibility: which standard, such as WCAG 2.2 level AA? | NFR-33, and an automated check |
 | 5 | Browsers: how old a version should still work? | NFR-32, and the UAT script |
 | 6 | Personal data: how long are accounts and orders kept, and how does a shopper get or delete theirs? | the first release |
 | 7 | Tax and shipping: are 15% tax and $10 shipping right for where the shop will sell? | FR-25, the first release |

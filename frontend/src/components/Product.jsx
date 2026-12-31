@@ -6,8 +6,10 @@ import { formatPrice } from '../utils/formatPrice';
 const Product = ({ product }) => {
   return (
     <Card className='my-3 p-3 rounded'>
-      <Link to={`/product/${product._id}`}>
-        <Card.Img src={product.image} variant='top' />
+      {/* The name below links to the same page, so screen readers and the
+          keyboard skip this one */}
+      <Link to={`/product/${product._id}`} tabIndex={-1} aria-hidden='true'>
+        <Card.Img src={product.image} variant='top' alt='' />
       </Link>
 
       <Card.Body>

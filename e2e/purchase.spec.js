@@ -55,7 +55,10 @@ test('a new shopper registers, checks out and pays with PayPal', async ({ page }
 
   // Browse as a guest and add two of a product to the cart
   await page.goto('/');
-  await page.getByText('Airpods Wireless Bluetooth Headphones').first().click();
+  // From the product list: exact, since the carousel's link has the price too
+  await page
+    .getByRole('link', { name: 'Airpods Wireless Bluetooth Headphones', exact: true })
+    .click();
   await expect(page).toHaveURL(/\/product\/[0-9a-f]{24}$/);
   await expect(page.getByText('Price: $89.99')).toBeVisible();
   await page.getByRole('combobox').selectOption('2');

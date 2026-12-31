@@ -1,9 +1,47 @@
+/* The theme's colors that are too pale for WCAG 2.2 AA, made just dark enough:
+   text needs a contrast of 4.5 to 1, and icons and field borders 3 to 1.
+   e2e/accessibility.spec.js checks the text */
+:root {
+  --bs-body-color: #5f6e6f;
+  --bs-body-color-rgb: 95, 110, 111;
+  --bs-secondary-color: #5f6e6f;
+  --bs-success-text: #0f7763;
+  --bs-danger-text: #b0392c;
+}
+
+.form-control,
+.form-check-input {
+  border-color: #7b8a8b;
+}
+
+.btn-outline-secondary {
+  --bs-btn-color: #5f6e6f;
+}
+
+.btn-outline-danger {
+  --bs-btn-color: #cf3a2a;
+}
+
+.badge.bg-success {
+  background-color: #118069 !important;
+}
+
+.navbar-dark {
+  --bs-navbar-color: #fff;
+  --bs-navbar-hover-color: #fff;
+  --bs-navbar-toggler-border-color: #fff;
+}
+
+.navbar-dark .nav-link:hover {
+  text-decoration: underline;
+}
+
 main {
   min-height: 80vh;
 }
 
 .bg-primary {
-  background-color: #bd5d38 !important;
+  background-color: #b85935 !important;
 }
 
 h1.logo {
@@ -14,7 +52,7 @@ h1.logo {
 }
 
 .text-primary {
-  color: #bd5d38 !important;
+  color: #b85935 !important;
 }
 
 .rating span {
@@ -22,7 +60,7 @@ h1.logo {
 }
 
 .rating svg {
-  color: #f8e825;
+  color: #b98400;
 }
 
 .rating-text {
@@ -64,5 +102,18 @@ table th {
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(0, 0, 0, 0.6);
+}
+
+/* The arrows are white, and so are many of the pictures */
+.carousel-control-prev,
+.carousel-control-next {
+  opacity: 1;
+}
+
+.carousel-control-prev-icon,
+.carousel-control-next-icon {
+  background-color: rgba(0, 0, 0, 0.6);
+  background-size: 60%;
+  border-radius: 50%;
 }

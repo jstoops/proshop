@@ -45,6 +45,12 @@ describe('Rating', () => {
     expect(almostFull[4]).toBe(halfFirst[0]);
   });
 
+  test('tells screen readers the rating, to one decimal', () => {
+    render(<Rating value={13 / 3} />);
+
+    expect(screen.getByRole('img', { name: 'Rated 4.3 out of 5 stars' })).toBeInTheDocument();
+  });
+
   test('shows the review text only when it is provided', () => {
     const { rerender } = render(<Rating value={4} text="12 reviews" />);
     expect(screen.getByText('12 reviews')).toBeInTheDocument();
@@ -163,11 +169,18 @@ describe('Product', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getAllByRole('link')[0]).toHaveAttribute('href', '/product/p1');
+    // One link: screen readers and the keyboard skip the picture's
+    expect(screen.getByRole('link', { name: 'Phone' })).toHaveAttribute(
+      'href',
+      '/product/p1'
+    );
+    const picture = document.querySelector('img');
+    expect(picture.closest('a')).toHaveAttribute('href', '/product/p1');
+    expect(picture.closest('a')).toHaveAttribute('tabindex', '-1');
     expect(screen.getByText('Phone')).toBeInTheDocument();
     expect(screen.getByText('8 reviews')).toBeInTheDocument();
     expect(screen.getByText('$599.99')).toBeInTheDocument();
-    expect(screen.getByRole('img')).toHaveAttribute('src', '/images/phone.jpg');
+    expect(picture).toHaveAttribute('src', '/images/phone.jpg');
   });
 });
 
