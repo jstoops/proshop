@@ -7,6 +7,7 @@ export function closedLabel(order) {
 // Why it can't be paid now, or null if it can
 export function whyNotPayable(order) {
   if (order.isPaid) return 'This order is already paid';
+  if (order.returnedAt) return 'This order was returned';
   if (order.closedAt) {
     return order.closedReason === 'expired'
       ? 'This order has expired'

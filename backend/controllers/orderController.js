@@ -19,6 +19,7 @@ import {
   expireUnpaidOrders,
   expiresAt,
   releaseStock,
+  returnStock,
   settleOrder,
 } from '../utils/unpaidOrders.js';
 
@@ -54,8 +55,11 @@ async function reserveStock(lines) {
   return { ok: true };
 }
 
-// Why a closed order can't be paid, delivered or cancelled
+// Why an order that was closed or returned can't be changed any more, or null
+// if it's still open
 function closedMessage(order) {
+  if (order.returnedAt) return 'This order was returned';
+  if (!order.closedAt) return null;
   return order.closedReason === 'expired'
     ? 'This order has expired'
     : 'This order was cancelled';
@@ -206,7 +210,7 @@ const getOrderById = asyncHandler(async (req, res) => {
 
   await settleOrder(order._id);
   const query = Order.findById(order._id).populate('user', 'name email');
-  if (req.user.isAdmin) query.select('+unpaidDelivery');
+  if (req.user.isAdmin) query.select('+unpaidDelivery +returnRecordedBy');
   res.json(orderView(await query));
 });
 
@@ -241,7 +245,7 @@ const addPayPalOrder = asyncHandler(async (req, res) => {
     const current = await Order.findById(order._id);
     res.status(400);
     if (current.isPaid) throw new Error('Order is already paid');
-    if (current.closedAt) throw new Error(closedMessage(current));
+    if (closedMessage(current)) throw new Error(closedMessage(current));
     throw new Error(
       'Too many attempts to pay for this order. Cancel it and place a new one'
     );
@@ -274,7 +278,7 @@ const updateOrderToPaid = asyncHandler(async (req, res) => {
     throw new Error('Order is already paid');
   }
 
-  if (order.closedAt) {
+  if (closedMessage(order)) {
     res.status(400);
     throw new Error(closedMessage(order));
   }
@@ -331,7 +335,8 @@ const updateOrderToPaid = asyncHandler(async (req, res) => {
   };
 
   // Two requests can get this far at the same moment, for the same order or
-  // with the same transaction, or while the order is cancelled or expires
+  // with the same transaction, or while the order is cancelled, expires or is
+  // returned
   let recorded;
   try {
     recorded = await recordPayment(order._id, paymentResult);
@@ -410,10 +415,51 @@ const updateOrderToDelivered = asyncHandler(async (req, res) => {
     throw new Error('Order not found');
   }
   res.status(400);
-  if (order.closedAt) throw new Error(closedMessage(order));
+  if (closedMessage(order)) throw new Error(closedMessage(order));
   if (order.isDelivered) throw new Error('Order is already delivered');
   throw new Error(
     "This order isn't paid. To mark it delivered anyway, give a justification"
+  );
+});
+
+// @desc    Record that a delivered order was returned, and give its stock back
+// @route   PUT /api/orders/:id/return
+// @access  Private/Admin
+const returnOrder = asyncHandler(async (req, res) => {
+  // It may have been paid without the server knowing
+  await settleOrder(req.params.id);
+
+  // Each step only matches a delivered order that isn't returned yet. If it's
+  // paid between the two, the second one matches, and its payment is refunded
+  const delivered = { _id: req.params.id, isDelivered: true };
+  const returned = {
+    returnedAt: Date.now(),
+    returnRecordedBy: { by: req.user._id, name: req.user.name },
+  };
+  const recorded =
+    (await Order.findOneAndUpdate(
+      { ...delivered, ...OPEN_AND_UNPAID },
+      { $set: returned }
+    )) ||
+    (await Order.findOneAndUpdate(
+      { ...delivered, isPaid: true, returnedAt: null },
+      { $set: { ...returned, refundDue: true } }
+    ));
+
+  if (recorded) {
+    await returnStock(recorded._id);
+    res.json(await Order.findById(recorded._id));
+    return;
+  }
+
+  const order = await Order.findById(req.params.id);
+  if (!order) {
+    res.status(404);
+    throw new Error('Order not found');
+  }
+  res.status(400);
+  throw new Error(
+    closedMessage(order) ?? 'Only a delivered order can be returned'
   );
 });
 
@@ -443,9 +489,7 @@ const cancelOrder = asyncHandler(async (req, res) => {
   throw new Error(
     current.isPaid
       ? "A paid order can't be cancelled"
-      : current.closedAt
-        ? closedMessage(current)
-        : "A delivered order can't be cancelled"
+      : (closedMessage(current) ?? "A delivered order can't be cancelled")
   );
 });
 
@@ -465,6 +509,7 @@ export {
   addPayPalOrder,
   updateOrderToPaid,
   updateOrderToDelivered,
+  returnOrder,
   cancelOrder,
   getOrders,
 };

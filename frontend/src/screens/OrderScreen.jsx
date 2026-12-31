@@ -14,6 +14,7 @@ import {
   useGetOrderDetailsQuery,
   useGetPaypalClientIdQuery,
   usePayOrderMutation,
+  useReturnOrderMutation,
   useSavePayPalOrderMutation,
 } from '../slices/ordersApiSlice';
 import { errorMessage } from '../utils/errorMessage';
@@ -38,6 +39,8 @@ const OrderScreen = () => {
     useDeliverOrderMutation();
 
   const [cancelOrder, { isLoading: loadingCancel }] = useCancelOrderMutation();
+
+  const [returnOrder, { isLoading: loadingReturn }] = useReturnOrderMutation();
 
   const { userInfo } = useSelector((state) => state.auth);
 
@@ -174,6 +177,26 @@ const OrderScreen = () => {
     }
   };
 
+  const returnHandler = async () => {
+    const refund = order.isPaid
+      ? ', and its payment is marked as due for a refund'
+      : '';
+    if (
+      !window.confirm(
+        `Was the whole order returned? Its items go back on sale${refund}. This can't be undone.`
+      )
+    ) {
+      return;
+    }
+    try {
+      await returnOrder(orderId).unwrap();
+      refetch();
+      toast.success('Order returned');
+    } catch (err) {
+      toast.error(errorMessage(err));
+    }
+  };
+
   return isLoading ? (
     <Loader />
   ) : error ? (
@@ -213,6 +236,14 @@ const OrderScreen = () => {
               ) : (
                 <Message variant='danger'>Not Delivered</Message>
               )}
+              {order.returnedAt && (
+                <Message variant='warning'>
+                  Returned on {formatDateTime(order.returnedAt)}
+                  {/* The server sends this to admins only */}
+                  {order.returnRecordedBy &&
+                    `, recorded by ${order.returnRecordedBy.name}`}
+                </Message>
+              )}
               {/* The server sends this to admins only */}
               {order.unpaidDelivery && (
                 <Message variant='warning'>
@@ -239,14 +270,20 @@ const OrderScreen = () => {
               ) : (
                 <Message variant='danger'>
                   Not Paid
+                  {order.returnedAt &&
+                    '. The order was returned, so it can no longer be paid.'}
                   {order.expiresAt &&
                     `. Pay by ${formatDateTime(order.expiresAt)}, or the order is cancelled.`}
                 </Message>
               )}
               {order.refundDue && (
                 <Message variant='danger'>
-                  A payment arrived after the order was closed, and will be
-                  refunded (PayPal transaction {order.paymentResult?.id}).
+                  {order.isPaid
+                    ? 'The order was returned, and its payment'
+                    : `A payment arrived after the order was ${
+                        order.returnedAt ? 'returned' : 'closed'
+                      }, and`}{' '}
+                  will be refunded (PayPal transaction {order.paymentResult?.id}).
                 </Message>
               )}
             </ListGroup.Item>
@@ -375,6 +412,21 @@ const OrderScreen = () => {
                     </Button>
                   </ListGroup.Item>
                 )}
+
+              {userInfo?.isAdmin && order.isDelivered && !order.returnedAt && (
+                <ListGroup.Item>
+                  {loadingReturn && <Loader />}
+                  <Button
+                    type='button'
+                    variant='outline-secondary'
+                    className='btn btn-block'
+                    onClick={returnHandler}
+                    disabled={loadingReturn}
+                  >
+                    Mark As Returned
+                  </Button>
+                </ListGroup.Item>
+              )}
 
               {userInfo?.isAdmin &&
                 !whyNotPayable(order) &&

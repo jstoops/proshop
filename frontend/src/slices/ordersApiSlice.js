@@ -62,6 +62,12 @@ export const orderApiSlice = apiSlice.injectEndpoints({
         body: { justification },
       }),
     }),
+    returnOrder: builder.mutation({
+      query: (orderId) => ({
+        url: `${ORDERS_URL}/${orderId}/return`,
+        method: 'PUT',
+      }),
+    }),
   }),
 });
 
@@ -75,4 +81,5 @@ export const {
   useGetMyOrdersQuery,
   useGetOrdersQuery,
   useDeliverOrderMutation,
+  useReturnOrderMutation,
 } = orderApiSlice;
