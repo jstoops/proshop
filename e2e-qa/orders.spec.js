@@ -111,6 +111,46 @@ test('a new shopper finds a product, registers, orders two, pays, and gets them'
   });
 });
 
+test('an admin records a returned order, which puts its items back and is due for a refund', async ({
+  admin,
+  openShop,
+  paypal,
+}) => {
+  const product = await createProduct(admin, { countInStock: 5 });
+  const [ann, staff] = await Promise.all([openShop('Ann'), openShop(admin)]);
+  const order = await placeOrder(ann.api, product, 2);
+  const payment = await paypal.payUsd(order.totalPrice.toFixed(2), order._id);
+  const paid = await ann.api.put(`/api/orders/${order._id}/pay`, {
+    data: { id: payment.id, status: payment.status },
+  });
+  expect(paid.status(), await paid.text()).toBe(200);
+
+  const { page } = staff;
+  await page.goto(`/order/${order._id}`);
+  await page.getByRole('button', { name: 'Mark As Delivered' }).click();
+  await expect(page.getByText(/^Delivered on /)).toBeVisible();
+  expect(await stockOf(product)).toBe(3);
+  page.on('dialog', (dialog) => dialog.accept());
+  await page.getByRole('button', { name: 'Mark As Returned' }).click();
+
+  await expect(page.getByText(/^Returned on .*, recorded by /)).toBeVisible();
+  await expect(page.getByText(/its payment will be refunded/)).toBeVisible();
+  expect(await stockOf(product)).toBe(5);
+  expect(await Order.findById(order._id)).toMatchObject({
+    isPaid: true,
+    refundDue: true,
+    stockReserved: false,
+  });
+
+  await ann.page.goto('/profile');
+  const row = ann.page.getByRole('row').filter({ hasText: order._id });
+  await expect(row).toContainText('Refund due');
+  await expect(row).toContainText('Returned');
+  // Once only
+  expect((await staff.api.put(`/api/orders/${order._id}/return`)).status()).toBe(400);
+  expect(await stockOf(product)).toBe(5);
+});
+
 test('sells the last item to only one of two shoppers', async ({ admin, openShop }) => {
   const product = await createProduct(admin, { label: 'last item', countInStock: 1 });
   const pages = await Promise.all(

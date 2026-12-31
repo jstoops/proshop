@@ -153,8 +153,10 @@ Do this even if steps failed or you stopped early.
 |---|---|---|---|---|---|
 | 30 | | As the **shopper**, open the unpaid order, select **Cancel Order**, and confirm | "Order cancelled" shows, the order says "Cancelled on" with today's date, and PayPal's buttons are gone | ☐ | ☐ |
 | 31 | | Reload the test product's page | Qty goes up to 2 again: the cancelled item is back on sale | ☐ | ☐ |
-| 32 | | As the **admin**, open **Admin**, **Products**. Select the bin next to **the test product**, check that it's the right one, and confirm | "Product deleted" shows, and it's gone from the list | ☐ | ☐ |
-| 33 | | Sign out in both windows | The Sign In page shows in each | ☐ | ☐ |
+| 32 | | As the **admin**, open the $56.00 order you marked as delivered, select **Mark As Returned**, and confirm | "Order returned" shows, the order says "Returned on" with today's date, and that its payment will be refunded | ☐ | ☐ |
+| 33 | | Reload the test product's page | Qty goes up to 4: the 2 returned items are back on sale | ☐ | ☐ |
+| 34 | | As the **admin**, open **Admin**, **Products**. Select the bin next to **the test product**, check that it's the right one, and confirm | "Product deleted" shows, and it's gone from the list | ☐ | ☐ |
+| 35 | | Sign out in both windows | The Sign In page shows in each | ☐ | ☐ |
 
 **These stay:** the test orders, since the shop can't delete an order, and the
 shopper's account. Don't delete the account: its orders would no longer say whose they
