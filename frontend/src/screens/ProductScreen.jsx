@@ -72,8 +72,15 @@ const ProductScreen = () => {
     }
   };
 
+  // The last product stays in `data` when the next one can't be loaded
+  const shown = error ? undefined : product;
+
   return (
     <>
+      <Meta
+        title={shown?.name ?? 'Product'}
+        description={shown?.description}
+      />
       <Link className='btn btn-light my-3' to='/'>
         Go Back
       </Link>
@@ -85,7 +92,6 @@ const ProductScreen = () => {
         </Message>
       ) : (
         <>
-          <Meta title={product.name} description={product.description} />
           <Row>
             <Col md={6}>
               <Image src={product.image} alt={product.name} fluid />

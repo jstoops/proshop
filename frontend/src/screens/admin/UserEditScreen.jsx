@@ -11,6 +11,7 @@ import {
   useUpdateUserMutation,
 } from '../../slices/usersApiSlice';
 import { errorMessage } from '../../utils/errorMessage';
+import Meta from '../../components/Meta';
 
 // The form starts from the loaded user. UserEditScreen keys it by the user's
 // id, so it starts afresh for another user, and a refetch of the same one
@@ -91,6 +92,7 @@ const UserEditScreen = () => {
 
   return (
     <>
+      <Meta title='Edit User' />
       <Link to='/admin/userlist' className='btn btn-light my-3'>
         Go Back
       </Link>

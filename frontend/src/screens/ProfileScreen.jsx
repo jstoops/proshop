@@ -14,6 +14,7 @@ import { Link } from 'react-router-dom';
 import { errorMessage } from '../utils/errorMessage';
 import { formatPrice } from '../utils/formatPrice';
 import { formatDate } from '../utils/formatDate';
+import Meta from '../components/Meta';
 
 const ProfileScreen = () => {
   // Only signed-in users reach this page (PrivateRoute), so userInfo is set
@@ -62,6 +63,7 @@ const ProfileScreen = () => {
 
   return (
     <Row>
+      <Meta title='Profile' />
       <Col md={3}>
         <h2>User Profile</h2>
 

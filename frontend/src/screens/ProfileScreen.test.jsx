@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { HelmetProvider } from 'react-helmet-async';
 import { Provider } from 'react-redux';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { toast } from 'react-toastify';
@@ -48,15 +49,17 @@ function renderProfile({ userInfo = jane } = {}) {
     cart: { cartItems: [], shippingAddress: {}, paymentMethod: 'PayPal' },
   });
   render(
-    <Provider store={store}>
-      <MemoryRouter initialEntries={['/profile']}>
-        <Routes>
-          <Route path='/profile' element={<ProfileScreen />} />
-          <Route path='/order/:id' element={<h1>Order page</h1>} />
-        </Routes>
-        <LocationDisplay />
-      </MemoryRouter>
-    </Provider>
+    <HelmetProvider>
+      <Provider store={store}>
+        <MemoryRouter initialEntries={['/profile']}>
+          <Routes>
+            <Route path='/profile' element={<ProfileScreen />} />
+            <Route path='/order/:id' element={<h1>Order page</h1>} />
+          </Routes>
+          <LocationDisplay />
+        </MemoryRouter>
+      </Provider>
+    </HelmetProvider>
   );
   return store;
 }

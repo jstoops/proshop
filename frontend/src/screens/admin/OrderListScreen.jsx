@@ -8,12 +8,14 @@ import { Link } from 'react-router-dom';
 import { errorMessage } from '../../utils/errorMessage';
 import { formatPrice } from '../../utils/formatPrice';
 import { formatDate } from '../../utils/formatDate';
+import Meta from '../../components/Meta';
 
 const OrderListScreen = () => {
   const { data: orders, isLoading, error } = useGetOrdersQuery();
 
   return (
     <>
+      <Meta title='Orders' />
       <h1>Orders</h1>
       {isLoading ? (
         <Loader />

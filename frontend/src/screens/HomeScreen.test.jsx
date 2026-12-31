@@ -285,3 +285,17 @@ describe('HomeScreen errors', () => {
     expect(screen.getByRole('link', { name: 'Go Back' })).toBeInTheDocument();
   });
 });
+
+describe('HomeScreen title', () => {
+  test.each([
+    ['/', 'Welcome To JDSCraft Shop!'],
+    ['/page/2', 'Page 2 - JDSCraft'],
+    ['/search/phone', 'Search: phone - JDSCraft'],
+    ['/search/phone/page/2', 'Search: phone, Page 2 - JDSCraft'],
+  ])('says which page it is: %s', async (route, title) => {
+    api = serveProducts();
+    renderHome(route);
+
+    await waitFor(() => expect(document.title).toBe(title));
+  });
+});

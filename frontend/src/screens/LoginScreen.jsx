@@ -10,6 +10,7 @@ import { setCredentials } from '../slices/authSlice';
 import { toast } from 'react-toastify';
 import { safeRedirect } from '../utils/safeRedirect';
 import { errorMessage } from '../utils/errorMessage';
+import Meta from '../components/Meta';
 
 const LoginScreen = () => {
   const [email, setEmail] = useState('');
@@ -45,6 +46,7 @@ const LoginScreen = () => {
 
   return (
     <FormContainer>
+      <Meta title='Sign In' />
       <h1>Sign In</h1>
 
       <Form onSubmit={submitHandler}>

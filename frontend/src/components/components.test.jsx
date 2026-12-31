@@ -119,7 +119,7 @@ describe('Meta', () => {
   }
 
   test('uses the default shop title and meta tags', async () => {
-    await renderMeta(undefined, 'Welcome To ProShop');
+    await renderMeta(undefined, 'Welcome To JDSCraft Shop!');
 
     expect(document.querySelector('meta[name="description"]')).toHaveAttribute(
       'content',
@@ -138,7 +138,7 @@ describe('Meta', () => {
         description: 'A phone',
         keywords: 'phone, mobile',
       },
-      'Phone'
+      'Phone - JDSCraft'
     );
 
     expect(document.querySelector('meta[name="description"]')).toHaveAttribute(

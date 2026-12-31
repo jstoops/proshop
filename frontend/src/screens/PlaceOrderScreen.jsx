@@ -10,6 +10,7 @@ import { useCreateOrderMutation } from '../slices/ordersApiSlice';
 import { clearCartItems } from '../slices/cartSlice';
 import { errorMessage } from '../utils/errorMessage';
 import { formatPrice } from '../utils/formatPrice';
+import Meta from '../components/Meta';
 
 const PlaceOrderScreen = () => {
   const navigate = useNavigate();
@@ -47,6 +48,7 @@ const PlaceOrderScreen = () => {
 
   return (
     <>
+      <Meta title='Place Order' />
       <CheckoutSteps step1 step2 step3 step4 />
       <Row>
         <Col md={8}>
