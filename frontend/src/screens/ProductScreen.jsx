@@ -131,10 +131,13 @@ const ProductScreen = () => {
                   {product.countInStock > 0 && (
                     <ListGroup.Item>
                       <Row>
-                        <Col>Qty</Col>
+                        <Col as='label' htmlFor='qty'>
+                          Qty
+                        </Col>
                         <Col>
                           <Form.Control
                             as='select'
+                            id='qty'
                             value={qty}
                             onChange={(e) => setQty(Number(e.target.value))}
                           >

@@ -30,6 +30,7 @@ const SearchBox = () => {
         onChange={(e) => setKeyword(e.target.value)}
         value={keyword}
         placeholder='Search Products...'
+        aria-label='Search Products'
         className='mr-sm-2 ml-sm-5'
       ></Form.Control>
       <Button type='submit' variant='light' className='p-2 mx-2'>

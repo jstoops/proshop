@@ -196,7 +196,7 @@ The UAT script hasn't been done yet, so what only it tests hasn't been confirmed
 | NFR-30 | When something fails, the page stays usable and says what went wrong in plain words | BR-09 | [error text][error text]: “replaces a network failure with a readable message”<br>[checkout][checkout]: “stays usable when the server cannot be reached”<br>[home page][home page]: “shows an error instead of crashing when the server cannot be reached”<br>[order page][order page]: “shows an error instead of crashing when the server cannot be reached” |
 | NFR-31 | Dates and prices look the same on every page, with dates in the viewer's time zone | BR-09 | [price format][price format]: “always shows cents”<br>[date format][date format]: “uses the viewer's time zone” |
 | NFR-32 | The shop works in Chrome, Edge, Firefox and Safari, on a computer and a phone | BR-09 | [browser][browser]: “a new shopper registers, checks out and pays with PayPal” (Chromium only)<br>[UAT](uat-script.md#6-other-browsers-and-a-phone): steps 26 to 29 |
-| NFR-33 | People who use a screen reader or only a keyboard can use the shop | BR-09 | [admin pages][admin pages]: “lists users, marks admins, and only offers edit or delete for shoppers” (button and icon labels)<br>**Partly tested:** only some labels (see [Gaps](#gaps)) |
+| NFR-33 | People who use a screen reader or only a keyboard can use the shop | BR-09 | [admin pages][admin pages]: “lists users, marks admins, and only offers edit or delete for shoppers” (button and icon labels)<br>[cart page][cart page]: “names the product in each quantity list and bin button, for screen readers”<br>**Partly tested:** only labels (see [Gaps](#gaps)) |
 
 ### Performance
 
@@ -241,7 +241,7 @@ decision to accept it.
 | Requirement | Gap |
 |---|---|
 | NFR-25 | Backups haven't been checked or restored. They are on the checklist in the [security review](security-review.md#4-settings-outside-the-code) |
-| NFR-33 | The bin button and the quantity list in the cart have no label, so a screen reader can't say what they are. No test covers accessibility as a whole, such as contrast and using only the keyboard |
+| NFR-33 | No test covers accessibility as a whole, such as contrast and using only the keyboard. It waits for a standard to test against (question 4 below) |
 | NFR-41 | Nothing measures speed. The search reads every product, and the admin's order and user lists load every record (accepted for now, see [the index check](maintenance-plan.md#check-the-databases-indexes)) |
 
 ## For the maintainer to decide

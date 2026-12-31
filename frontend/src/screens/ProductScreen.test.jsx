@@ -158,7 +158,7 @@ describe('ProductScreen add to cart', () => {
     ({ api } = serveProduct(makeProduct({ countInStock: 3 })));
     renderProduct();
 
-    const qty = await screen.findByRole('combobox');
+    const qty = await screen.findByRole('combobox', { name: 'Qty' });
     expect(within(qty).getAllByRole('option').map((o) => o.value)).toEqual([
       '1',
       '2',
