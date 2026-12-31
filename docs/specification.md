@@ -196,7 +196,7 @@ The UAT script hasn't been done yet, so what only it tests hasn't been confirmed
 | NFR-30 | When something fails, the page stays usable and says what went wrong in plain words | BR-09 | [error text][error text]: “replaces a network failure with a readable message”<br>[checkout][checkout]: “stays usable when the server cannot be reached”<br>[home page][home page]: “shows an error instead of crashing when the server cannot be reached”<br>[order page][order page]: “shows an error instead of crashing when the server cannot be reached” |
 | NFR-31 | Dates and prices look the same on every page, with dates in the viewer's time zone | BR-09 | [price format][price format]: “always shows cents”<br>[date format][date format]: “uses the viewer's time zone” |
 | NFR-32 | The shop works in Chrome, Edge, Firefox and Safari, on a computer and a phone | BR-09 | [browser][browser]: “a new shopper registers, checks out and pays with PayPal” (Chromium only)<br>[UAT](uat-script.md#6-other-browsers-and-a-phone): steps 26 to 29 |
-| NFR-33 | People who use a screen reader or only a keyboard can use the shop | BR-09 | [admin pages][admin pages]: “lists users, marks admins, and only offers edit or delete for shoppers” (button and icon labels)<br>[cart page][cart page]: “names the product in each quantity list and bin button, for screen readers”<br>**Partly tested:** only labels (see [Gaps](#gaps)) |
+| NFR-33 | People who use a screen reader or only a keyboard can use the shop. The standard is WCAG 2.2 level AA (decided 2026-12-31) | BR-09 | [admin pages][admin pages]: “lists users, marks admins, and only offers edit or delete for shoppers” (button and icon labels)<br>[cart page][cart page]: “names the product in each quantity list and bin button, for screen readers”<br>[accessibility][accessibility]: every page, in its main states, on a computer and a phone<br>**Partly tested:** an automated check can't find everything (see [Gaps](#gaps)) |
 
 ### Performance
 
@@ -241,7 +241,7 @@ decision to accept it.
 | Requirement | Gap |
 |---|---|
 | NFR-25 | Backups haven't been checked or restored. They are on the checklist in the [security review](security-review.md#4-settings-outside-the-code) |
-| NFR-33 | No test covers accessibility as a whole, such as contrast and using only the keyboard. It waits for a standard to test against (question 4 below) |
+| NFR-33 | The automated check covers what a program can judge, such as contrast and labels. Nobody has yet used the whole shop with only a keyboard, or with a screen reader. Two known problems: only the product page has a title of its own, and the home page's carousel moves by itself without a pause button |
 | NFR-41 | Nothing measures speed. The search reads every product, and the admin's order and user lists load every record (accepted for now, see [the index check](maintenance-plan.md#check-the-databases-indexes)) |
 
 ## For the maintainer to decide
@@ -255,13 +255,12 @@ are tracked, with the other open decisions, under
 2. **Speed and size (NFR-41):** how fast should pages open, and for how many products,
    orders and shoppers at once?
 3. **Failures (NFR-25):** how long may the shop be down, and how much data may be lost?
-4. **Accessibility (NFR-33):** which standard, such as WCAG 2.2 level AA?
-5. **Browsers (NFR-32):** how old a version should still work?
-6. **Personal data:** how long are accounts and orders kept, and how does a shopper get or
+4. **Browsers (NFR-32):** how old a version should still work?
+5. **Personal data:** how long are accounts and orders kept, and how does a shopper get or
    delete theirs? The shop has no way for shoppers to do it themselves.
-7. **Tax and shipping (FR-25):** 15% tax and $10 shipping apply everywhere. Is that right
+6. **Tax and shipping (FR-25):** 15% tax and $10 shipping apply everywhere. Is that right
    for where the shop will sell?
-8. **Out of scope:** does production need any of it first, such as resetting a forgotten
+7. **Out of scope:** does production need any of it first, such as resetting a forgotten
    password or order emails?
 
 [api]: ../backend/tests/api.test.js
@@ -303,6 +302,7 @@ are tracked, with the other open decisions, under
 [order page]: ../frontend/src/screens/OrderScreen.test.jsx
 [checkout]: ../frontend/src/screens/checkout.test.jsx
 [browser]: ../e2e/purchase.spec.js
+[accessibility]: ../e2e/accessibility.spec.js
 [QA accounts]: ../e2e-qa/accounts.spec.js
 [QA orders]: ../e2e-qa/orders.spec.js
 [QA products]: ../e2e-qa/products.spec.js
