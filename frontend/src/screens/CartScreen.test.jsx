@@ -75,13 +75,22 @@ describe('CartScreen', () => {
     expect(screen.getByTestId('loc')).toHaveTextContent('/login?redirect=/shipping');
   });
 
+  test('names the product in each quantity list and bin button, for screen readers', () => {
+    const store = renderCart([phone, { ...phone, _id: 'p2', name: 'Cable' }]);
+
+    const lists = screen.getAllByRole('combobox');
+    expect(lists[0]).toHaveAccessibleName('Quantity of Phone');
+    expect(lists[1]).toHaveAccessibleName('Quantity of Cable');
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Phone' }));
+
+    expect(store.getState().cart.cartItems.map((item) => item.name)).toEqual(['Cable']);
+    expect(screen.getByRole('button', { name: 'Remove Cable' })).toBeInTheDocument();
+  });
+
   test('removes the last item', () => {
     const store = renderCart([phone]);
-    const removeButton = screen
-      .getAllByRole('button')
-      .find((button) => button.querySelector('svg'));
 
-    fireEvent.click(removeButton);
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Phone' }));
 
     expect(store.getState().cart.cartItems).toEqual([]);
     expect(screen.getByText(/your cart is empty/i)).toBeInTheDocument();

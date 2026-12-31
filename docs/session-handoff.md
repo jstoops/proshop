@@ -8,15 +8,13 @@ add a line to its log for anything done by hand to a hosted site or a database.
 
 ## Where things stand (2026-12-31)
 
-Everything up to #62 is merged. Returned orders are in #63. There is no
-production database yet.
+Everything up to #63 is merged. The labels for screen readers (NFR-33), the last part of
+[task 10](maintenance-plan.md#10-close-the-gaps-found-by-the-specification) that could be
+built without a decision, are done on their own branch. There is no production database yet.
 
-**Start here: the cart labels** (NFR-33), the last part of
-[task 10](maintenance-plan.md#10-close-the-gaps-found-by-the-specification) that can be built
-now. First check that #63 (returned orders) is merged.
-
-**Then:** everything left waits for the maintainer: the rest of task 5, the package upgrades, and the
-[open decisions](maintenance-plan.md#decisions-for-the-maintainer).
+**Start here:** check that the labels are merged. Everything left waits for the maintainer:
+the rest of task 5, the package upgrades, and the
+[open decisions](maintenance-plan.md#decisions-for-the-maintainer). Ask which to take first.
 
 | Task | State |
 |---|---|
@@ -29,7 +27,7 @@ now. First check that #63 (returned orders) is merged.
 | 7. `NODE_ENV` in `.env.example` | done (#57) |
 | 8. Specification | done (#58), in [specification.md](specification.md) |
 | 9. Architecture | done (#59), in [architecture.md](architecture.md) |
-| 10. Gaps in the specification | lost payments (#60), the delivery rule (#61) and returned orders (#63) done; the cart labels next |
+| 10. Gaps in the specification | lost payments (#60), the delivery rule (#61) and returned orders (#63) and the labels for screen readers done. Backups, speed and an accessibility check wait for the maintainer |
 
 **Only the maintainer can do these.** Ask whether they're done, and log them in the
 [runbook](runbook.md#log):

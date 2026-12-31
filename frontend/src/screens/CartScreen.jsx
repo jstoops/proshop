@@ -58,6 +58,7 @@ const CartScreen = () => {
                   <Col md={2}>
                     <Form.Control
                       as='select'
+                      aria-label={`Quantity of ${item.name}`}
                       value={item.qty}
                       onChange={(e) =>
                         addToCartHandler(item, Number(e.target.value))
@@ -75,6 +76,7 @@ const CartScreen = () => {
                       type='button'
                       variant='light'
                       onClick={() => removeFromCartHandler(item._id)}
+                      aria-label={`Remove ${item.name}`}
                     >
                       <FaTrash />
                     </Button>

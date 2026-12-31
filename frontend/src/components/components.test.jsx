@@ -279,7 +279,7 @@ describe('SearchBox', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByPlaceholderText('Search Products...')).toHaveValue('phone');
+    expect(screen.getByRole('textbox', { name: 'Search Products' })).toHaveValue('phone');
   });
 
   test('navigates to a trimmed search', () => {
