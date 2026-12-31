@@ -425,7 +425,7 @@ Each in its own pull request, with a test. The details are under
   order came back. Its items go back in stock, and it says "Refund due" if it was paid. Whole
   orders only, and it can't be undone ([#63](https://github.com/jstoops/proshop/pull/63)).
 - **NFR-33: labels done.** Screen readers can now say what the cart's bin buttons and
-  quantity lists, the product page's quantity list and the search box are. An automated
+  quantity lists, the product page's quantity list and the search box are ([#64](https://github.com/jstoops/proshop/pull/64)). An automated
   accessibility check waits for the maintainer to choose a standard (decision 4 below).
 - **Lost payments: done** (2026-12-22, FR-35). The server now finds a payment by itself when
   the order page closes before reporting it.

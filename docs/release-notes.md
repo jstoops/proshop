@@ -12,7 +12,7 @@ and start a new "Unreleased" above it.
 ## Unreleased
 
 Merged 2026-12-19 to 2026-12-31 ([#3](https://github.com/jstoops/proshop/pull/3)
-to [#63](https://github.com/jstoops/proshop/pull/63)). Nothing has been released
+to [#64](https://github.com/jstoops/proshop/pull/64)). Nothing has been released
 to production yet: there is no production database.
 
 ### Before deploying
@@ -161,6 +161,9 @@ to production yet: there is no production database.
 
 ### Changed
 
+- **Screen readers can name every control in the cart:** the quantity lists and bin
+  buttons say which product they're for. The product page's quantity list and the search
+  box have labels too. ([#64](https://github.com/jstoops/proshop/pull/64))
 - **An unpaid order needs a justification to be marked delivered.** The order keeps it
   with the admin's name, for admins only. It can still be paid, but it no longer
   expires and can't be cancelled, since its items have gone out. An order can be marked
