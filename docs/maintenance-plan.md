@@ -421,28 +421,9 @@ Each in its own pull request, with a test. The details are under
 
 - **The delivery rule: done** (2026-12-22, FR-53). An admin has to give a justification to
   mark an unpaid order delivered ([#61](https://github.com/jstoops/proshop/pull/61)).
-- **Returned orders (FR-56):** decided by the maintainer on 2026-12-22: the shop records a
-  return, which puts the items back in stock and marks the order "Refund due". Not decided,
-  so suggested here:
-  - An admin records it, on the order page, for the whole order and only once it's delivered.
-  - The stock goes back once, like a cancelled order's (`stockReserved`).
-  - "Refund due" only if it was paid. The page's words for it are about late payments
-    today, so they need to fit a return too.
-  - The order keeps when it was returned and by whom, and shows it in both order lists.
-
-  To watch for in the code:
-  - `returnStock` in `unpaidOrders.js`, and the hourly check for stock still held, only match
-    closed orders (`closedAt`). A returned order isn't closed, so they need to match it too.
-  - `PaidStatus.jsx` shows a paid order's date before it looks at `refundDue`, so a returned,
-    paid order wouldn't say "Refund due".
-  - An order delivered unpaid and then returned must no longer be payable: it still matches
-    `OPEN_AND_UNPAID`, and PayPal's button shows. A payment that arrives anyway is due for a
-    refund.
-  - Record it in one step that only matches a delivered order that isn't returned yet, as
-    paying and closing do.
-  - Orders from before #52 have no `stockReserved`, and give no stock back.
-  - Update FR-56 and its gap, DD-29, the order diagram, the runbook, and the UAT script if its
-    steps change.
+- **Returned orders: done** (FR-56, DD-29). An admin records on the order page that a delivered
+  order came back. Its items go back in stock, and it says "Refund due" if it was paid. Whole
+  orders only, and it can't be undone ([#63](https://github.com/jstoops/proshop/pull/63)).
 - **NFR-33:** label the bin button and the quantity list in the cart, for screen readers.
   Then add an automated accessibility check, once the maintainer has chosen a standard.
 - **Lost payments: done** (2026-12-22, FR-35). The server now finds a payment by itself when

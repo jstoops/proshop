@@ -45,7 +45,7 @@ flowchart LR
     pay["Pay"]
     follow["Follow orders"]
     catalog["Manage products and stock"]
-    fulfil["Deliver orders"]
+    fulfil["Deliver orders, and record returns"]
     users["Manage accounts"]
   end
 
@@ -70,9 +70,9 @@ account with more rights, so an admin can also shop.
 | Find and compare products | BR-01 | FR-01 to FR-05 |
 | Have an account | BR-02 | FR-10 to FR-16 |
 | Order and check out | BR-03, BR-05 | FR-20 to FR-27 |
-| Pay | BR-04 | FR-30 to FR-34 |
+| Pay | BR-04 | FR-30 to FR-35 |
 | Follow orders | BR-06 | FR-40 to FR-44 |
-| Manage products, orders and accounts | BR-07 | FR-50 to FR-55 |
+| Manage products, orders and accounts | BR-07 | FR-50 to FR-56 |
 | Test, release and run the shop | BR-10 | none: NFR-50 to NFR-54 |
 
 ### The life of an order
@@ -83,6 +83,7 @@ stateDiagram-v2
   state "Unpaid, items reserved" as Unpaid
   state "Refund due" as Refund
   state "Delivered, not paid" as DeliveredUnpaid
+  state "Returned, never paid" as Returned
 
   [*] --> Cart: shopper adds products
   Cart --> Unpaid: shopper places the order
@@ -94,15 +95,19 @@ stateDiagram-v2
   DeliveredUnpaid --> Delivered: PayPal confirms the payment
   Cancelled --> Refund: a payment arrives late
   Expired --> Refund: a payment arrives late
+  Delivered --> Refund: admin records its return
+  DeliveredUnpaid --> Returned: admin records its return
+  Returned --> Refund: a payment arrives late
   Delivered --> [*]
+  Returned --> [*]
   Cancelled --> [*]
   Expired --> [*]
   Refund --> [*]: admin refunds it in PayPal
 ```
 
 Placing an order takes its items out of stock. Paying and delivering don't change the
-stock again. Cancelling or expiring puts the items back, once. A paid order can't be
-cancelled in the shop, and a cancelled or expired one can't be paid or delivered. If a
+stock again. Cancelling, expiring or returning puts the items back, once. A paid order can't
+be cancelled in the shop, and a cancelled or expired one can't be paid or delivered. If a
 payment still arrives for one, the order stays closed and says "Refund due". It goes on
 saying so after the refund, since the shop isn't told about it.
 
@@ -110,6 +115,8 @@ saying so after the refund, since the shop isn't told about it.
 - An admin can also mark an unpaid order delivered, by giving a justification, which only
   admins see (DD-26). It can still be paid, but it no longer expires and can't be cancelled,
   since its items have gone out.
+- An admin can record that a delivered order came back, as a whole (DD-29). It then says
+  "Refund due" if it was paid. If it wasn't, it can't be paid any more.
 
 ## Logical architecture
 
@@ -254,6 +261,8 @@ erDiagram
     boolean checkPayments "one may be unreported"
     boolean isDelivered
     object unpaidDelivery "why, and who"
+    date returnedAt
+    object returnRecordedBy "who"
     boolean stockReserved
     date closedAt
     string closedReason "cancelled or expired"
@@ -371,7 +380,7 @@ server asks PayPal about them itself (FR-35):
 
 - when the order is opened, and before it's cancelled or expires
 - every hour
-- once more after the order has closed, in case PayPal was taking the money at that moment. That
+- once more after the order has closed or been returned, in case PayPal was taking the money at that moment. That
   payment is marked "Refund due"
 
 While PayPal can't be reached, an order that may have been paid waits instead of expiring.
@@ -516,7 +525,7 @@ wrote it down at the time, and it isn't guessed here.
 | DD-26 | 2026-12-22 | An unpaid order can't be marked delivered, unless an admin gives a justification | Decided by the maintainer. The reason wasn't recorded | Leaving it to the page, as before | The justification is kept on the order, for admins only. An order delivered unpaid never expires or gets cancelled, which would put items that have gone out back in stock. Returned orders: DD-29 | In use | [#58](https://github.com/jstoops/proshop/pull/58), [#61](https://github.com/jstoops/proshop/pull/61) |
 | DD-27 | | Where production keeps its pictures | | MongoDB, a Render disk or an outside service: compared in the [runbook](runbook.md#where-production-keeps-images) | To decide before the first release, since pictures aren't moved when the setting changes | Open | [Decisions](maintenance-plan.md#decisions-for-the-maintainer) |
 | DD-28 | 2026-12-22 | The page saves each PayPal payment on the order before it can be paid, and the server asks PayPal about them | A shopper could pay and still have the order expire, if the page closed at the wrong moment | PayPal notifying the shop (a webhook), which needs setting up in PayPal for each site and can also be missed. Creating and taking payments on the server, a bigger change | No new setting. Opening or cancelling an unpaid order that has payments started waits for PayPal, for up to about 20 seconds if it doesn't answer. An unpaid order may have 20 payments started | In use | [#60](https://github.com/jstoops/proshop/pull/60) |
-| DD-29 | 2026-12-22 | The shop records a returned order: its items go back in stock, and it's marked "Refund due" | Decided by the maintainer. The reason wasn't recorded | Leaving returns outside the shop, as now | An admin refunds it by hand in PayPal, as for a late payment (DD-25) | Planned | [#61](https://github.com/jstoops/proshop/pull/61), [plan, task 10](maintenance-plan.md#10-close-the-gaps-found-by-the-specification) |
+| DD-29 | 2026-12-22 | The shop records a returned order: its items go back in stock, and it's marked "Refund due" | Decided by the maintainer. The reason wasn't recorded | Leaving returns outside the shop, as now | Only a whole, delivered order can be returned, and it can't be undone. An admin refunds it by hand in PayPal, as for a late payment (DD-25). One that was never paid can't be paid afterwards. Only admins see who recorded it | In use | [#61](https://github.com/jstoops/proshop/pull/61), [#63](https://github.com/jstoops/proshop/pull/63), [plan, task 10](maintenance-plan.md#10-close-the-gaps-found-by-the-specification) |
 
 The other open questions, such as targets for speed and backups, are under
 [Decisions for the maintainer](maintenance-plan.md#decisions-for-the-maintainer) in the plan.

@@ -5,14 +5,19 @@ import unpaidOrderHours from './unpaidOrderHours.js';
 
 const HOUR = 60 * 60 * 1000;
 
-// How long after an order closes to look for its payments one last time. One
-// that PayPal was taking at that moment has finished by then
+// How long after an order closes or is returned to look for its payments one
+// last time. One that PayPal was taking at that moment has finished by then
 const LAST_CHECK_AFTER = 10 * 60 * 1000;
 
 // An order that an admin marked delivered before it was paid can still be
 // paid, but its items are gone: it's never closed, which would put them back
 // in stock
 const NOT_DELIVERED = { isDelivered: { $ne: true } };
+
+// Orders whose items are back, and so is the stock they hold
+const CLOSED_OR_RETURNED = {
+  $or: [{ closedAt: { $ne: null } }, { returnedAt: { $ne: null } }],
+};
 
 /** Puts the lines' quantities back in stock. */
 export async function releaseStock(lines) {
@@ -25,13 +30,13 @@ export async function releaseStock(lines) {
 }
 
 /**
- * Gives a closed order's stock back, if it still holds any. Claiming it
- * (stockReserved to false) is one step, so it's given back at most once,
- * however many closes, expiries or retries run at the same moment.
+ * Gives a closed or returned order's stock back, if it still holds any.
+ * Claiming it (stockReserved to false) is one step, so it's given back at most
+ * once, however many closes, expiries, returns or retries run at the same moment.
  */
-async function returnStock(orderId) {
+export async function returnStock(orderId) {
   const order = await Order.findOneAndUpdate(
-    { _id: orderId, closedAt: { $ne: null }, stockReserved: true },
+    { _id: orderId, ...CLOSED_OR_RETURNED, stockReserved: true },
     { $set: { stockReserved: false } }
   );
   if (order) {
@@ -137,11 +142,12 @@ export async function expireUnpaidOrders({ filter = {}, now = new Date() } = {})
   );
 }
 
-// Looks one last time for payments of orders that have closed, which are then
-// to be refunded
+// Looks one last time for payments of orders that have closed or been returned,
+// which are then to be refunded
 async function checkClosedOrders(now) {
+  const before = { $lt: new Date(now.getTime() - LAST_CHECK_AFTER) };
   const closed = await Order.find({
-    closedAt: { $lt: new Date(now.getTime() - LAST_CHECK_AFTER) },
+    $or: [{ closedAt: before }, { returnedAt: before }],
     checkPayments: true,
   });
   const lookForPayment = paymentFinder();
@@ -154,9 +160,9 @@ async function checkClosedOrders(now) {
 
 /**
  * Finds the payments the server wasn't told about, expires every overdue
- * order, and gives back the stock of closed orders that still hold it, which a
- * server stopped between closing an order and giving its stock back would
- * leave. Runs when the server starts, and every hour.
+ * order, and gives back the stock of closed or returned orders that still hold
+ * it, which a server stopped between the two steps would leave. Runs when the
+ * server starts, and every hour.
  *
  * @returns {Promise<number>} How many orders expired
  */
@@ -173,7 +179,7 @@ export async function sweepUnpaidOrders({ now = new Date() } = {}) {
   await checkClosedOrders(now);
 
   const stillHolding = await Order.find({
-    closedAt: { $ne: null },
+    ...CLOSED_OR_RETURNED,
     stockReserved: true,
   }).select('_id');
   for (const { _id } of stillHolding) {

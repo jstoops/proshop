@@ -1,10 +1,14 @@
 import Order from '../models/orderModel.js';
 import { findPayPalPayments } from './paypal.js';
 
-// Matches an order that can still be paid, cancelled or expired. Paying and
-// closing each change the order in one step that only matches this, so when
-// they happen at the same moment only one of them does anything
-export const OPEN_AND_UNPAID = { isPaid: false, closedAt: null };
+// Matches an order that can still be paid. Paying, closing and returning each
+// change the order in one step that only matches this (or, for a return, a paid
+// order), so when they happen at the same moment they can't miss each other
+export const OPEN_AND_UNPAID = {
+  isPaid: false,
+  closedAt: null,
+  returnedAt: null,
+};
 
 /**
  * Why a completed PayPal payment doesn't pay for the order, or null if it does.
@@ -36,12 +40,13 @@ export function paymentMismatch(order, { orderId, value, currency }) {
  * paymentResult.id refuses a payment that another order has taken (error code
  * 11000).
  *
- * If the order was closed first, PayPal has the money but the order's stock
- * may have gone to someone else. The payment is then kept on the order, for an
- * admin to refund it in PayPal.
+ * If the order was closed or returned first, PayPal has the money but the
+ * order's stock may have gone to someone else. The payment is then kept on the
+ * order, for an admin to refund it in PayPal.
  *
  * @returns {Promise<{ outcome: 'paid' | 'already paid' | 'closed', order: object }>}
- *   'paid' also when this same payment had already been recorded
+ *   'paid' also when this same payment had already been recorded; 'closed' also
+ *   when the order was returned
  */
 export async function recordPayment(orderId, paymentResult) {
   const paid = await Order.findOneAndUpdate(
@@ -70,7 +75,7 @@ export async function recordPayment(orderId, paymentResult) {
       { $set: { paymentResult, refundDue: true } }
     );
     console.error(
-      `A payment arrived for closed order ${orderId}: refund it in PayPal`
+      `A payment arrived for ${order.returnedAt ? 'returned' : 'closed'} order ${orderId}: refund it in PayPal`
     );
   }
   return { outcome: 'closed', order };

@@ -6,19 +6,16 @@ What changed is in [release-notes.md](release-notes.md). Releasing to production
 tasks run against a database and common problems are in [runbook.md](runbook.md):
 add a line to its log for anything done by hand to a hosted site or a database.
 
-## Where things stand (end of 2026-12-22)
+## Where things stand (2026-12-31)
 
-All finished work is merged, up to #61, and no other pull request was open. There is no
+Everything up to #62 is merged. Returned orders are in #63. There is no
 production database yet.
 
-**Start here: returned orders,** the next part of
-[task 10](maintenance-plan.md#10-close-the-gaps-found-by-the-specification) (FR-56,
-DD-29). The maintainer has decided what it does, and the plan has the details and what to
-watch for in the code. They saw the suggested details in chat and haven't objected or
-confirmed them, so say in the report which ones you used.
+**Start here: the cart labels** (NFR-33), the last part of
+[task 10](maintenance-plan.md#10-close-the-gaps-found-by-the-specification) that can be built
+now. First check that #63 (returned orders) is merged.
 
-**Then:** the cart labels (NFR-33, also in task 10). After that, everything left waits for the
-maintainer: the rest of task 5, the package upgrades, and the
+**Then:** everything left waits for the maintainer: the rest of task 5, the package upgrades, and the
 [open decisions](maintenance-plan.md#decisions-for-the-maintainer).
 
 | Task | State |
@@ -32,17 +29,18 @@ maintainer: the rest of task 5, the package upgrades, and the
 | 7. `NODE_ENV` in `.env.example` | done (#57) |
 | 8. Specification | done (#58), in [specification.md](specification.md) |
 | 9. Architecture | done (#59), in [architecture.md](architecture.md) |
-| 10. Gaps in the specification | lost payments (#60) and the delivery rule (#61) done; returned orders next, then the cart labels |
+| 10. Gaps in the specification | lost payments (#60), the delivery rule (#61) and returned orders (#63) done; the cart labels next |
 
 **Only the maintainer can do these.** Ask whether they're done, and log them in the
 [runbook](runbook.md#log):
 
 - **Run `npm run test:qa`** on their PC. It last passed on 2026-12-20, before #50, #52 and
   #60 added tests: uploading an image, cancelling and expiring an order, and finding a payment
-  that the page never reported.
+  that the page never reported. Returned orders add one too.
 - **On the QA site, after #60 and #61:** pay once with a PayPal sandbox buyer account, since no
   automated test uses PayPal's own window, and #60 adds a step just before it opens. Then
-  try **Deliver Without Payment** on a test order: it can't be undone.
+  try **Deliver Without Payment** and **Mark As Returned** on test orders: neither can be
+  undone.
 - **Upload the images again** for products added before #50.
 - **Check that the `.env` on their PC has `NODE_ENV=development`** (#57).
 - **Confirm the late-payment decision** (decision 10 in the plan, DD-25): a payment for a
@@ -354,14 +352,16 @@ Use these rather than formatting inline, so every page reads the same:
   (`OPEN_AND_UNPAID` in `backend/utils/orderPayments.js`). A new change to an
   order's payment or delivery must use it too, or it could act on a closed one.
   Closing also skips a delivered order: an admin can deliver one that isn't paid.
+  A returned order isn't closed (`closedAt`), but `OPEN_AND_UNPAID` leaves it out too.
   Tests make an order look older with `Order.collection.updateOne`: the model
   doesn't let `createdAt` change.
 - **The server asks PayPal about payments by itself** (`settleOrder` and
   `sweepUnpaidOrders` in `backend/utils/unpaidOrders.js`), for orders with `checkPayments`
   set. An order isn't closed while PayPal can't be reached. In `api.test.js`, use
   `payPalWith()` to play PayPal with several orders, or one that's down.
-- **`unpaidDelivery` is left out of queries** unless they ask for it (`select: false`), so
-  that shoppers never see an admin's justification. Only an admin's order page asks.
+- **`unpaidDelivery` and `returnRecordedBy` are left out of queries** unless they ask for
+  them (`select: false`), so that shoppers never see an admin's justification or name. Only
+  an admin's order page asks.
 - **A test that needs a built page uses `loadBuiltApp()`** (`backend/tests/helpers/builtApp.js`).
   Test files run at the same time, so they mustn't share `frontend/build`.
 - **CodeQL only runs on a pull request and on `main`,** not on a branch, so look at its result

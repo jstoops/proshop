@@ -1,5 +1,5 @@
 import { Table, Button } from 'react-bootstrap';
-import { FaTimes } from 'react-icons/fa';
+import DeliveredStatus from '../../components/DeliveredStatus';
 import PaidStatus from '../../components/PaidStatus';
 import Message from '../../components/Message';
 import Loader from '../../components/Loader';
@@ -45,11 +45,7 @@ const OrderListScreen = () => {
                   <PaidStatus order={order} />
                 </td>
                 <td>
-                  {order.isDelivered ? (
-                    formatDate(order.deliveredAt)
-                  ) : (
-                    <FaTimes style={{ color: 'red' }} title='Not delivered' />
-                  )}
+                  <DeliveredStatus order={order} />
                 </td>
                 <td>
                   <Button

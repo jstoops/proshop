@@ -302,8 +302,8 @@ The deploy log ends with one of these, and Render shows the deploy as failed:
 | `Payment not verified` | PayPal hasn't completed the payment | the shopper pays again |
 | `Incorrect amount paid` or `Payment is for a different order` | the payment doesn't match the order | look up the PayPal transaction before refunding; it may be an attempt to pay with another order's payment |
 | `Transaction has been used before` | the payment already paid an order | as above |
-| `This order was cancelled` or `This order has expired` | the order was closed before they paid; nothing was taken | they order again |
-| `... before your payment arrived. Your payment will be refunded` (log: `A payment arrived for closed order ...: refund it in PayPal`) | the order was cancelled or expired while they were paying, so PayPal took the money but the order's items may have been sold | refund the transaction in PayPal (the order page shows its id, and the admin order list says "Refund due"), and log it. The order stays closed |
+| `This order was cancelled`, `This order has expired` or `This order was returned` | the order was closed or returned before they paid; nothing was taken | they order again |
+| `... before your payment arrived. Your payment will be refunded` (log: `A payment arrived for closed order ...: refund it in PayPal`, or `returned order`) | the order was cancelled, expired or was returned while they were paying, so PayPal took the money but the order's items may have been sold | refund the transaction in PayPal (the order page shows its id, and the admin order list says "Refund due"), and log it. The order stays closed or returned |
 | `PayPal took your payment, but the shop couldn't confirm it yet. Don't pay again ...` | the page couldn't reach the server, or the server couldn't reach PayPal, after PayPal took the money | nothing, usually: the server finds the payment when the order is opened, or within the hour (log: `Found the payment for order ...`). If the order still isn't paid, look for `Could not look for payments` in the log |
 | `Too many attempts to pay for this order. Cancel it and place a new one` | PayPal's button was pressed 20 times for one order | cancel the order, and order again |
 
@@ -350,6 +350,23 @@ For example, the shopper paid in cash. Open it as an admin, select **Deliver Wit
 Payment**, and say why. The order keeps the reason and your name, which shoppers don't see.
 It goes on saying "Not Paid", and the shopper can still pay it with PayPal: the shop can't
 record a payment made another way. It can't be undone in the shop.
+
+### A delivered order came back
+
+1. Check that the whole order is back and can be sold again: the shop puts all its items
+   back on sale, and can't record a part of an order.
+2. Open it as an admin, select **Mark As Returned**, and confirm. It can't be undone.
+3. If it says that its payment will be refunded, refund that transaction in PayPal (the
+   page shows its id), and log it. The order goes on saying "Refund due" afterwards, so
+   check the log before refunding one.
+
+An order that wasn't paid in the shop has nothing to refund there: if the shopper paid in
+cash, give it back the same way. If only a part came back, or an item can't be sold again,
+don't use the button for that part: correct the stock by editing the product, refund in
+PayPal, and log it.
+
+An order placed before the shop recorded which orders took stock gives none back when it's
+returned: correct the stock by editing the product.
 
 ### A product shows out of stock with no sales
 

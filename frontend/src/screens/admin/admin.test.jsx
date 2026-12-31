@@ -120,6 +120,28 @@ describe('OrderListScreen', () => {
     expect(cancelled.queryByTitle('Not paid')).not.toBeInTheDocument();
   });
 
+  test('shows a returned order, with its refund due', async () => {
+    api = mockApi({
+      'GET /api/orders': {
+        body: [
+          {
+            ...orders[0],
+            isDelivered: true,
+            deliveredAt: '2024-05-02T09:00:00.000Z',
+            returnedAt: '2024-05-09T09:00:00.000Z',
+            refundDue: true,
+          },
+        ],
+      },
+    });
+    renderAdmin('/admin/orderlist');
+
+    expect(await screen.findByRole('cell', { name: 'o1' })).toBeInTheDocument();
+    const returned = within(row('o1'));
+    expect(returned.getByText('Refund due')).toBeInTheDocument();
+    expect(returned.getByText('Returned May 9, 2024')).toBeInTheDocument();
+  });
+
   test('opens an order from its Details button', async () => {
     api = mockApi({ 'GET /api/orders': { body: orders } });
     renderAdmin('/admin/orderlist');

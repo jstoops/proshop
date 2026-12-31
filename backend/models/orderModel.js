@@ -20,6 +20,20 @@ const unpaidDeliverySchema = mongoose.Schema(
   { _id: false }
 );
 
+// The admin who recorded that the order was returned
+const returnRecordedBySchema = mongoose.Schema(
+  {
+    by: {
+      type: mongoose.Schema.Types.ObjectId,
+      required: true,
+      ref: 'User',
+    },
+    // Copied, so that it stays when the account is deleted
+    name: { type: String, required: true },
+  },
+  { _id: false }
+);
+
 const orderSchema = mongoose.Schema(
   {
     user: {
@@ -130,6 +144,16 @@ const orderSchema = mongoose.Schema(
       type: unpaidDeliverySchema,
       select: false,
     },
+    // When an admin recorded that the delivered order came back. It can't be
+    // paid after that
+    returnedAt: {
+      type: Date,
+    },
+    // For admins only, like unpaidDelivery
+    returnRecordedBy: {
+      type: returnRecordedBySchema,
+      select: false,
+    },
     // Whether the order still holds stock it took when it was placed. Orders
     // from before this was recorded took none, and have none to give back
     stockReserved: {
@@ -151,8 +175,9 @@ const orderSchema = mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
     },
-    // A payment arrived after the order was closed, and is to be refunded in
-    // PayPal. paymentResult records it
+    // The order has a payment to refund in PayPal, recorded in paymentResult:
+    // it was paid and then returned, or the payment arrived after it was closed
+    // or returned. It stays set after the refund, which the shop isn't told of
     refundDue: {
       type: Boolean,
       required: true,

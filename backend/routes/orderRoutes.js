@@ -7,6 +7,7 @@ import {
   addPayPalOrder,
   updateOrderToPaid,
   updateOrderToDelivered,
+  returnOrder,
   cancelOrder,
   getOrders,
 } from '../controllers/orderController.js';
@@ -25,5 +26,6 @@ router.route('/:id/paypal-order').put(checkObjectId, addPayPalOrder);
 router.route('/:id/pay').put(checkObjectId, updateOrderToPaid);
 router.route('/:id/cancel').put(checkObjectId, cancelOrder);
 router.route('/:id/deliver').put(admin, checkObjectId, updateOrderToDelivered);
+router.route('/:id/return').put(admin, checkObjectId, returnOrder);
 
 export default router;
