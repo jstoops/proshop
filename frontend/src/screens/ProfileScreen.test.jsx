@@ -340,6 +340,26 @@ describe('ProfileScreen orders', () => {
     expect(refund.getByText('Refund due')).toBeInTheDocument();
   });
 
+  test('shows a returned order, and that its payment is to be refunded', async () => {
+    const returned = { ...deliveredOrder, returnedAt: '2024-04-09T10:00:00.000Z' };
+    api = serveProfile({
+      'GET /api/orders/mine': {
+        body: [
+          { ...returned, _id: 'o6', refundDue: true },
+          { ...returned, _id: 'o7', isPaid: false, paidAt: undefined },
+        ],
+      },
+    });
+    renderProfile();
+
+    const paid = within((await screen.findByText('o6')).closest('tr'));
+    expect(paid.getByText('Refund due')).toBeInTheDocument();
+    expect(paid.getByText('Returned Apr 9, 2024')).toBeInTheDocument();
+    const unpaid = within(screen.getByText('o7').closest('tr'));
+    expect(unpaid.getByTitle('Not paid')).toBeInTheDocument();
+    expect(unpaid.getByText('Returned Apr 9, 2024')).toBeInTheDocument();
+  });
+
   test('opens an order from its Details button', async () => {
     api = serveProfile();
     renderProfile();

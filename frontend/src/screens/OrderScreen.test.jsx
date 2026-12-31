@@ -485,6 +485,137 @@ describe('OrderScreen delivery', () => {
   });
 });
 
+describe('OrderScreen returns', () => {
+  const returnedAt = '2024-05-09T10:00:00.000Z';
+  const delivered = (overrides) =>
+    makeOrder({
+      isPaid: true,
+      paidAt: '2024-05-01T10:00:00.000Z',
+      paymentResult: { id: 'PAY-1' },
+      isDelivered: true,
+      deliveredAt: '2024-05-02T10:00:00.000Z',
+      ...overrides,
+    });
+  const button = () => screen.queryByRole('button', { name: 'Mark As Returned' });
+
+  test('lets an admin record that a delivered order was returned, after confirming', async () => {
+    const state = { order: delivered() };
+    ({ api } = serveOrder(state.order, {
+      'GET /api/orders/order-1': () => ({ body: state.order }),
+      'PUT /api/orders/order-1/return': () => {
+        state.order = {
+          ...state.order,
+          returnedAt,
+          refundDue: true,
+          returnRecordedBy: { by: 'a1', name: 'Ada' },
+        };
+        return { body: state.order };
+      },
+    }));
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    renderOrder({ userInfo: admin });
+    await screen.findByText(/^Delivered on/);
+
+    fireEvent.click(button());
+
+    expect(
+      await screen.findByText(`Returned on ${formatDateTime(returnedAt)}, recorded by Ada`)
+    ).toBeInTheDocument();
+    expect(window.confirm).toHaveBeenCalledWith(
+      "Was the whole order returned? Its items go back on sale, and its payment is marked as due for a refund. This can't be undone."
+    );
+    expect(toast.success).toHaveBeenCalledWith('Order returned');
+    expect(
+      screen.getByText(
+        /^The order was returned, and its payment will be\s+refunded \(PayPal transaction PAY-1\)/
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByText(/^Paid on/)).toBeInTheDocument();
+    expect(button()).not.toBeInTheDocument();
+  });
+
+  test('sends nothing when the admin changes their mind', async () => {
+    ({ api } = serveOrder(delivered({ isPaid: false })));
+    vi.spyOn(window, 'confirm').mockReturnValue(false);
+    renderOrder({ userInfo: admin });
+    await screen.findByText(/^Delivered on/);
+
+    fireEvent.click(button());
+
+    // Nothing to refund
+    expect(window.confirm).toHaveBeenCalledWith(
+      "Was the whole order returned? Its items go back on sale. This can't be undone."
+    );
+    expect(api.calls.some((c) => c.path.endsWith('/return'))).toBe(false);
+  });
+
+  test("shows why the server didn't record it", async () => {
+    ({ api } = serveOrder(delivered(), {
+      'PUT /api/orders/order-1/return': {
+        status: 400,
+        body: { message: 'This order was returned' },
+      },
+    }));
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    renderOrder({ userInfo: admin });
+    await screen.findByText(/^Delivered on/);
+
+    fireEvent.click(button());
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith('This order was returned')
+    );
+  });
+
+  test.each([
+    ['a shopper', shopper, {}],
+    ['an order not delivered yet', admin, { isDelivered: false }],
+    ['an order already returned', admin, { returnedAt }],
+  ])('offers no return: %s', async (_, userInfo, overrides) => {
+    ({ api } = serveOrder(delivered(overrides)));
+    renderOrder({ userInfo });
+
+    await screen.findByText(/^Paid on/);
+    expect(button()).not.toBeInTheDocument();
+  });
+
+  test('shows a returned, unpaid order to its shopper, with no way to pay it', async () => {
+    ({ api } = serveOrder(delivered({ isPaid: false, returnedAt })));
+    renderOrder();
+
+    expect(
+      await screen.findByText(`Returned on ${formatDateTime(returnedAt)}`)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Not Paid. The order was returned, so it can no longer be paid.')
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId('paypal-buttons')).not.toBeInTheDocument();
+    expect(screen.queryByText(/refunded/)).not.toBeInTheDocument();
+  });
+
+  test('says when a payment arrived after the return', async () => {
+    ({ api } = serveOrder(delivered({ isPaid: false, returnedAt, refundDue: true })));
+    renderOrder();
+
+    expect(
+      await screen.findByText(/^A payment arrived after the order was returned, and will be/)
+    ).toBeInTheDocument();
+  });
+
+  test('stops a payment if the order was returned since the page loaded', async () => {
+    const { api: served, state } = serveOrder(delivered({ isPaid: false }));
+    api = served;
+    renderOrder();
+    await screen.findByTestId('paypal-buttons');
+    const { createOrder } = mockPayPal.buttonProps;
+    state.order = { ...state.order, returnedAt };
+    const actions = paypalActions();
+
+    await expect(createOrder({}, actions)).rejects.toThrow('This order was returned');
+    expect(actions.order.create).not.toHaveBeenCalled();
+  });
+});
+
 describe('OrderScreen cancelling and expiry', () => {
   const closedAt = '2024-05-03T10:00:00.000Z';
   const cancelRoute = (state) => ({

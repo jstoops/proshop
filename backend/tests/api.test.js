@@ -2387,6 +2387,230 @@ describe('HTTP API', () => {
       });
     });
 
+    describe('returning a delivered order', () => {
+      // An order for 2 of 5, delivered (paid, unless `paid` is false), and an
+      // admin who can record its return
+      async function deliveredOrder(t, { paid = true } = {}) {
+        const { product, agent: shopper } = await seedShopperAndProduct(40);
+        const placed = await shopper.post('/api/orders').send(orderPayload(product, 2));
+        const orderId = placed.body._id;
+        const ada = await createUser({
+          name: 'Ada',
+          email: 'ada@example.com',
+          isAdmin: true,
+        });
+        const { agent: admin } = await login('ada@example.com');
+        if (paid) {
+          mockPayPal(t, { orderId, value: '102.00' });
+          const res = await shopper.put(`/api/orders/${orderId}/pay`).send(paypalBody());
+          assert.equal(res.status, 200);
+        }
+        const delivered = await admin
+          .put(`/api/orders/${orderId}/deliver`)
+          .send({ justification: 'Will pay on Friday' });
+        assert.equal(delivered.status, 200);
+        const giveBack = () => admin.put(`/api/orders/${orderId}/return`);
+        return { product, shopper, admin, ada, orderId, giveBack };
+      }
+
+      async function change(orderId, $set) {
+        await Order.collection.updateOne(
+          { _id: new mongoose.Types.ObjectId(orderId) },
+          { $set }
+        );
+      }
+
+      const stockOf = async (product) =>
+        (await Product.findById(product._id)).countInStock;
+
+      it('puts the items back in stock, and marks a paid order as due for a refund', async (t) => {
+        const { product, orderId, giveBack } = await deliveredOrder(t);
+        assert.equal(await stockOf(product), 3);
+
+        const res = await giveBack();
+
+        assert.equal(res.status, 200);
+        assert.ok(Date.now() - new Date(res.body.returnedAt) < 60 * 1000);
+        assert.equal(res.body.refundDue, true);
+        assert.equal(res.body.isPaid, true);
+        assert.equal(res.body.isDelivered, true);
+        assert.equal(await stockOf(product), 5);
+        const stored = await Order.findById(orderId);
+        assert.equal(stored.stockReserved, false);
+        assert.equal(stored.paymentResult.id, 'PAY-1');
+      });
+
+      it('shows the shopper that it was returned, and only admins who recorded it', async (t) => {
+        const { shopper, admin, ada, orderId, giveBack } = await deliveredOrder(t);
+        const res = await giveBack();
+        assert.equal(res.status, 200);
+        assert.equal(res.body.returnRecordedBy, undefined);
+
+        const seen = await admin.get(`/api/orders/${orderId}`);
+        assert.deepEqual(seen.body.returnRecordedBy, {
+          by: ada._id.toString(),
+          name: 'Ada',
+        });
+        const own = await shopper.get(`/api/orders/${orderId}`);
+        const [mine] = (await shopper.get('/api/orders/mine')).body;
+        for (const order of [own.body, mine]) {
+          assert.equal(order.returnedAt, res.body.returnedAt);
+          assert.equal(order.refundDue, true);
+          assert.equal(order.returnRecordedBy, undefined);
+        }
+      });
+
+      it('only returns an order that was delivered, and only for an admin', async () => {
+        const { product, agent: shopper } = await seedShopperAndProduct(40);
+        const placed = await shopper.post('/api/orders').send(orderPayload(product));
+        const path = `/api/orders/${placed.body._id}/return`;
+        assert.equal((await shopper.put(path)).status, 401);
+        await createUser({ email: 'ada@example.com', isAdmin: true });
+        const { agent: admin } = await login('ada@example.com');
+
+        const early = await admin.put(path);
+        assert.equal(early.status, 400);
+        assert.equal(early.body.message, 'Only a delivered order can be returned');
+        await shopper.put(`/api/orders/${placed.body._id}/cancel`);
+        const cancelled = await admin.put(path);
+        assert.equal(cancelled.status, 400);
+        assert.equal(cancelled.body.message, 'This order was cancelled');
+        assert.equal((await Order.findById(placed.body._id)).returnedAt, undefined);
+        assert.equal(await stockOf(product), 5);
+
+        const missing = await admin.put(`/api/orders/${new mongoose.Types.ObjectId()}/return`);
+        assert.equal(missing.status, 404);
+        assert.equal((await admin.put('/api/orders/not-an-id/return')).status, 404);
+      });
+
+      it('puts the stock back once, however many returns arrive at the same moment', async (t) => {
+        const { product, giveBack } = await deliveredOrder(t);
+
+        const results = await Promise.all([giveBack(), giveBack(), giveBack()]);
+
+        assert.deepEqual(results.map((res) => res.status).sort(), [200, 400, 400]);
+        const refused = results.find((res) => res.status === 400);
+        assert.equal(refused.body.message, 'This order was returned');
+        await sweepUnpaidOrders();
+        assert.equal(await stockOf(product), 5);
+      });
+
+      it("can't be paid, cancelled or delivered afterwards, and isn't due for a refund if it was never paid", async (t) => {
+        const { product, shopper, admin, orderId, giveBack } = await deliveredOrder(t, {
+          paid: false,
+        });
+
+        const res = await giveBack();
+
+        assert.equal(res.status, 200);
+        assert.equal(res.body.refundDue, false);
+        assert.equal(await stockOf(product), 5);
+        const paypal = mockPayPal(t, { orderId, value: '102.00' });
+        const path = `/api/orders/${orderId}`;
+        for (const refused of [
+          await shopper.put(`${path}/paypal-order`).send({ id: 'PP-1' }),
+          await shopper.put(`${path}/pay`).send(paypalBody()),
+          await shopper.put(`${path}/cancel`),
+          await admin.put(`${path}/deliver`).send({ justification: 'Again' }),
+        ]) {
+          assert.equal(refused.status, 400);
+          assert.equal(refused.body.message, 'This order was returned');
+        }
+        assert.equal(paypal.mock.callCount(), 0);
+        const stored = await Order.findById(orderId);
+        assert.equal(stored.isPaid, false);
+        assert.equal(stored.closedAt, undefined);
+        assert.equal(await stockOf(product), 5);
+      });
+
+      it('is due for a refund if PayPal has a payment the server was not told about', async (t) => {
+        const { shopper, orderId, giveBack } = await deliveredOrder(t, { paid: false });
+        await shopper.put(`/api/orders/${orderId}/paypal-order`).send({ id: 'PP-1' });
+        mockPayPal(t, { orderId, value: '102.00' });
+
+        const res = await giveBack();
+
+        assert.equal(res.status, 200);
+        assert.equal(res.body.isPaid, true);
+        assert.equal(res.body.refundDue, true);
+        assert.equal(res.body.paymentResult.id, 'PP-1');
+      });
+
+      it('is due for a refund when a payment is reported after the return', async (t) => {
+        const errors = t.mock.method(console, 'error', () => {});
+        const { shopper, orderId, giveBack } = await deliveredOrder(t, { paid: false });
+        // It's returned while PayPal is being asked about the payment
+        t.mock.method(globalThis, 'fetch', async (url) => {
+          if (String(url).includes('/v1/oauth2/token')) {
+            return jsonResponse({ access_token: 'token-123' });
+          }
+          assert.equal((await giveBack()).status, 200);
+          return jsonResponse({
+            status: 'COMPLETED',
+            purchase_units: [
+              { custom_id: orderId, amount: { value: '102.00', currency_code: 'USD' } },
+            ],
+          });
+        });
+
+        const res = await shopper.put(`/api/orders/${orderId}/pay`).send(paypalBody());
+
+        assert.equal(res.status, 409);
+        assert.equal(
+          res.body.message,
+          'This order was returned before your payment arrived. Your payment will be refunded'
+        );
+        const stored = await Order.findById(orderId);
+        assert.equal(stored.isPaid, false);
+        assert.equal(stored.refundDue, true);
+        assert.equal(stored.paymentResult.id, 'PAY-1');
+        assert.match(
+          errors.mock.calls[0].arguments[0],
+          new RegExp(`returned order ${orderId}: refund it in PayPal`)
+        );
+      });
+
+      it('finds a payment taken as it was returned, in the hourly check', async (t) => {
+        t.mock.method(console, 'error', () => {});
+        const { shopper, orderId, giveBack } = await deliveredOrder(t, { paid: false });
+        await shopper.put(`/api/orders/${orderId}/paypal-order`).send({ id: 'PP-1' });
+        // PayPal can't be reached when it's returned
+        t.mock.method(globalThis, 'fetch', async () => {
+          throw new TypeError('fetch failed');
+        });
+        const res = await giveBack();
+        assert.equal(res.status, 200);
+        assert.equal(res.body.refundDue, false);
+
+        await change(orderId, { returnedAt: new Date(Date.now() - 60 * 60 * 1000) });
+        mockPayPal(t, { orderId, value: '102.00' });
+        await sweepUnpaidOrders();
+
+        const stored = await Order.findById(orderId);
+        assert.equal(stored.refundDue, true);
+        assert.equal(stored.paymentResult.id, 'PP-1');
+        assert.equal(stored.checkPayments, false);
+      });
+
+      it('puts the stock back in the hourly check if the server stopped before it did', async (t) => {
+        const { product, orderId } = await deliveredOrder(t);
+        await change(orderId, { returnedAt: new Date(), refundDue: true });
+
+        await sweepUnpaidOrders();
+        await sweepUnpaidOrders();
+
+        assert.equal(await stockOf(product), 5);
+      });
+
+      it('puts no stock back for an order from before orders recorded it', async (t) => {
+        const { product, orderId, giveBack } = await deliveredOrder(t);
+        await change(orderId, { stockReserved: false });
+
+        assert.equal((await giveBack()).status, 200);
+        assert.equal(await stockOf(product), 3);
+      });
+    });
+
     describe('payments the order page never reported', () => {
       const HOUR = 60 * 60 * 1000;
 
