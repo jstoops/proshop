@@ -423,7 +423,7 @@ Each in its own pull request, with a test. The details are under
   mark an unpaid order delivered ([#61](https://github.com/jstoops/proshop/pull/61)).
 - **Returned orders: done** (FR-56, DD-29). An admin records on the order page that a delivered
   order came back. Its items go back in stock, and it says "Refund due" if it was paid. Whole
-  orders only, and it can't be undone.
+  orders only, and it can't be undone ([#63](https://github.com/jstoops/proshop/pull/63)).
 - **NFR-33:** label the bin button and the quantity list in the cart, for screen readers.
   Then add an automated accessibility check, once the maintainer has chosen a standard.
 - **Lost payments: done** (2026-12-22, FR-35). The server now finds a payment by itself when

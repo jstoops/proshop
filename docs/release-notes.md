@@ -11,8 +11,8 @@ and start a new "Unreleased" above it.
 
 ## Unreleased
 
-Merged 2026-12-19 to 2026-12-22 ([#3](https://github.com/jstoops/proshop/pull/3)
-to [#61](https://github.com/jstoops/proshop/pull/61)). Nothing has been released
+Merged 2026-12-19 to 2026-12-31 ([#3](https://github.com/jstoops/proshop/pull/3)
+to [#63](https://github.com/jstoops/proshop/pull/63)). Nothing has been released
 to production yet: there is no production database.
 
 ### Before deploying
@@ -125,6 +125,10 @@ to production yet: there is no production database.
 
 ### Added
 
+- **Returned orders:** an admin can record that a delivered order came back, as a whole.
+  Its items go back in stock once, and it's shown as "Refund due" if it was paid, for an
+  admin to refund in PayPal. If it wasn't, it can't be paid any more. Both order lists
+  show the return. It can't be undone. ([#63](https://github.com/jstoops/proshop/pull/63))
 - **Cancelling and expiring unpaid orders:** the shopper or an admin can cancel an
   unpaid order, and it expires after 24 hours. Its stock goes back once, and it
   shows as cancelled or expired on its page and in both order lists. The order

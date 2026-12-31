@@ -8,12 +8,12 @@ add a line to its log for anything done by hand to a hosted site or a database.
 
 ## Where things stand (2026-12-31)
 
-Everything up to #62 is merged. Returned orders are built, on their own branch. There is no
+Everything up to #62 is merged. Returned orders are in #63. There is no
 production database yet.
 
 **Start here: the cart labels** (NFR-33), the last part of
 [task 10](maintenance-plan.md#10-close-the-gaps-found-by-the-specification) that can be built
-now. First check that the returned orders (FR-56) are merged.
+now. First check that #63 (returned orders) is merged.
 
 **Then:** everything left waits for the maintainer: the rest of task 5, the package upgrades, and the
 [open decisions](maintenance-plan.md#decisions-for-the-maintainer).
@@ -29,7 +29,7 @@ now. First check that the returned orders (FR-56) are merged.
 | 7. `NODE_ENV` in `.env.example` | done (#57) |
 | 8. Specification | done (#58), in [specification.md](specification.md) |
 | 9. Architecture | done (#59), in [architecture.md](architecture.md) |
-| 10. Gaps in the specification | lost payments (#60), the delivery rule (#61) and returned orders done; the cart labels next |
+| 10. Gaps in the specification | lost payments (#60), the delivery rule (#61) and returned orders (#63) done; the cart labels next |
 
 **Only the maintainer can do these.** Ask whether they're done, and log them in the
 [runbook](runbook.md#log):
