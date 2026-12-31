@@ -12,7 +12,7 @@ and start a new "Unreleased" above it.
 ## Unreleased
 
 Merged 2026-12-19 to 2026-12-31 ([#3](https://github.com/jstoops/proshop/pull/3)
-to [#64](https://github.com/jstoops/proshop/pull/64)). Nothing has been released
+to [#65](https://github.com/jstoops/proshop/pull/65)). Nothing has been released
 to production yet: there is no production database.
 
 ### Before deploying
@@ -157,10 +157,15 @@ to production yet: there is no production database.
   - `npm run test:qa`, browser tests against the QA database and the PayPal
     sandbox, run by hand before a release
     ([#25](https://github.com/jstoops/proshop/pull/25))
+  - an accessibility check of every page in CI, on a computer and a phone
+    ([#65](https://github.com/jstoops/proshop/pull/65))
   - ESLint as a CI step ([#17](https://github.com/jstoops/proshop/pull/17))
 
 ### Changed
 
+- **The shop is easier to see and to use with a screen reader** (WCAG 2.2 level AA). Text,
+  links, messages and star ratings are darker, and ratings are read out. The home page's
+  carousel moves only when the shopper uses its arrows. ([#65](https://github.com/jstoops/proshop/pull/65))
 - **Screen readers can name every control in the cart:** the quantity lists and bin
   buttons say which product they're for. The product page's quantity list and the search
   box have labels too. ([#64](https://github.com/jstoops/proshop/pull/64))

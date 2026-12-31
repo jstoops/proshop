@@ -427,7 +427,8 @@ Each in its own pull request, with a test. The details are under
 - **NFR-33: labels done.** Screen readers can now say what the cart's bin buttons and
   quantity lists, the product page's quantity list and the search box are ([#64](https://github.com/jstoops/proshop/pull/64)).
 - **NFR-33: automated check done.** CI checks every page against WCAG 2.2 level AA, the
-  standard the maintainer chose on 2026-12-31 (DD-30). Left to do:
+  standard the maintainer chose on 2026-12-31 (DD-30, [#65](https://github.com/jstoops/proshop/pull/65)).
+  Left to do:
   - Give every page a title of its own. Only the product page has one.
   - Use the shop with only a keyboard, and with a screen reader, by hand.
 - **Lost payments: done** (2026-12-22, FR-35). The server now finds a payment by itself when
