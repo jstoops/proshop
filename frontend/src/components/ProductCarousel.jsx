@@ -11,7 +11,8 @@ const ProductCarousel = () => {
   return isLoading ? null : error ? (
     <Message variant='danger'>{errorMessage(error)}</Message>
   ) : (
-    <Carousel pause='hover' className='bg-primary mb-4'>
+    // It doesn't move by itself: that would need a pause button (WCAG 2.2.2)
+    <Carousel interval={null} className='bg-primary mb-4'>
       {products.map((product) => (
         <Carousel.Item key={product._id}>
           <Link to={`/product/${product._id}`}>

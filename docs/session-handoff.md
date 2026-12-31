@@ -11,10 +11,9 @@ add a line to its log for anything done by hand to a hosted site or a database.
 Everything up to #64 is merged. The accessibility check (WCAG 2.2 level AA, NFR-33) is done
 on its own branch. There is no production database yet.
 
-**Start here:** check that the accessibility check is merged. Then the two small problems it
-can't see, page titles and the carousel, in
-[task 10](maintenance-plan.md#10-close-the-gaps-found-by-the-specification): the carousel
-needs the maintainer to choose how. Everything else waits for the maintainer:
+**Start here:** check that the accessibility check is merged. Then give every
+page a title of its own, in
+[task 10](maintenance-plan.md#10-close-the-gaps-found-by-the-specification). Everything else waits for the maintainer:
 the rest of task 5, the package upgrades, and the
 [open decisions](maintenance-plan.md#decisions-for-the-maintainer). Ask which to take first.
 
@@ -29,7 +28,7 @@ the rest of task 5, the package upgrades, and the
 | 7. `NODE_ENV` in `.env.example` | done (#57) |
 | 8. Specification | done (#58), in [specification.md](specification.md) |
 | 9. Architecture | done (#59), in [architecture.md](architecture.md) |
-| 10. Gaps in the specification | lost payments (#60), the delivery rule (#61) and returned orders (#63) and the labels for screen readers (#64) done. The accessibility check is done; page titles and the carousel are left. Backups and speed wait for the maintainer |
+| 10. Gaps in the specification | lost payments (#60), the delivery rule (#61) and returned orders (#63) and the labels for screen readers (#64) done. The accessibility check is done; page titles are left. Backups and speed wait for the maintainer |
 
 **Only the maintainer can do these.** Ask whether they're done, and log them in the
 [runbook](runbook.md#log):

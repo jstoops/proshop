@@ -97,7 +97,7 @@ The UAT script hasn't been done yet, so what only it tests hasn't been confirmed
 |---|---|---|---|
 | FR-01 | The home page lists the products with picture, name, rating and price, 8 to a page (`PAGINATION_LIMIT`) | BR-01 | [home page][home page]: “shows each product with its link, price and reviews”<br>[home page][home page]: “links to every page and marks the current one”<br>[api][api]: “paginates the catalog and searches by name”<br>[UAT](uat-script.md#1-the-site): step 1 |
 | FR-02 | Shoppers can search for any part of a product's name, in any letter case and with any characters | BR-01 | [api][api]: “paginates the catalog and searches by name”<br>[api][api]: “matches search text literally, including special characters”<br>[home page][home page]: “says so when a search finds nothing”<br>[QA products][QA products]: “search matches special characters as they are typed”<br>[UAT](uat-script.md#1-the-site): step 3 |
-| FR-03 | The home page shows the 3 highest-rated products in a carousel | BR-01 | [api][api]: “returns the three highest rated products”<br>[carousel][carousel]: “links each top product to its page” |
+| FR-03 | The home page shows the 3 highest-rated products in a carousel, which moves only when the shopper asks | BR-01 | [api][api]: “returns the three highest rated products”<br>[carousel][carousel]: “links each top product to its page”<br>[carousel][carousel]: “moves only when asked to, so that there's time to read each product” |
 | FR-04 | Each product has a page with its picture, description, price, rating, reviews, and whether it is in stock | BR-01 | [product page][product page]: “shows the product, its price, rating, and stock”<br>[product page][product page]: “lists the reviews with name, date, and comment”<br>[UAT](uat-script.md#1-the-site): step 4 |
 | FR-05 | A signed-in shopper can review a product once, with a rating from 1 to 5 and a comment. The product shows the average | BR-01 | [api][api]: “records a review and averages the rating”<br>[api][api]: “only accepts whole-number ratings from 1 to 5 with a comment”<br>[product page][product page]: “posts a review, shows it, and clears the form”<br>[QA products][QA products]: “a shopper reviews a product once” |
 
@@ -241,7 +241,7 @@ decision to accept it.
 | Requirement | Gap |
 |---|---|
 | NFR-25 | Backups haven't been checked or restored. They are on the checklist in the [security review](security-review.md#4-settings-outside-the-code) |
-| NFR-33 | The automated check covers what a program can judge, such as contrast and labels. Nobody has yet used the whole shop with only a keyboard, or with a screen reader. Two known problems: only the product page has a title of its own, and the home page's carousel moves by itself without a pause button |
+| NFR-33 | The automated check covers what a program can judge, such as contrast and labels. Nobody has yet used the whole shop with only a keyboard, or with a screen reader. One known problem: only the product page has a title of its own |
 | NFR-41 | Nothing measures speed. The search reads every product, and the admin's order and user lists load every record (accepted for now, see [the index check](maintenance-plan.md#check-the-databases-indexes)) |
 
 ## For the maintainer to decide

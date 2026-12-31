@@ -429,7 +429,6 @@ Each in its own pull request, with a test. The details are under
 - **NFR-33: automated check done.** CI checks every page against WCAG 2.2 level AA, the
   standard the maintainer chose on 2026-12-31 (DD-30). Left to do:
   - Give every page a title of its own. Only the product page has one.
-  - Give the home page's carousel a pause button, or stop it moving by itself.
   - Use the shop with only a keyboard, and with a screen reader, by hand.
 - **Lost payments: done** (2026-12-22, FR-35). The server now finds a payment by itself when
   the order page closes before reporting it.
