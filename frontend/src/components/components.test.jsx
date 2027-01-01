@@ -169,14 +169,13 @@ describe('Product', () => {
       </MemoryRouter>
     );
 
-    // One link: screen readers and the keyboard skip the picture's
+    // The only link, hidden ones too: it covers the picture (see the browser test)
+    expect(document.querySelectorAll('a')).toHaveLength(1);
     expect(screen.getByRole('link', { name: 'Phone' })).toHaveAttribute(
       'href',
       '/product/p1'
     );
     const picture = document.querySelector('img');
-    expect(picture.closest('a')).toHaveAttribute('href', '/product/p1');
-    expect(picture.closest('a')).toHaveAttribute('tabindex', '-1');
     expect(screen.getByText('Phone')).toBeInTheDocument();
     expect(screen.getByText('8 reviews')).toBeInTheDocument();
     expect(screen.getByText('$599.99')).toBeInTheDocument();

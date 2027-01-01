@@ -55,10 +55,21 @@ test('a new shopper registers, checks out and pays with PayPal', async ({ page }
 
   // Browse as a guest and add two of a product to the cart
   await page.goto('/');
-  // From the product list: exact, since the carousel's link has the price too
-  await page
-    .getByRole('link', { name: 'Airpods Wireless Bluetooth Headphones', exact: true })
-    .click();
+  // From the product list, by its picture. What's under the mouse there is the
+  // link with the product's name, which is what a screen reader says
+  const picture = page
+    .locator('.card')
+    .filter({ hasText: 'Airpods Wireless Bluetooth Headphones' })
+    .locator('img');
+  await picture.scrollIntoViewIfNeeded();
+  const box = await picture.boundingBox();
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  const underMouse = await page.evaluate(
+    (point) => document.elementFromPoint(...point).closest('a')?.textContent,
+    [x, y]
+  );
+  expect(underMouse).toBe('Airpods Wireless Bluetooth Headphones');
+  await page.mouse.click(x, y);
   await expect(page).toHaveURL(/\/product\/[0-9a-f]{24}$/);
   await expect(page.getByText('Price: $89.99')).toBeVisible();
   await page.getByRole('combobox').selectOption('2');

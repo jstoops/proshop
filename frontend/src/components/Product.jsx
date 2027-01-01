@@ -6,14 +6,13 @@ import { formatPrice } from '../utils/formatPrice';
 const Product = ({ product }) => {
   return (
     <Card className='my-3 p-3 rounded'>
-      {/* The name below links to the same page, so screen readers and the
-          keyboard skip this one */}
-      <Link to={`/product/${product._id}`} tabIndex={-1} aria-hidden='true'>
-        <Card.Img src={product.image} variant='top' alt='' />
-      </Link>
+      <Card.Img src={product.image} variant='top' alt='' />
 
       <Card.Body>
-        <Link to={`/product/${product._id}`}>
+        {/* The only link: it covers the whole card, picture included, so a
+            screen reader says the product's name wherever the mouse is. A link
+            around the picture has no name, and its address is read out */}
+        <Link to={`/product/${product._id}`} className='stretched-link'>
           <Card.Title as='div' className='product-title'>
             <strong>{product.name}</strong>
           </Card.Title>
