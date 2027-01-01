@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { HelmetProvider } from 'react-helmet-async';
 import { Provider } from 'react-redux';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import CartScreen from './CartScreen';
@@ -29,15 +30,17 @@ function renderCart(cartItems) {
   });
 
   render(
-    <Provider store={store}>
-      <MemoryRouter initialEntries={['/cart']}>
-        <Routes>
-          <Route path="/cart" element={<CartScreen />} />
-          <Route path="/login" element={<Location />} />
-          <Route path="/" element={<div>Home</div>} />
-        </Routes>
-      </MemoryRouter>
-    </Provider>
+    <HelmetProvider>
+      <Provider store={store}>
+        <MemoryRouter initialEntries={['/cart']}>
+          <Routes>
+            <Route path="/cart" element={<CartScreen />} />
+            <Route path="/login" element={<Location />} />
+            <Route path="/" element={<div>Home</div>} />
+          </Routes>
+        </MemoryRouter>
+      </Provider>
+    </HelmetProvider>
   );
 
   return store;

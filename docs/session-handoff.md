@@ -8,14 +8,14 @@ add a line to its log for anything done by hand to a hosted site or a database.
 
 ## Where things stand (2026-12-31)
 
-Everything up to #64 is merged. The accessibility check (WCAG 2.2 level AA, NFR-33) is in
-#65. There is no production database yet.
+Everything up to #65 is merged. The page titles, the last part of
+[task 10](maintenance-plan.md#10-close-the-gaps-found-by-the-specification) that could be
+built without the maintainer, are in #66. There is no production database yet.
 
-**Start here:** check that #65 is merged. Then give every
-page a title of its own, in
-[task 10](maintenance-plan.md#10-close-the-gaps-found-by-the-specification). Everything else waits for the maintainer:
-the rest of task 5, the package upgrades, and the
-[open decisions](maintenance-plan.md#decisions-for-the-maintainer). Ask which to take first.
+**Start here:** check that #66 is merged. Everything left waits for the maintainer: using
+the shop with only a keyboard and with a screen reader, the rest of task 5, the package
+upgrades, and the [open decisions](maintenance-plan.md#decisions-for-the-maintainer). Ask
+which to take first.
 
 | Task | State |
 |---|---|
@@ -28,7 +28,7 @@ the rest of task 5, the package upgrades, and the
 | 7. `NODE_ENV` in `.env.example` | done (#57) |
 | 8. Specification | done (#58), in [specification.md](specification.md) |
 | 9. Architecture | done (#59), in [architecture.md](architecture.md) |
-| 10. Gaps in the specification | lost payments (#60), the delivery rule (#61) and returned orders (#63) and the labels for screen readers (#64) done. The accessibility check (#65) is done; page titles are left. Backups and speed wait for the maintainer |
+| 10. Gaps in the specification | lost payments (#60), the delivery rule (#61) and returned orders (#63) and the labels for screen readers (#64) done. The accessibility check (#65) is done; and so are the page titles (#66). Backups and speed wait for the maintainer |
 
 **Only the maintainer can do these.** Ask whether they're done, and log them in the
 [runbook](runbook.md#log):
@@ -282,7 +282,8 @@ Coverage minimums are in two places: `frontend/vite.config.js`
 - **`e2e/accessibility.spec.js` checks every page** against WCAG 2.2 level AA with axe, on a
   computer and a phone. Its data is in the file, so it needs no database: in a cloud session,
   serve `frontend/build` on port 5055 with anything that answers `/api/config/paypal`, and
-  run it. Add each new page, or state that looks different, to its list. It can't judge
+  run it. Add each new page, or state that looks different, to its list, with its title:
+  every page needs a `<Meta title=... />`, and its unit test a `<HelmetProvider>`. It can't judge
   text over a picture, or the contrast of icons and borders.
 - **Locally with a different Chromium:** set `CHROMIUM_PATH` (in a cloud
   session, `/opt/pw-browsers/chromium`).

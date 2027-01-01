@@ -131,6 +131,7 @@ describe('ProductScreen details', () => {
     expect(screen.getByText('Description: Bluetooth technology')).toBeInTheDocument();
     expect(screen.getByText('In Stock')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Go Back' })).toHaveAttribute('href', '/');
+    await waitFor(() => expect(document.title).toBe('Airpods Wireless - JDSCraft'));
   });
 
   test("shows the server's message for a missing product", async () => {
@@ -140,6 +141,7 @@ describe('ProductScreen details', () => {
     renderProduct();
 
     expect(await screen.findByText('Product not found')).toBeInTheDocument();
+    await waitFor(() => expect(document.title).toBe('Product - JDSCraft'));
     expect(screen.queryByRole('button', { name: 'Add To Cart' })).not.toBeInTheDocument();
   });
 

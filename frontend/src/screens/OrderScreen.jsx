@@ -5,6 +5,7 @@ import { PayPalButtons, usePayPalScriptReducer } from '@paypal/react-paypal-js';
 import { useSelector } from 'react-redux';
 import { toast } from 'react-toastify';
 import Message from '../components/Message';
+import Meta from '../components/Meta';
 import Loader from '../components/Loader';
 import { addDecimals } from '../utils/cartUtils';
 import { formatDateTime } from '../utils/formatDate';
@@ -197,12 +198,21 @@ const OrderScreen = () => {
     }
   };
 
+  const meta = <Meta title={`Order ${orderId}`} />;
+
   return isLoading ? (
-    <Loader />
+    <>
+      {meta}
+      <Loader />
+    </>
   ) : error ? (
-    <Message variant='danger'>{errorMessage(error)}</Message>
+    <>
+      {meta}
+      <Message variant='danger'>{errorMessage(error)}</Message>
+    </>
   ) : (
     <>
+      {meta}
       <h1>Order {order._id}</h1>
       <Row>
         <Col md={8}>

@@ -11,6 +11,7 @@ import {
   useUploadProductImageMutation,
 } from '../../slices/productsApiSlice';
 import { errorMessage } from '../../utils/errorMessage';
+import Meta from '../../components/Meta';
 
 // The largest image the server accepts
 const MAX_IMAGE_MB = 2;
@@ -184,6 +185,7 @@ const ProductEditScreen = () => {
 
   return (
     <>
+      <Meta title='Edit Product' />
       <Link to='/admin/productlist' className='btn btn-light my-3'>
         Go Back
       </Link>

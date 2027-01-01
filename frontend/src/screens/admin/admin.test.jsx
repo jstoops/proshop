@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { HelmetProvider } from 'react-helmet-async';
 import { Provider } from 'react-redux';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { toast } from 'react-toastify';
@@ -22,20 +23,22 @@ function renderAdmin(route) {
     cart: { cartItems: [], shippingAddress: {}, paymentMethod: 'PayPal' },
   });
   render(
-    <Provider store={store}>
-      <MemoryRouter initialEntries={[route]}>
-        <Routes>
-          <Route path='/admin/orderlist' element={<OrderListScreen />} />
-          <Route path='/admin/productlist' element={<ProductListScreen />} />
-          <Route path='/admin/productlist/:pageNumber' element={<ProductListScreen />} />
-          <Route path='/admin/product/:id/edit' element={<ProductEditScreen />} />
-          <Route path='/admin/userlist' element={<UserListScreen />} />
-          <Route path='/admin/user/:id/edit' element={<UserEditScreen />} />
-          <Route path='/order/:id' element={<h1>Order page</h1>} />
-        </Routes>
-        <LocationDisplay />
-      </MemoryRouter>
-    </Provider>
+    <HelmetProvider>
+      <Provider store={store}>
+        <MemoryRouter initialEntries={[route]}>
+          <Routes>
+            <Route path='/admin/orderlist' element={<OrderListScreen />} />
+            <Route path='/admin/productlist' element={<ProductListScreen />} />
+            <Route path='/admin/productlist/:pageNumber' element={<ProductListScreen />} />
+            <Route path='/admin/product/:id/edit' element={<ProductEditScreen />} />
+            <Route path='/admin/userlist' element={<UserListScreen />} />
+            <Route path='/admin/user/:id/edit' element={<UserEditScreen />} />
+            <Route path='/order/:id' element={<h1>Order page</h1>} />
+          </Routes>
+          <LocationDisplay />
+        </MemoryRouter>
+      </Provider>
+    </HelmetProvider>
   );
 }
 
@@ -195,6 +198,7 @@ describe('ProductListScreen', () => {
 
     expect(await screen.findByRole('cell', { name: 'Camera' })).toBeInTheDocument();
     expect(api.calls[0].query).toEqual({ pageNumber: '2' });
+    await waitFor(() => expect(document.title).toBe('Products, Page 2 - JDSCraft'));
     expect(screen.getByRole('link', { name: '1' })).toHaveAttribute('href', '/admin/productlist/1');
   });
 

@@ -12,6 +12,7 @@ import {
 import { toast } from 'react-toastify';
 import { errorMessage } from '../../utils/errorMessage';
 import { formatPrice } from '../../utils/formatPrice';
+import Meta from '../../components/Meta';
 
 const ProductListScreen = () => {
   const { pageNumber } = useParams();
@@ -52,6 +53,7 @@ const ProductListScreen = () => {
 
   return (
     <>
+      <Meta title={pageNumber > 1 ? `Products, Page ${pageNumber}` : 'Products'} />
       <Row className='align-items-center'>
         <Col>
           <h1>Products</h1>

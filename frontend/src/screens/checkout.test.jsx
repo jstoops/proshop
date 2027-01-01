@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { HelmetProvider } from 'react-helmet-async';
 import { Provider } from 'react-redux';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { toast } from 'react-toastify';
@@ -66,22 +67,24 @@ function renderCheckout(route, { cart = cartState(), userInfo = shopper } = {}) 
   const store = makeStore({ auth: { userInfo }, cart });
 
   render(
-    <Provider store={store}>
-      <MemoryRouter initialEntries={[route]}>
-        <Routes>
-          <Route path='/cart' element={<CartScreen />} />
-          <Route path='/' element={<h1>Home page</h1>} />
-          <Route path='/login' element={<LoginScreen />} />
-          <Route path='' element={<PrivateRoute />}>
-            <Route path='/shipping' element={<ShippingScreen />} />
-            <Route path='/payment' element={<PaymentScreen />} />
-            <Route path='/placeorder' element={<PlaceOrderScreen />} />
-            <Route path='/order/:id' element={<h1>Order page</h1>} />
-          </Route>
-        </Routes>
-        <LocationDisplay />
-      </MemoryRouter>
-    </Provider>
+    <HelmetProvider>
+      <Provider store={store}>
+        <MemoryRouter initialEntries={[route]}>
+          <Routes>
+            <Route path='/cart' element={<CartScreen />} />
+            <Route path='/' element={<h1>Home page</h1>} />
+            <Route path='/login' element={<LoginScreen />} />
+            <Route path='' element={<PrivateRoute />}>
+              <Route path='/shipping' element={<ShippingScreen />} />
+              <Route path='/payment' element={<PaymentScreen />} />
+              <Route path='/placeorder' element={<PlaceOrderScreen />} />
+              <Route path='/order/:id' element={<h1>Order page</h1>} />
+            </Route>
+          </Routes>
+          <LocationDisplay />
+        </MemoryRouter>
+      </Provider>
+    </HelmetProvider>
   );
 
   return store;

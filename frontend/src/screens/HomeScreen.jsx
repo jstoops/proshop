@@ -18,8 +18,16 @@ const HomeScreen = () => {
     pageNumber,
   });
 
+  const title = [
+    keyword && `Search: ${keyword}`,
+    pageNumber > 1 && `Page ${pageNumber}`,
+  ]
+    .filter(Boolean)
+    .join(', ');
+
   return (
     <>
+      <Meta title={title} />
       {!keyword ? (
         <ProductCarousel />
       ) : (
@@ -35,7 +43,6 @@ const HomeScreen = () => {
         </Message>
       ) : (
         <>
-          <Meta />
           <h1 className='logo'>
             JDS<span className='text-primary'>Craft</span>
           </h1>

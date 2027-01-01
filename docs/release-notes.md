@@ -12,7 +12,7 @@ and start a new "Unreleased" above it.
 ## Unreleased
 
 Merged 2026-12-19 to 2026-12-31 ([#3](https://github.com/jstoops/proshop/pull/3)
-to [#65](https://github.com/jstoops/proshop/pull/65)). Nothing has been released
+to [#66](https://github.com/jstoops/proshop/pull/66)). Nothing has been released
 to production yet: there is no production database.
 
 ### Before deploying
@@ -163,6 +163,9 @@ to production yet: there is no production database.
 
 ### Changed
 
+- **Every page has a title of its own** in the browser tab, such as "Shopping Cart -
+  JDSCraft". Only the product page had one, and the home page's still said ProShop.
+  ([#66](https://github.com/jstoops/proshop/pull/66))
 - **The shop is easier to see and to use with a screen reader** (WCAG 2.2 level AA). Text,
   links, messages and star ratings are darker, and ratings are read out. The home page's
   carousel moves only when the shopper uses its arrows. ([#65](https://github.com/jstoops/proshop/pull/65))

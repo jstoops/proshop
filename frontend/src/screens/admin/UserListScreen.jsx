@@ -9,6 +9,7 @@ import {
 import { toast } from 'react-toastify';
 import { Link } from 'react-router-dom';
 import { errorMessage } from '../../utils/errorMessage';
+import Meta from '../../components/Meta';
 
 const UserListScreen = () => {
   const { data: users, refetch, isLoading, error } = useGetUsersQuery();
@@ -29,6 +30,7 @@ const UserListScreen = () => {
 
   return (
     <>
+      <Meta title='Users' />
       <h1>Users</h1>
       {isLoading ? (
         <Loader />
