@@ -17,6 +17,7 @@ vi.mock('react-toastify', () => ({
 // parts PayPal would (creating the order, approving, failing).
 const mockPayPal = {
   isPending: false,
+  isRejected: false,
   dispatch: vi.fn(),
   buttonProps: null,
 };
@@ -26,7 +27,7 @@ vi.mock('@paypal/react-paypal-js', () => ({
     return <div data-testid='paypal-buttons' />;
   },
   usePayPalScriptReducer: () => [
-    { isPending: mockPayPal.isPending },
+    { isPending: mockPayPal.isPending, isRejected: mockPayPal.isRejected },
     mockPayPal.dispatch,
   ],
 }));
@@ -131,6 +132,7 @@ let api;
 beforeEach(() => {
   vi.clearAllMocks();
   mockPayPal.isPending = false;
+  mockPayPal.isRejected = false;
   mockPayPal.buttonProps = null;
   delete window.paypal;
 });
@@ -221,6 +223,27 @@ describe('OrderScreen details', () => {
 
     await screen.findByText('Not Paid');
     expect(screen.queryByTestId('paypal-buttons')).not.toBeInTheDocument();
+  });
+
+  // PayPal refuses its script to a client id it doesn't know, for one. Its
+  // buttons are then empty, so without this there is no sign of a problem
+  test.each([
+    ["PayPal's script doesn't load", { isRejected: true }, {}],
+    [
+      "the shop can't be asked for its client id",
+      {},
+      { 'GET /api/config/paypal': { status: 500, body: { message: 'Broken' } } },
+    ],
+    ['the shop has no client id', {}, { 'GET /api/config/paypal': { body: {} } }],
+  ])("says that it can't be paid now when %s", async (_, script, routes) => {
+    Object.assign(mockPayPal, script);
+    ({ api } = serveOrder(makeOrder(), routes));
+    renderOrder();
+
+    expect(await screen.findByText(/^PayPal didn't load/)).toBeInTheDocument();
+    expect(screen.queryByTestId('paypal-buttons')).not.toBeInTheDocument();
+    // The order can still be cancelled
+    expect(screen.getByRole('button', { name: 'Cancel Order' })).toBeInTheDocument();
   });
 
   test("shows the server's message when the order can't be opened", async () => {

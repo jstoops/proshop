@@ -49,7 +49,7 @@ const OrderScreen = () => {
   const [showUnpaidDelivery, setShowUnpaidDelivery] = useState(false);
   const [justification, setJustification] = useState('');
 
-  const [{ isPending }, paypalDispatch] = usePayPalScriptReducer();
+  const [{ isPending, isRejected }, paypalDispatch] = usePayPalScriptReducer();
 
   const {
     data: paypal,
@@ -57,8 +57,12 @@ const OrderScreen = () => {
     error: errorPayPal,
   } = useGetPaypalClientIdQuery();
 
+  // PayPal's buttons would be an empty space, with nothing to say why
+  const paypalFailed =
+    isRejected || errorPayPal || (!loadingPayPal && !paypal?.clientId);
+
   useEffect(() => {
-    if (!errorPayPal && !loadingPayPal && paypal.clientId) {
+    if (!errorPayPal && !loadingPayPal && paypal?.clientId) {
       const loadPaypalScript = async () => {
         paypalDispatch({
           type: 'resetOptions',
@@ -367,7 +371,13 @@ const OrderScreen = () => {
                 <ListGroup.Item>
                   {loadingPay && <Loader />}
 
-                  {isPending ? (
+                  {paypalFailed ? (
+                    <Message variant='danger'>
+                      PayPal didn&apos;t load, so this order can&apos;t be paid
+                      right now. Refresh the page, or come back later: the order
+                      is saved in your profile.
+                    </Message>
+                  ) : isPending || loadingPayPal ? (
                     <Loader />
                   ) : (
                     <div>

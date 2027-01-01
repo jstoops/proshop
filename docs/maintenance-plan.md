@@ -429,7 +429,9 @@ Each in its own pull request, with a test. The details are under
 - **NFR-33: automated check done.** CI checks every page against WCAG 2.2 level AA, the
   standard the maintainer chose on 2026-12-31 (DD-30, [#65](https://github.com/jstoops/proshop/pull/65)).
   Every page has a title of its own ([#66](https://github.com/jstoops/proshop/pull/66)).
-  Left to do, by hand: use the shop with only a keyboard, and with a screen reader.
+  The maintainer has used the shop with only a keyboard and with a screen reader
+  (2027-01-01). Both work; over a product's picture the reader said its address, and now
+  says its name.
 - **Lost payments: done** (2026-12-22, FR-35). The server now finds a payment by itself when
   the order page closes before reporting it.
 - **NFR-25 and NFR-41,** backups and speed, wait for the maintainer's targets.

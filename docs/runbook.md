@@ -321,6 +321,15 @@ cause in a pull request with a test.
 
 ### A page is blank, or PayPal's button doesn't show
 
+**`PayPal didn't load, so this order can't be paid right now`** on the order page: PayPal
+refused to send its script, or something blocked it. Open the order page with the browser's
+developer tools on the Network tab, and find the request to `www.paypal.com/sdk/js`:
+
+- **It answers 400:** PayPal doesn't know `PAYPAL_CLIENT_ID`. Compare it with the app in
+  PayPal's developer dashboard, and check that the app is still there.
+- **It's blocked:** an ad blocker or the security headers, as below.
+- **It isn't there:** the service has no `PAYPAL_CLIENT_ID`.
+
 The browser's console shows `Refused to load` or `Content Security Policy`. The
 security headers (`backend/middleware/securityHeaders.js`) only let pages load from
 the shop and PayPal; a new outside service must be added there. If it's PayPal

@@ -6,16 +6,16 @@ What changed is in [release-notes.md](release-notes.md). Releasing to production
 tasks run against a database and common problems are in [runbook.md](runbook.md):
 add a line to its log for anything done by hand to a hosted site or a database.
 
-## Where things stand (2026-12-31)
+## Where things stand (2027-01-01)
 
-Everything up to #65 is merged. The page titles, the last part of
-[task 10](maintenance-plan.md#10-close-the-gaps-found-by-the-specification) that could be
-built without the maintainer, are in #66. There is no production database yet.
+Everything up to #66 is merged. There is no production database yet.
 
-**Start here:** check that #66 is merged. Everything left waits for the maintainer: using
-the shop with only a keyboard and with a screen reader, the rest of task 5, the package
-upgrades, and the [open decisions](maintenance-plan.md#decisions-for-the-maintainer). Ask
-which to take first.
+**Start here: paying in PayPal's sandbox failed for the maintainer (2027-01-01), cause not
+known yet.** The four tests of `npm run test:qa` that pay in the sandbox failed, and the
+others passed. On the QA site, an order page didn't lead to PayPal. An image uploaded there
+for a product doesn't show either. Ask what they found. After that, everything left waits
+for the maintainer: the rest of task 5, the package upgrades, and the
+[open decisions](maintenance-plan.md#decisions-for-the-maintainer).
 
 | Task | State |
 |---|---|
@@ -33,7 +33,8 @@ which to take first.
 **Only the maintainer can do these.** Ask whether they're done, and log them in the
 [runbook](runbook.md#log):
 
-- **Run `npm run test:qa`** on their PC. It last passed on 2026-12-20, before #50, #52 and
+- **Run `npm run test:qa`** on their PC again, once the sandbox payments work (see above).
+  It last passed in full on 2026-12-20, before #50, #52 and
   #60 added tests: uploading an image, cancelling and expiring an order, and finding a payment
   that the page never reported. Returned orders add one too.
 - **On the QA site, after #60 and #61:** pay once with a PayPal sandbox buyer account, since no
@@ -41,7 +42,6 @@ which to take first.
   try **Deliver Without Payment** and **Mark As Returned** on test orders: neither can be
   undone.
 - **Upload the images again** for products added before #50.
-- **Check that the `.env` on their PC has `NODE_ENV=development`** (#57).
 - **Confirm the late-payment decision** (decision 10 in the plan, DD-25): a payment for a
   cancelled or expired order is refused and marked "Refund due".
 - **Before the first release:** finish task 5, choose where production keeps images, and do

@@ -184,7 +184,7 @@ The UAT script hasn't been done yet, so what only it tests hasn't been confirmed
 |---|---|---|---|
 | NFR-20 | Prices, totals and stock are worked out by the server from the database, and money is rounded to the cent | BR-03, BR-04 | [api][api]: “prices an order from the database and ignores the client price”<br>[prices][prices]: “sums multiple line items and rounds each money field to cents” |
 | NFR-21 | Orders, payments and cancellations that happen at the same moment never oversell, pay twice or give stock back twice | BR-04, BR-05 | [api][api]: “sells the last item only once when two orders race for it”<br>[api][api]: “either pays or cancels, never both, when they happen at the same moment”<br>[api][api]: “puts the stock back once, when cancels and the expiry happen at the same moment”<br>[QA orders][QA orders]: “never sells more than there is when many orders arrive at once” |
-| NFR-22 | If PayPal can't be reached, the shopper is told, and the order stays unpaid | BR-04, BR-09 | [api][api]: “answers 502 when PayPal cannot be reached”<br>[order page][order page]: “shows why the server refused a payment and leaves the order unpaid” |
+| NFR-22 | If PayPal can't be reached, the shopper is told, and the order stays unpaid | BR-04, BR-09 | [api][api]: “answers 502 when PayPal cannot be reached”<br>[order page][order page]: “shows why the server refused a payment and leaves the order unpaid”<br>[order page][order page]: “says that it can't be paid now when PayPal's script doesn't load” |
 | NFR-23 | The server refuses to start with settings that are unsafe or wrong, or without its database and indexes | BR-08, BR-10 | [JWT secret][JWT secret]: “stops the app from loading in production with a short secret”<br>[proxies][proxies]: “must be set in production”<br>[image storage][image storage]: “refuses a folder the app cannot write to”<br>[expiry time][expiry time]: “refuses anything else, so the server does not start”<br>[database][database]: “exits the process when an index cannot be built” |
 | NFR-24 | Uploaded pictures survive a deploy and a restart | BR-07, BR-09 | [UAT](uat-script.md#5-deliver-and-redeploy): step 25 |
 | NFR-25 | Orders and accounts can be restored after a failure | BR-09 | **Not tested** (see [Gaps](#gaps)) |
@@ -241,7 +241,7 @@ decision to accept it.
 | Requirement | Gap |
 |---|---|
 | NFR-25 | Backups haven't been checked or restored. They are on the checklist in the [security review](security-review.md#4-settings-outside-the-code) |
-| NFR-33 | The automated check covers what a program can judge, such as contrast and labels. Nobody has yet used the whole shop with only a keyboard, or with a screen reader. |
+| NFR-33 | The automated check covers what a program can judge, such as contrast and labels. The maintainer has used the shop with only a keyboard and with a screen reader (2027-01-01), and found one problem, since fixed: over a product's picture, its address was read out. This is repeated by hand when pages change a lot. |
 | NFR-41 | Nothing measures speed. The search reads every product, and the admin's order and user lists load every record (accepted for now, see [the index check](maintenance-plan.md#check-the-databases-indexes)) |
 
 ## For the maintainer to decide
